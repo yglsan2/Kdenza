@@ -240,7 +240,7 @@ class PlannerSettings {
     this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
     this.snapMinutes = 30, // aimantation des blocs : 15, 30 ou 60 min
-    this.weekBlockMode = false, // vue semaine en grille time-blocking
+    this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (façon Aviniti)
   });
 
   final int startOfWeek;
@@ -337,7 +337,7 @@ class PlannerSettings {
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
-        weekBlockMode: j['weekBlockMode'] as bool? ?? false,
+        weekBlockMode: j['weekBlockMode'] as bool? ?? true,
       );
   }
 }

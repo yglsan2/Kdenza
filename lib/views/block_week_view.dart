@@ -25,30 +25,62 @@ class BlockWeekGrid extends StatelessWidget {
     final days = List.generate(7, (i) => startOfWeekFor(weekStart, s.startOfWeek).add(Duration(days: i)));
     final totalH = 24 * kHourHeight;
 
-    return SingleChildScrollView(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // colonne des heures
-          SizedBox(
-            width: 44,
-            height: totalH,
-            child: Stack(
-              children: List.generate(25, (h) => Positioned(
-                    top: h * kHourHeight - 6,
-                    left: 0,
-                    right: 0,
-                    child: Text('${h.toString().padLeft(2, '0')}h', textAlign: TextAlign.right, style: TextStyle(fontSize: 9, color: Colors.grey.shade600)),
-                  )),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // en-tête des jours (nom + date, pastille couleur du jour)
+        Row(
+          children: [
+            const SizedBox(width: 44),
+            for (final d in days)
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: d == todayDay ? Color(s.weekdayColor(d.weekday)).withValues(alpha: 0.25) : null,
+                    border: Border(bottom: BorderSide(color: Color(s.weekdayColor(d.weekday)), width: 2)),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        DateFormat('E', 'fr').format(d).substring(0, 3).toUpperCase(),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(s.weekdayColor(d.weekday))),
+                      ),
+                      Text('${d.day}', style: TextStyle(fontSize: 12, fontWeight: d == todayDay ? FontWeight.bold : FontWeight.normal)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // colonne des heures
+                SizedBox(
+                  width: 44,
+                  height: totalH,
+                  child: Stack(
+                    children: List.generate(25, (h) => Positioned(
+                          top: h * kHourHeight - 6,
+                          left: 0,
+                          right: 0,
+                          child: Text('${h.toString().padLeft(2, '0')}h', textAlign: TextAlign.right, style: TextStyle(fontSize: 9, color: Colors.grey.shade600)),
+                        )),
+                  ),
+                ),
+                // colonnes jours
+                for (final d in days)
+                  Expanded(
+                    child: _BlockColumn(day: d, isToday: d == todayDay, totalHeight: totalH, onOpenDay: onOpenDay),
+                  ),
+              ],
             ),
           ),
-          // colonnes jours
-          for (final d in days)
-            Expanded(
-              child: _BlockColumn(day: d, isToday: d == todayDay, totalHeight: totalH, onOpenDay: onOpenDay),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -102,6 +134,14 @@ class _BlockColumnState extends State<_BlockColumn> {
                     right: 0,
                     child: Container(height: 0.5, color: Theme.of(context).dividerColor.withValues(alpha: 0.18)),
                   )),
+            // ligne « maintenant »
+            if (widget.isToday)
+              Positioned(
+                top: (DateTime.now().hour * 60 + DateTime.now().minute) / 60 * kHourHeight,
+                left: 0,
+                right: 0,
+                child: Container(height: 2, color: Colors.redAccent),
+              ),
             // blocs événements
             for (final e in events)
               _EventBlock(event: e, snap: snap, day: widget.day, onOpenDay: widget.onOpenDay),
