@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../palette.dart';
+import 'color_picker.dart';
 import '../store.dart';
 import 'widgets.dart';
 
@@ -252,6 +252,18 @@ class _EventEditorState extends State<_EventEditor> {
                       child: _customColor == c ? const Icon(Icons.check, size: 15, color: Colors.white) : null,
                     ),
                   ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 16),
+                  label: const Text('Pipette / hex…'),
+                  onPressed: () async {
+                    final picked = await showColorPickerDialog(
+                      context,
+                      initial: _customColor ?? 0xFF5B8DEF,
+                      title: 'Couleur de l’événement',
+                    );
+                    if (picked != null) setState(() => _customColor = picked);
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 12),

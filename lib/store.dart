@@ -38,6 +38,7 @@ class PlannerStore extends ChangeNotifier {
   final List<NoteItem> notes = [];
   final List<Category> categories = [];
   final Map<String, String> weekGoals = {}; // clé = lundi de la semaine (ISO)
+  final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
 
@@ -62,6 +63,9 @@ class PlannerStore extends ChangeNotifier {
         weekGoals
           ..clear()
           ..addAll((j['weekGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
+        recentColors
+          ..clear()
+          ..addAll(((j['recentColors'] as List?) ?? const []).map((e) => (e as num).toInt()));
       }
     } catch (_) {
       // données corrompues : on repart proprement plutôt que de planter
@@ -82,6 +86,7 @@ class PlannerStore extends ChangeNotifier {
           'events': events.map((e) => e.toJson()).toList(),
           'notes': notes.map((n) => n.toJson()).toList(),
           'weekGoals': weekGoals,
+          'recentColors': recentColors,
         }),
       );
     } catch (_) {
@@ -291,6 +296,15 @@ class PlannerStore extends ChangeNotifier {
     try {
       await plugin.cancel(_notifId(eventId));
     } catch (_) {}
+  }
+
+  /// Mémorise une couleur récemment choisie (max 10, sans doublon).
+  Future<void> addRecentColor(int c) async {
+    recentColors.remove(c);
+    recentColors.insert(0, c);
+    if (recentColors.length > 10) recentColors.removeLast();
+    await _save();
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- objectifs de semaine

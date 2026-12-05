@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
 import '../palette.dart';
+import 'color_picker.dart';
 import '../store.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
@@ -42,6 +43,14 @@ class SettingsView extends StatelessWidget {
                       child: s.pageColor == entry.key ? const Icon(Icons.check, size: 14, color: Colors.black54) : null,
                     ),
                   ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 16),
+                  label: const Text('Custom…'),
+                  onPressed: () async {
+                    final c = await showColorPickerDialog(context, initial: s.pageColor, title: 'Couleur de page personnalisée');
+                    if (c != null) store.updateSettings(s.copyWith(pageColor: c));
+                  },
+                ),
               ],
             ),
           ),
@@ -60,6 +69,14 @@ class SettingsView extends StatelessWidget {
                       child: s.accentColor == entry.key ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
                     ),
                   ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 16),
+                  label: const Text('Plus…'),
+                  onPressed: () async {
+                    final c = await showColorPickerDialog(context, initial: s.accentColor, title: 'Couleur d’accent');
+                    if (c != null) store.updateSettings(s.copyWith(accentColor: c));
+                  },
+                ),
               ],
             ),
           ),
@@ -262,6 +279,14 @@ class SettingsView extends StatelessWidget {
                         child: color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
                       ),
                     ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.colorize, size: 16),
+                    label: const Text('Pipette / hex…'),
+                    onPressed: () async {
+                      final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur de la catégorie');
+                      if (picked != null) setState(() => color = picked);
+                    },
+                  ),
                 ],
               ),
             ],
