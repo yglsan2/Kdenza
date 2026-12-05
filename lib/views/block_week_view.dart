@@ -3,15 +3,18 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../sounds.dart';
 import 'event_editor.dart';
 
 /// Grille **time-blocking** façon Aviniti (fork libre) :
-/// - jours en pastilles pleines de la couleur du jour (« LUN » + « 20 nov ») ;
-/// - créneaux de [gridStartHour] (8 h) à 0 h, **tous visibles d'un coup**
-///   (hauteur d'heure adaptative), cases à fine bordure de la couleur du jour
-///   avec petit point discret ;
+/// - jours en pastilles pleines de la couleur du jour (« LUN » + « 20 nov »,
+///   texte noir lisible sur chaque couleur, coins arrondis, taille responsive) ;
+/// - créneaux de [gridStartHour] à [gridEndHour] (8 h → 0 h par défaut),
+///   **tous visibles d'un coup** (hauteur d'heure adaptative), cases à fine
+///   bordure arrondie de la couleur du jour avec petit point discret ;
+/// - marqueurs temporels colorés (lignes horizontales à heure fixe) ;
 /// - blocs d'activités pleins, couleur choisie, superposés à la grille
-///   (heure de début en haut, heure de fin en bas) ;
+///   (heure de début en haut, heure de fin en bas), texte vertical si étroit ;
 /// - glisser vertical = déplacer, poignée basse = étirer, aimantation 15/30/60 ;
 /// - tap sur le vide = créer à ce créneau ; déposer une tâche = la planifier.
 class BlockWeekGrid extends StatelessWidget {
@@ -27,51 +30,58 @@ class BlockWeekGrid extends StatelessWidget {
     final todayDay = DateTime(today.year, today.month, today.day);
     final days = visibleDaysFor(weekStart, s.daySpan, s.startOfWeek);
     final startH = s.gridStartHour.clamp(0, 23);
-    final hours = 24 - startH; // 8 h → 0 h = 16 créneaux
+    final endH = s.gridEndHour.clamp(startH + 1, 24);
+    final hours = endH - startH;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // en-tête des jours : pastille couleur du jour, « LUN » + date dessous
-        Row(
-          children: [
-            const SizedBox(width: 46),
-            for (final d in days)
-              Expanded(
-                child: Builder(builder: (context) {
-                  final c = Color(s.weekdayColor(d.weekday));
-                  // texte sombre sur les jours très clairs (mercredi jaune)
-                  final onColor = c.computeLuminance() > 0.6 ? const Color(0xFF3E2723) : Colors.white;
-                  final isToday = d == todayDay;
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: c,
-                      borderRadius: BorderRadius.circular(10),
-                      border: isToday
-                          ? Border.all(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87, width: 2)
-                          : null,
-                      boxShadow: isToday
-                          ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 8, offset: const Offset(0, 2))]
-                          : null,
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          DateFormat('E', 'fr').format(d).substring(0, 3).toUpperCase(),
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: onColor),
+        // en-tête des jours : pastille couleur du jour, « LUN » + date en noir
+        LayoutBuilder(
+          builder: (context, cst) {
+            // responsivité : les pastilles rétrécissent sur les petits écrans
+            final perDay = (cst.maxWidth - 46) / days.length;
+            final k = (perDay / 56).clamp(0.68, 1.0);
+            return Row(
+              children: [
+                const SizedBox(width: 46),
+                for (final d in days)
+                  Expanded(
+                    child: Builder(builder: (context) {
+                      final c = Color(s.weekdayColor(d.weekday));
+                      const onColor = Color(0xFF1A1A1A); // noir, lisible sur toutes les couleurs
+                      final isToday = d == todayDay;
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                        padding: EdgeInsets.symmetric(vertical: 4 * k),
+                        decoration: BoxDecoration(
+                          color: c,
+                          borderRadius: BorderRadius.circular(14), // coins bien arrondis, dynamique
+                          border: isToday
+                              ? Border.all(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87, width: 2)
+                              : null,
+                          boxShadow: isToday
+                              ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 8, offset: const Offset(0, 2))]
+                              : null,
                         ),
-                        Text(
-                          DateFormat('d MMM', 'fr').format(d).replaceAll('.', '').toLowerCase(),
-                          style: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: onColor.withValues(alpha: 0.85)),
+                        child: Column(
+                          children: [
+                            Text(
+                              DateFormat('E', 'fr').format(d).substring(0, 3).toUpperCase(),
+                              style: TextStyle(fontSize: 10 * k, fontWeight: FontWeight.w800, color: onColor),
+                            ),
+                            Text(
+                              DateFormat('d MMM', 'fr').format(d).replaceAll('.', '').toLowerCase(),
+                              style: TextStyle(fontSize: 8 * k, fontWeight: FontWeight.w600, color: onColor.withValues(alpha: 0.75)),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }),
-              ),
-          ],
+                      );
+                    }),
+                  ),
+              ],
+            );
+          },
         ),
         // grille : hauteur d'heure adaptative pour tout voir sans défiler
         Expanded(
@@ -83,34 +93,40 @@ class BlockWeekGrid extends StatelessWidget {
               final grid = Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // colonne des heures
+                  // colonne des heures (blanc en mode sombre pour la lisibilité)
                   SizedBox(
                     width: 46,
                     height: totalH,
-                    child: Stack(
-                      children: List.generate(hours + 1, (i) {
-                        final h = startH + i;
-                        return Positioned(
-                          top: i * hourH - 6,
-                          left: 0,
-                          right: 4,
-                          child: Text(
-                            '${h.toString().padLeft(2, '0')}h',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(fontSize: 9, color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha: 0.65)),
-                          ),
-                        );
-                      }),
-                    ),
+                    child: Builder(builder: (context) {
+                      final dark = Theme.of(context).brightness == Brightness.dark;
+                      final labelColor = dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600;
+                      return Stack(
+                        children: List.generate(hours + 1, (i) {
+                          final h = startH + i;
+                          return Positioned(
+                            top: i * hourH - 6,
+                            left: 0,
+                            right: 4,
+                            child: Text(
+                              '${h.toString().padLeft(2, '0')}h',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontSize: 9, color: labelColor),
+                            ),
+                          );
+                        }),
+                      );
+                    }),
                   ),
-                  for (final d in days)
+                  for (var di = 0; di < days.length; di++)
                     Expanded(
                       child: _BlockColumn(
-                        day: d,
-                        isToday: d == todayDay,
+                        day: days[di],
+                        isToday: days[di] == todayDay,
                         startHour: startH,
+                        endHour: endH,
                         hourH: hourH,
                         totalHeight: totalH,
+                        showMarkerLabels: di == 0,
                         onOpenDay: onOpenDay,
                       ),
                     ),
@@ -131,16 +147,20 @@ class _BlockColumn extends StatefulWidget {
     required this.day,
     required this.isToday,
     required this.startHour,
+    required this.endHour,
     required this.hourH,
     required this.totalHeight,
+    required this.showMarkerLabels,
     required this.onOpenDay,
   });
 
   final DateTime day;
   final bool isToday;
   final int startHour;
+  final int endHour;
   final double hourH;
   final double totalHeight;
+  final bool showMarkerLabels;
   final void Function(DateTime) onOpenDay;
 
   @override
@@ -157,7 +177,7 @@ class _BlockColumnState extends State<_BlockColumn> {
     final events = store.eventsOn(widget.day).where((e) => !e.isTask && e.startMinutes != null).toList();
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dayColor = Color(s.weekdayColor(widget.day.weekday));
-    final hours = 24 - widget.startHour;
+    final hours = widget.endHour - widget.startHour;
 
     return DragTarget<PlannerEvent>(
       onAcceptWithDetails: (details) {
@@ -168,8 +188,9 @@ class _BlockColumnState extends State<_BlockColumn> {
         final local = box.globalToLocal(details.offset);
         final minutes = snapMinutesOf(widget.startHour * 60 + (local.dy / widget.hourH * 60).round(), snap);
         final dur = (e.startMinutes != null && e.endMinutes != null) ? e.endMinutes! - e.startMinutes! : snap;
-        final start = minutes.clamp(widget.startHour * 60, 1439 - dur);
+        final start = minutes.clamp(widget.startHour * 60, widget.endHour * 60 - dur);
         store.updateEvent(e.copyWith(date: widget.day, startMinutes: start, endMinutes: start + dur));
+        SoundService.instance.play(); // bloc déposé = petit son
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('« ${e.title} » planifié à ${_hm(start)} le ${DateFormat('d MMM', 'fr').format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
@@ -194,7 +215,7 @@ class _BlockColumnState extends State<_BlockColumn> {
             ),
             child: Stack(
               children: [
-                // cases horaires : fine bordure de la couleur du jour + petit point
+                // cases horaires : fine bordure arrondie de la couleur du jour + petit point
                 for (var h = 0; h < hours; h++)
                   Positioned(
                     top: h * widget.hourH + 1,
@@ -204,7 +225,7 @@ class _BlockColumnState extends State<_BlockColumn> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: dayColor.withValues(alpha: widget.isToday ? (dark ? 0.07 : 0.10) : (dark ? 0.03 : 0.05)),
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
                           color: dayColor.withValues(alpha: dark ? 0.42 : 0.55),
                           width: 0.7,
@@ -221,6 +242,29 @@ class _BlockColumnState extends State<_BlockColumn> {
                       ),
                     ),
                   ),
+                // marqueurs temporels : ligne horizontale colorée à heure fixe
+                for (final m in s.markers)
+                  if (m.minutes >= widget.startHour * 60 && m.minutes < widget.endHour * 60)
+                    Positioned(
+                      top: (m.minutes - widget.startHour * 60) / 60 * widget.hourH,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        children: [
+                          if (widget.showMarkerLabels)
+                            Container(
+                              margin: const EdgeInsets.only(left: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: Color(m.color),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text('${m.label} ${_hm(m.minutes)}', style: const TextStyle(fontSize: 7, color: Colors.white, fontWeight: FontWeight.w700)),
+                            ),
+                          Expanded(child: Container(height: 1.5, color: Color(m.color).withValues(alpha: 0.85))),
+                        ],
+                      ),
+                    ),
                 // ligne « maintenant »
                 if (widget.isToday)
                   Positioned(
@@ -288,6 +332,7 @@ class _EventBlockState extends State<_EventBlock> {
     var end = snapMinutesOf(_end, snap);
     if (end <= start) end = start + snap;
     store.updateEvent(widget.event.copyWith(startMinutes: start, endMinutes: end));
+    SoundService.instance.play(); // bloc déplacé/étiré = petit son
     setState(() {
       _dragDelta = 0;
       _resizeDelta = 0;
@@ -302,7 +347,7 @@ class _EventBlockState extends State<_EventBlock> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final start = e.startMinutes! + (_dragDelta / widget.hourH * 60).round();
     final end = (e.endMinutes ?? (e.startMinutes! + widget.snap)) + (_resizeDelta / widget.hourH * 60).round();
-    final top = (start - widget.startHour * 60) / 60 * widget.hourH;
+    final top = ((start - widget.startHour * 60) / 60 * widget.hourH).clamp(0.0, 24 * widget.hourH);
     final height = ((end - start).clamp(widget.snap, 24 * 60)) / 60 * widget.hourH;
     final tall = height >= 44;
 
@@ -316,75 +361,94 @@ class _EventBlockState extends State<_EventBlock> {
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
         onVerticalDragEnd: (_) => _commit(),
         onTap: () => showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay),
-        child: Stack(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: e.done ? 0.35 : (dark ? 0.95 : 0.9)),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: color, width: 1),
-                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 5, offset: const Offset(0, 2))],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              child: tall
-                  // bloc haut : heure de début, titre en gras, heure de fin
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_hm(start), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
+        child: LayoutBuilder(
+          builder: (context, bc) {
+            final narrow = bc.maxWidth < 46;
+            final vertical = store.settings.adaptiveText && narrow && height >= 58;
+            return Stack(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: e.done ? 0.35 : (dark ? 0.95 : 0.9)),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: color, width: 1),
+                    boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 5, offset: const Offset(0, 2))],
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  child: vertical
+                      // texte vertical si le bloc est trop étroit (option « texte adaptatif »)
+                      ? Center(
+                          child: RotatedBox(
+                            quarterTurns: 3,
                             child: Text(
-                              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
-                              maxLines: 2,
+                              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}',
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                decoration: e.done ? TextDecoration.lineThrough : null,
-                              ),
+                              style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700, decoration: e.done ? TextDecoration.lineThrough : null),
                             ),
                           ),
-                        ),
-                        Text(_hm(end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
-                      ],
-                    )
-                  // bloc court : titre + plage horaire sur une ligne
-                  : Center(
-                      child: Text(
-                        '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          decoration: e.done ? TextDecoration.lineThrough : null,
-                        ),
-                      ),
-                    ),
-            ),
-            // poignée basse = étirer (redimensionner la durée)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 12,
-              child: GestureDetector(
-                onVerticalDragUpdate: (d) => setState(() => _resizeDelta += d.delta.dy),
-                onVerticalDragEnd: (_) => _commit(),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.30),
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(9)),
-                  ),
-                  child: const Center(child: Icon(Icons.drag_handle, size: 11, color: Colors.white)),
+                        )
+                      : tall
+                          // bloc haut : heure de début, titre en gras, heure de fin
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_hm(start), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: e.done ? TextDecoration.lineThrough : null,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Text(_hm(end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                              ],
+                            )
+                          // bloc court : titre + plage horaire sur une ligne
+                          : Center(
+                              child: Text(
+                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: e.done ? TextDecoration.lineThrough : null,
+                                ),
+                              ),
+                            ),
                 ),
-              ),
-            ),
-          ],
+                // poignée basse = étirer (redimensionner la durée)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 12,
+                  child: GestureDetector(
+                    onVerticalDragUpdate: (d) => setState(() => _resizeDelta += d.delta.dy),
+                    onVerticalDragEnd: (_) => _commit(),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.30),
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
+                      ),
+                      child: const Center(child: Icon(Icons.drag_handle, size: 11, color: Colors.white)),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

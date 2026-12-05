@@ -32,6 +32,8 @@ class WeekStrip extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
+        // contour violet « néon » en mode sombre
+        border: dark ? Border.all(color: Color(store.settings.accentColor).withValues(alpha: 0.4), width: 1) : null,
       ),
       child: Row(
         children: [

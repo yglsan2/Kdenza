@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 /// Fréquence de récurrence d'un événement.
 enum RecurrenceFreq { none, daily, weekly, monthly, yearly }
 
@@ -79,6 +77,27 @@ class Recurrence {
   }
 }
 
+/// Marqueur temporel fixe affiché sur la grille (ex. « Midi », 12 h 00,
+/// violet) : ligne horizontale colorée à cette heure, tous les jours.
+class TimeMarker {
+  const TimeMarker({required this.label, required this.minutes, required this.color});
+
+  final String label;
+  final int minutes; // minutes depuis minuit
+  final int color; // ARGB
+
+  TimeMarker copyWith({String? label, int? minutes, int? color}) =>
+      TimeMarker(label: label ?? this.label, minutes: minutes ?? this.minutes, color: color ?? this.color);
+
+  Map<String, dynamic> toJson() => {'label': label, 'minutes': minutes, 'color': color};
+
+  factory TimeMarker.fromJson(Map<String, dynamic> j) => TimeMarker(
+        label: j['label'] as String,
+        minutes: (j['minutes'] as num).toInt(),
+        color: (j['color'] as num).toInt(),
+      );
+}
+
 /// Catégorie colorée (perso, pro, famille…), couleur libre.
 class Category {
   const Category({required this.id, required this.name, required this.color});
@@ -116,6 +135,7 @@ class PlannerEvent {
     this.note = '',
     this.customColor, // couleur propre à l'événement (null = couleur de la catégorie)
     this.emoji, // emoji facultatif affiché devant le titre (tâches façon planner)
+    this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
   });
 
   final String id;
@@ -130,6 +150,7 @@ class PlannerEvent {
   final String note;
   final int? customColor;
   final String? emoji;
+  final bool carried;
 
   bool get isTask => startMinutes == null;
 
@@ -145,6 +166,7 @@ class PlannerEvent {
     String? note,
     int? customColor,
     String? emoji,
+    bool? carried,
   }) =>
       PlannerEvent(
         id: id,
@@ -159,6 +181,7 @@ class PlannerEvent {
         note: note ?? this.note,
         customColor: customColor ?? this.customColor,
         emoji: emoji ?? this.emoji,
+        carried: carried ?? this.carried,
       );
 
   Map<String, dynamic> toJson() => {
@@ -174,6 +197,7 @@ class PlannerEvent {
         'note': note,
         'customColor': customColor,
         'emoji': emoji,
+        'carried': carried,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -190,6 +214,7 @@ class PlannerEvent {
         note: j['note'] as String? ?? '',
         customColor: (j['customColor'] as num?)?.toInt(),
         emoji: j['emoji'] as String?,
+        carried: j['carried'] as bool? ?? false,
       );
   }
 }
@@ -227,7 +252,6 @@ class NoteItem {
 class PlannerSettings {
   const PlannerSettings({
     this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
-    this.darkMode = false,
     this.pageColor = 0xFFFFFDF7, // papier crème
     this.accentColor = 0xFFA855F7, // violet Aviniti : contours, boutons, cases cochées
     this.fontScale = 1.0,
@@ -239,9 +263,28 @@ class PlannerSettings {
     this.fontFamily = '', // '' = police système
     this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
-    this.snapMinutes = 30, // aimantation des blocs : 15, 30 ou 60 min
+    this.snapMinutes = 30, // granularité horaire / aimantation des blocs : 15, 30 ou 60 min
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (façon Aviniti)
-    this.gridStartHour = 8, // grille time-blocking : de 8 h à 0 h (0 = journée complète 24 h)
+    this.gridStartHour = 8, // grille time-blocking : de 8 h…
+    this.gridEndHour = 24, // …à 0 h (24)
+    this.endOfWeek = 7, // dernier jour de la semaine (7 = dimanche ; auto = veille du 1er jour)
+    this.darkMode = true, // thème sombre noir/violet façon Aviniti par défaut
+    this.region = 'France métropolitaine',
+    this.adaptiveText = true, // texte vertical si le bloc est trop étroit
+    this.carryOverTasks = false, // reporter les tâches non cochées au lendemain (« reporté »)
+    this.soundEnabled = true,
+    this.soundName = 'marimba',
+    this.notificationsEnabled = true,
+    this.vibrate = true,
+    this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
+    this.weeklyPrepDay = 7,
+    this.weeklyPrepHour = 19,
+    this.morningReminder = false, // notification auto chaque matin avec les tâches du jour
+    this.morningHour = 8,
+    this.ongoingNotification = true, // notification persistante « en cours » toute la journée
+    this.notifStyle = 'ligne', // 'ligne' | 'neon' | 'cadran'
+    this.markers = const <TimeMarker>[], // marqueurs temporels colorés sur la grille
+    this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
   });
 
   final int startOfWeek;
@@ -260,6 +303,24 @@ class PlannerSettings {
   final int snapMinutes;
   final bool weekBlockMode;
   final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
+  final int gridEndHour; // heure de fin de la grille (24 = minuit)
+  final int endOfWeek; // dernier jour de la semaine (auto = veille du premier jour)
+  final String region; // région française (métropole + outre-mer)
+  final bool adaptiveText; // texte vertical si le bloc est trop étroit
+  final bool carryOverTasks; // reporter les tâches non cochées au lendemain
+  final bool soundEnabled;
+  final String soundName;
+  final bool notificationsEnabled;
+  final bool vibrate;
+  final bool weeklyPrepReminder;
+  final int weeklyPrepDay;
+  final int weeklyPrepHour;
+  final bool morningReminder;
+  final int morningHour;
+  final bool ongoingNotification; // notification persistante « tâche en cours »
+  final String notifStyle; // 'ligne' | 'neon' | 'cadran'
+  final List<TimeMarker> markers;
+  final String locale;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
@@ -293,6 +354,24 @@ class PlannerSettings {
     int? snapMinutes,
     bool? weekBlockMode,
     int? gridStartHour,
+    int? gridEndHour,
+    int? endOfWeek,
+    String? region,
+    bool? adaptiveText,
+    bool? carryOverTasks,
+    bool? soundEnabled,
+    String? soundName,
+    bool? notificationsEnabled,
+    bool? vibrate,
+    bool? weeklyPrepReminder,
+    int? weeklyPrepDay,
+    int? weeklyPrepHour,
+    bool? morningReminder,
+    int? morningHour,
+    bool? ongoingNotification,
+    String? notifStyle,
+    List<TimeMarker>? markers,
+    String? locale,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -311,6 +390,24 @@ class PlannerSettings {
         snapMinutes: snapMinutes ?? this.snapMinutes,
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
         gridStartHour: gridStartHour ?? this.gridStartHour,
+        gridEndHour: gridEndHour ?? this.gridEndHour,
+        endOfWeek: endOfWeek ?? this.endOfWeek,
+        region: region ?? this.region,
+        adaptiveText: adaptiveText ?? this.adaptiveText,
+        carryOverTasks: carryOverTasks ?? this.carryOverTasks,
+        soundEnabled: soundEnabled ?? this.soundEnabled,
+        soundName: soundName ?? this.soundName,
+        notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+        vibrate: vibrate ?? this.vibrate,
+        weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
+        weeklyPrepDay: weeklyPrepDay ?? this.weeklyPrepDay,
+        weeklyPrepHour: weeklyPrepHour ?? this.weeklyPrepHour,
+        morningReminder: morningReminder ?? this.morningReminder,
+        morningHour: morningHour ?? this.morningHour,
+        ongoingNotification: ongoingNotification ?? this.ongoingNotification,
+        notifStyle: notifStyle ?? this.notifStyle,
+        markers: markers ?? this.markers,
+        locale: locale ?? this.locale,
       );
 
   Map<String, dynamic> toJson() => {
@@ -330,7 +427,25 @@ class PlannerSettings {
         'snapMinutes': snapMinutes,
         'weekBlockMode': weekBlockMode,
         'gridStartHour': gridStartHour,
-        'settingsVersion': 3,
+        'gridEndHour': gridEndHour,
+        'endOfWeek': endOfWeek,
+        'region': region,
+        'adaptiveText': adaptiveText,
+        'carryOverTasks': carryOverTasks,
+        'soundEnabled': soundEnabled,
+        'soundName': soundName,
+        'notificationsEnabled': notificationsEnabled,
+        'vibrate': vibrate,
+        'weeklyPrepReminder': weeklyPrepReminder,
+        'weeklyPrepDay': weeklyPrepDay,
+        'weeklyPrepHour': weeklyPrepHour,
+        'morningReminder': morningReminder,
+        'morningHour': morningHour,
+        'ongoingNotification': ongoingNotification,
+        'notifStyle': notifStyle,
+        'markers': markers.map((m) => m.toJson()).toList(),
+        'locale': locale,
+        'settingsVersion': 4,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -353,6 +468,24 @@ class PlannerSettings {
             ? (j['weekBlockMode'] as bool? ?? true)
             : true, // migration v2 : la grille time-blocking devient la vue par défaut
         gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h façon Aviniti
+        gridEndHour: (j['gridEndHour'] as int?) ?? 24,
+        endOfWeek: (j['endOfWeek'] as int?) ?? 7,
+        region: (j['region'] as String?) ?? 'France métropolitaine',
+        adaptiveText: j['adaptiveText'] as bool? ?? true,
+        carryOverTasks: j['carryOverTasks'] as bool? ?? false,
+        soundEnabled: j['soundEnabled'] as bool? ?? true,
+        soundName: (j['soundName'] as String?) ?? 'marimba',
+        notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
+        vibrate: j['vibrate'] as bool? ?? true,
+        weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,
+        weeklyPrepDay: (j['weeklyPrepDay'] as int?) ?? 7,
+        weeklyPrepHour: (j['weeklyPrepHour'] as int?) ?? 19,
+        morningReminder: j['morningReminder'] as bool? ?? false,
+        morningHour: (j['morningHour'] as int?) ?? 8,
+        ongoingNotification: j['ongoingNotification'] as bool? ?? true,
+        notifStyle: (j['notifStyle'] as String?) ?? 'ligne',
+        markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
+        locale: (j['locale'] as String?) ?? 'fr',
       );
   }
 }
@@ -364,6 +497,10 @@ int snapMinutesOf(int minutes, int snap) {
   final s = snap <= 0 ? 15 : snap;
   return (minutes / s).round() * s < 0 ? 0 : ((minutes / s).round() * s > 1439 ? 1439 : (minutes / s).round() * s);
 }
+
+/// Dernier jour de la semaine quand le premier jour est [startOfWeek]
+/// (ex. semaine du jeudi → dernier jour = mercredi).
+int autoEndOfWeek(int startOfWeek) => ((startOfWeek + 5) % 7) + 1;
 
 DateTime startOfWeekFor(DateTime date, int startOfWeek) {
   final weekday = date.weekday; // 1=lundi … 7=dimanche

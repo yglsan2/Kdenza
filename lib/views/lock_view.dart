@@ -53,6 +53,7 @@ class _LockGateState extends State<LockGate> {
     });
     if (_pin.length == 4) {
       if (_pin == store.settings.appLockPin) {
+        store.clearLockRequest();
         setState(() => _unlocked = true);
       } else {
         setState(() {
@@ -65,7 +66,9 @@ class _LockGateState extends State<LockGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_unlocked) return widget.child;
+    // reverrouillage demandé depuis le menu « Verrouiller maintenant »
+    if (_unlocked && !store.lockRequested) return widget.child;
+    if (store.lockRequested) _unlocked = false;
     return Scaffold(
       body: Center(
         child: Column(

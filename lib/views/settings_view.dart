@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import '../models.dart';
 import 'package:intl/intl.dart';
 
+import '../i18n.dart';
 import '../palette.dart';
+import '../sounds.dart';
 import 'color_picker.dart';
 import 'lock_view.dart';
 import '../store.dart';
@@ -109,7 +111,7 @@ class SettingsView extends StatelessWidget {
           _section(context, 'Semaine'),
           ListTile(
             leading: const Icon(Icons.grid_on),
-            title: const Text('Aimantation des blocs (time-blocking)'),
+            title: const Text('Granularité horaire (aimantation des blocs)'),
             trailing: DropdownButton<int>(
               value: s.snapMinutes,
               items: const [
@@ -137,16 +139,20 @@ class SettingsView extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.schedule),
-            title: const Text('Grille time-blocking de… à 0 h'),
+            title: const Text('Grille time-blocking : heure de début'),
             trailing: DropdownButton<int>(
               value: s.gridStartHour,
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('0 h (journée complète)')),
-                DropdownMenuItem(value: 6, child: Text('6 h → 0 h')),
-                DropdownMenuItem(value: 8, child: Text('8 h → 0 h')),
-                DropdownMenuItem(value: 12, child: Text('12 h → 0 h')),
-              ],
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(gridStartHour: v)) : null,
+              items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('$h h'))),
+              onChanged: (v) => v != null && v < s.gridEndHour ? store.updateSettings(s.copyWith(gridStartHour: v)) : null,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.schedule_outlined),
+            title: const Text('Grille time-blocking : heure de fin'),
+            trailing: DropdownButton<int>(
+              value: s.gridEndHour,
+              items: List.generate(24, (h) => DropdownMenuItem(value: h + 1, child: Text(h + 1 == 24 ? '0 h (minuit)' : '${h + 1} h'))),
+              onChanged: (v) => v != null && v > s.gridStartHour ? store.updateSettings(s.copyWith(gridEndHour: v)) : null,
             ),
           ),
           ListTile(
@@ -156,9 +162,35 @@ class SettingsView extends StatelessWidget {
               value: s.startOfWeek,
               items: const [
                 DropdownMenuItem(value: 1, child: Text('Lundi')),
+                DropdownMenuItem(value: 2, child: Text('Mardi')),
+                DropdownMenuItem(value: 3, child: Text('Mercredi')),
+                DropdownMenuItem(value: 4, child: Text('Jeudi')),
+                DropdownMenuItem(value: 5, child: Text('Vendredi')),
+                DropdownMenuItem(value: 6, child: Text('Samedi')),
                 DropdownMenuItem(value: 7, child: Text('Dimanche')),
               ],
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(startOfWeek: v)) : null,
+              onChanged: (v) => v != null
+                  // le dernier jour se règle automatiquement (veille du premier jour)
+                  ? store.updateSettings(s.copyWith(startOfWeek: v, endOfWeek: autoEndOfWeek(v)))
+                  : null,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.last_page),
+            title: const Text('Dernier jour de la semaine'),
+            subtitle: const Text('réglé automatiquement : veille du premier jour choisi'),
+            trailing: Text(const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][s.endOfWeek - 1], style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.public),
+            title: const Text('Région française'),
+            trailing: DropdownButton<String>(
+              value: s.region,
+              items: const [
+                'France métropolitaine', 'Guadeloupe', 'Martinique', 'Guyane', 'La Réunion', 'Mayotte',
+                'Saint-Pierre-et-Miquelon', 'Nouvelle-Calédonie', 'Polynésie française', 'Wallis-et-Futuna',
+              ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
             ),
           ),
           SwitchListTile(
@@ -169,9 +201,64 @@ class SettingsView extends StatelessWidget {
           ),
           SwitchListTile(
             secondary: const Icon(Icons.schedule),
-            title: const Text('Heures au format 24 h'),
+            title: const Text('Format 24 h (sinon AM/PM anglophone)'),
             value: s.use24h,
             onChanged: (v) => store.updateSettings(s.copyWith(use24h: v)),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.text_rotation_none),
+            title: const Text('Texte adaptatif (vertical si le bloc est trop étroit)'),
+            value: s.adaptiveText,
+            onChanged: (v) => store.updateSettings(s.copyWith(adaptiveText: v)),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.playlist_add),
+            title: const Text('Reporter les tâches non cochées au lendemain (« reporté »)'),
+            subtitle: const Text('hors répétitions'),
+            value: s.carryOverTasks,
+            onChanged: (v) => store.updateSettings(s.copyWith(carryOverTasks: v)),
+          ),
+          _section(context, 'Marqueurs temporels (grille)'),
+          ...store.settings.markers.map((m) => ListTile(
+                leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
+                title: Text(m.label),
+                subtitle: Text('${(m.minutes ~/ 60).toString().padLeft(2, '0')}:${(m.minutes % 60).toString().padLeft(2, '0')}'),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  onPressed: () => store.updateSettings(s.copyWith(markers: store.settings.markers.where((x) => x != m).toList())),
+                ),
+              )),
+          ListTile(
+            leading: const Icon(Icons.add_alarm),
+            title: const Text('Ajouter un marqueur…'),
+            onTap: () => _addMarker(context, s),
+          ),
+          _section(context, 'Langue'),
+          ListTile(
+            leading: const Text('🇫🇷', style: TextStyle(fontSize: 22)),
+            title: const Text('Langue de l’app'),
+            subtitle: const Text('Français pour l’instant — d’autres langues s’ajoutent facilement (lib/i18n.dart)'),
+            trailing: DropdownButton<String>(
+              value: s.locale,
+              items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value} ${e.key.toUpperCase()}'))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(locale: v)) : null,
+            ),
+          ),
+          _section(context, 'Sons de l’app'),
+          SwitchListTile(
+            secondary: const Icon(Icons.music_note_outlined),
+            title: const Text('Sons activés'),
+            value: s.soundEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(soundEnabled: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: const Text('Son joué (tâche cochée, bloc posé…)'),
+            trailing: DropdownButton<String>(
+              value: s.soundName,
+              items: availableSounds.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(soundName: v)) : null,
+            ),
           ),
           _section(context, 'Rappels'),
           ListTile(
@@ -189,6 +276,86 @@ class SettingsView extends StatelessWidget {
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(defaultReminderMinutes: v)) : null,
             ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_active_outlined),
+            title: const Text('Notifications activées'),
+            value: s.notificationsEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(notificationsEnabled: v)),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.vibration),
+            title: const Text('Vibrations'),
+            value: s.vibrate,
+            onChanged: (v) => store.updateSettings(s.copyWith(vibrate: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.style_outlined),
+            title: const Text('Style des notifications'),
+            trailing: DropdownButton<String>(
+              value: s.notifStyle,
+              items: const [
+                DropdownMenuItem(value: 'ligne', child: Text('Ligne du jour (texte détaillé)')),
+                DropdownMenuItem(value: 'neon', child: Text('Néon (tâche en grand + temps restant)')),
+                DropdownMenuItem(value: 'cadran', child: Text('Cadran (anneau de progression)')),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(notifStyle: v)) : null,
+            ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.event_repeat),
+            title: const Text('Rappel « préparer la semaine »'),
+            subtitle: const Text('le dernier jour de la semaine, à l’heure choisie'),
+            value: s.weeklyPrepReminder,
+            onChanged: (v) => store.updateSettings(s.copyWith(weeklyPrepReminder: v)),
+          ),
+          if (s.weeklyPrepReminder) ...[
+            ListTile(
+              leading: const Icon(Icons.today_outlined),
+              title: const Text('Jour du rappel prépa semaine'),
+              trailing: DropdownButton<int>(
+                value: s.weeklyPrepDay,
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('Lundi')), DropdownMenuItem(value: 2, child: Text('Mardi')),
+                  DropdownMenuItem(value: 3, child: Text('Mercredi')), DropdownMenuItem(value: 4, child: Text('Jeudi')),
+                  DropdownMenuItem(value: 5, child: Text('Vendredi')), DropdownMenuItem(value: 6, child: Text('Samedi')),
+                  DropdownMenuItem(value: 7, child: Text('Dimanche')),
+                ],
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(weeklyPrepDay: v)) : null,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.access_time),
+              title: const Text('Heure du rappel prépa semaine'),
+              trailing: DropdownButton<int>(
+                value: s.weeklyPrepHour,
+                items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')} h 00'))),
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(weeklyPrepHour: v)) : null,
+              ),
+            ),
+          ],
+          SwitchListTile(
+            secondary: const Icon(Icons.wb_twilight),
+            title: const Text('Notification chaque matin (tâches du jour)'),
+            value: s.morningReminder,
+            onChanged: (v) => store.updateSettings(s.copyWith(morningReminder: v)),
+          ),
+          if (s.morningReminder)
+            ListTile(
+              leading: const Icon(Icons.access_time),
+              title: const Text('Heure de la notification du matin'),
+              trailing: DropdownButton<int>(
+                value: s.morningHour,
+                items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')} h 00'))),
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(morningHour: v)) : null,
+              ),
+            ),
+          SwitchListTile(
+            secondary: const Icon(Icons.push_pin_outlined),
+            title: const Text('Notification « en cours » persistante'),
+            subtitle: const Text('tâche en cours + temps restant + suivante, toute la journée, sans son ni vibration'),
+            value: s.ongoingNotification,
+            onChanged: (v) => store.updateSettings(s.copyWith(ongoingNotification: v)),
           ),
           _section(context, 'Catégories (code couleur)'),
           ...store.categories.map(
@@ -329,6 +496,57 @@ class SettingsView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Ajoute un marqueur temporel (libellé + heure + couleur) sur la grille.
+  Future<void> _addMarker(BuildContext context, PlannerSettings s) async {
+    final label = TextEditingController(text: 'Midi');
+    var minutes = 12 * 60;
+    var color = s.accentColor;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSt) {
+        return AlertDialog(
+          title: const Text('Nouveau marqueur temporel'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: label, decoration: const InputDecoration(labelText: 'Libellé (ex. Midi, Déjeuner…)')),
+              const SizedBox(height: 8),
+              DropdownButton<int>(
+                value: minutes,
+                isExpanded: true,
+                items: List.generate(48, (i) => i * 30).map((m) => DropdownMenuItem(
+                      value: m,
+                      child: Text('${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}'),
+                    )).toList(),
+                onChanged: (v) => setSt(() => minutes = v ?? minutes),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: [0xFFA855F7, 0xFF1E88E5, 0xFF43A047, 0xFFFDD835, 0xFFFB8C00, 0xFFE53935, 0xFF00ACC1, 0xFF90A4AE]
+                    .map((c) => GestureDetector(
+                          onTap: () => setSt(() => color = c),
+                          child: CircleAvatar(radius: 12, backgroundColor: Color(c), child: c == color ? const Icon(Icons.check, size: 14, color: Colors.white) : null),
+                        ))
+                    .toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                store.updateSettings(s.copyWith(markers: [...s.markers, TimeMarker(label: label.text.trim().isEmpty ? 'Marqueur' : label.text.trim(), minutes: minutes, color: color)]));
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Ajouter'),
+            ),
+          ],
+        );
+      }),
     );
   }
 

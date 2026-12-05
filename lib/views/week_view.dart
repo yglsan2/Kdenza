@@ -71,27 +71,32 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
-              // sélecteur de jours affichés : 7 j, 5 j (lun–ven), VSD, week-end
-              PopupMenuButton<int>(
-                tooltip: 'Jours affichés',
-                icon: const Icon(Icons.calendar_view_week),
-                onSelected: (v) => store.updateSettings(s.copyWith(daySpan: v)),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 7, child: Text('Semaine — 7 jours')),
-                  PopupMenuItem(value: 5, child: Text('5 jours — lun–ven')),
-                  PopupMenuItem(value: 3, child: Text('VSD — ven, sam, dim')),
-                  PopupMenuItem(value: 2, child: Text('Week-end — sam, dim')),
+              // menu compact (responsif) : jours affichés, vue, panneau tâches
+              PopupMenuButton<String>(
+                tooltip: 'Options de la vue semaine',
+                icon: const Icon(Icons.more_vert),
+                onSelected: (v) {
+                  switch (v) {
+                    case 'span7': store.updateSettings(s.copyWith(daySpan: 7)); break;
+                    case 'span5': store.updateSettings(s.copyWith(daySpan: 5)); break;
+                    case 'span3': store.updateSettings(s.copyWith(daySpan: 3)); break;
+                    case 'span2': store.updateSettings(s.copyWith(daySpan: 2)); break;
+                    case 'span1': store.updateSettings(s.copyWith(daySpan: 1)); break;
+                    case 'layout': store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)); break;
+                    case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'span7', child: Text('Semaine — 7 jours ${s.daySpan == 7 ? '✓' : ''}')),
+                  PopupMenuItem(value: 'span5', child: Text('5 jours (lun–ven) ${s.daySpan == 5 ? '✓' : ''}')),
+                  PopupMenuItem(value: 'span3', child: Text('VSD (ven–dim) ${s.daySpan == 3 ? '✓' : ''}')),
+                  PopupMenuItem(value: 'span2', child: Text('Week-end (sam–dim) ${s.daySpan == 2 ? '✓' : ''}')),
+                  PopupMenuItem(value: 'span1', child: Text('1 jour ${s.daySpan == 1 ? '✓' : ''}')),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(value: 'sheet', child: Text('Répartition · Tâches · Objectifs')),
                 ],
-              ),
-              IconButton(
-                tooltip: s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs sur la ligne de temps)',
-                icon: Icon(s.weekBlockMode ? Icons.view_column : Icons.view_agenda),
-                onPressed: () => store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)),
-              ),
-              IconButton(
-                tooltip: 'Répartition · Tâches · Objectifs',
-                icon: const Icon(Icons.dashboard_customize_outlined),
-                onPressed: () => showTasksSheet(context, _weekStart, widget.onOpenDay),
               ),
             ],
           ),

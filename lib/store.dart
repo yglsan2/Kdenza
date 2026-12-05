@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' hide Category;
@@ -8,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 import 'recurrence.dart';
+import 'sounds.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -41,6 +43,18 @@ class PlannerStore extends ChangeNotifier {
   final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
+  bool lockRequested = false; // « Verrouiller maintenant » depuis le menu
+
+  /// Demande le reverrouillage immédiat de l'app (si un PIN est réglé).
+  void requestLock() {
+    if (settings.appLockPin == null) return;
+    lockRequested = true;
+    notifyListeners();
+  }
+
+  void clearLockRequest() {
+    lockRequested = false;
+  }
 
   // ---------------------------------------------------------------- load/save
 
@@ -73,6 +87,9 @@ class PlannerStore extends ChangeNotifier {
     if (categories.isEmpty) categories.addAll(defaultCategories());
     loaded = true;
     notifyListeners();
+    // tâches non cochées des jours passés → aujourd'hui (« reporté »)
+    if (settings.carryOverTasks) await carryOverTo(DateTime.now());
+    await scheduleStandingNotifications();
   }
 
   Future<void> _save() async {
@@ -174,8 +191,68 @@ class PlannerStore extends ChangeNotifier {
     final i = events.indexWhere((x) => x.id == id);
     if (i < 0) return;
     events[i] = events[i].copyWith(done: !events[i].done);
+    if (events[i].done) SoundService.instance.play('cloche'); // tâche cochée
     await _save();
     notifyListeners();
+    await updateOngoingNotification();
+  }
+
+  // ---------------------------------------------------------------- report de tâches
+
+  /// Reporte au jour [target] toutes les tâches non cochées dont la date est
+  /// strictement antérieure (hors répétitions) et les marque « reporté ».
+  /// Renvoie le nombre de tâches déplacées.
+  Future<int> carryOverTo(DateTime target) async {
+    final t = DateTime(target.year, target.month, target.day);
+    var n = 0;
+    for (final e in List<PlannerEvent>.of(events)) {
+      if (!e.isTask || e.done || !e.recurrence.isNone) continue;
+      final d = DateTime(e.date.year, e.date.month, e.date.day);
+      if (d.isBefore(t)) {
+        final i = events.indexOf(e);
+        events[i] = e.copyWith(date: t, carried: true);
+        n++;
+      }
+    }
+    if (n > 0) {
+      await _save();
+      notifyListeners();
+    }
+    return n;
+  }
+
+  // ---------------------------------------------------------------- réinitialisation
+
+  /// Supprime les événements (sans récurrence) de la semaine [weekStart..+7[.
+  Future<int> resetWeek(DateTime weekStart) async {
+    final a = DateTime(weekStart.year, weekStart.month, weekStart.day);
+    final b = a.add(const Duration(days: 7));
+    final doomed = events
+        .where((e) => e.recurrence.isNone && !DateTime(e.date.year, e.date.month, e.date.day).isBefore(a) && DateTime(e.date.year, e.date.month, e.date.day).isBefore(b))
+        .map((e) => e.id)
+        .toList();
+    for (final id in doomed) {
+      await removeEvent(id);
+    }
+    weekGoals.removeWhere((k, _) => DateTime.tryParse(k)?.isAtSameMomentAs(a) ?? false);
+    await _save();
+    notifyListeners();
+    return doomed.length;
+  }
+
+  /// Tout réinitialise : événements, notes, objectifs, réglages par défaut.
+  Future<void> resetAll() async {
+    for (final e in List<PlannerEvent>.of(events)) {
+      await _cancelReminder(e.id);
+    }
+    events.clear();
+    notes.clear();
+    weekGoals.clear();
+    recentColors.clear();
+    settings = const PlannerSettings();
+    await _save();
+    notifyListeners();
+    await scheduleStandingNotifications();
   }
 
   /// Duplique un événement vers un autre jour (copier/déplacer façon planner).
@@ -248,6 +325,7 @@ class PlannerStore extends ChangeNotifier {
     settings = s;
     await _save();
     notifyListeners();
+    await scheduleStandingNotifications();
   }
 
   // ---------------------------------------------------------------- reminders
@@ -271,6 +349,7 @@ class PlannerStore extends ChangeNotifier {
   Future<void> _scheduleReminder(PlannerEvent e) async {
     final plugin = _notifications;
     if (plugin == null || kIsWeb) return;
+    if (!settings.notificationsEnabled) return;
     if (e.reminderMinutes == null || e.startMinutes == null || e.done) return;
     try {
       final day = DateTime(e.date.year, e.date.month, e.date.day);
@@ -281,12 +360,187 @@ class PlannerStore extends ChangeNotifier {
         'Rappel : ${e.title}',
         'Prévu à ${_fmtTime(e.startMinutes!)}',
         _tzDateTime(trigger),
-        const NotificationDetails(android: AndroidNotificationDetails('rappels', 'Rappels', channelDescription: 'Rappels de vos événements')),
+        NotificationDetails(android: _reminderDetails(e)),
         androidScheduleMode: AndroidScheduleMode.inexact,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       );
     } catch (_) {
       // rappel non planifié : pas grave
+    }
+  }
+
+  /// Style de notification choisi dans les réglages :
+  /// « ligne » = la journée en une ligne, « neon » = tâche en grand + heure,
+  /// « cadran » = barre/anneau de progression de la tâche.
+  AndroidNotificationDetails _reminderDetails(PlannerEvent e) {
+    final dur = (e.endMinutes ?? (e.startMinutes! + 60)) - (e.startMinutes ?? 0);
+    switch (settings.notifStyle) {
+      case 'neon':
+        return AndroidNotificationDetails(
+          'rappels', 'Rappels',
+          channelDescription: 'Rappels de vos événements',
+          enableVibration: settings.vibrate,
+          styleInformation: BigTextStyleInformation(
+            '${e.title}\n${_fmtTime(e.startMinutes!)} – ${_fmtTime(e.endMinutes ?? e.startMinutes! + 60)}',
+            contentTitle: e.title,
+            summaryText: 'Il reste ${_fmtDur(dur)}',
+          ),
+        );
+      case 'cadran':
+        return AndroidNotificationDetails(
+          'rappels', 'Rappels',
+          channelDescription: 'Rappels de vos événements',
+          enableVibration: settings.vibrate,
+          showProgress: true,
+          maxProgress: dur > 0 ? dur : 1,
+          progress: 0,
+          onlyAlertOnce: true,
+        );
+      default: // 'ligne'
+        return AndroidNotificationDetails(
+          'rappels', 'Rappels',
+          channelDescription: 'Rappels de vos événements',
+          enableVibration: settings.vibrate,
+          styleInformation: BigTextStyleInformation(
+            'Prévu à ${_fmtTime(e.startMinutes!)} — ${e.title}',
+            contentTitle: 'Rappel : ${e.title}',
+          ),
+        );
+    }
+  }
+
+  static String _fmtDur(int minutes) {
+    final h = minutes ~/ 60, m = minutes % 60;
+    if (h == 0) return '$m min';
+    if (m == 0) return '$h h';
+    return '$h h ${m.toString().padLeft(2, '0')}';
+  }
+
+  // ------------------------------------------------------- notifications « standing »
+
+  Timer? _ongoingTimer;
+  static const int _ongoingId = 9000;
+  static const int _weeklyPrepId = 9001;
+  static const int _morningId = 9002;
+
+  /// (Re)programme les notifications récurrentes : rappel « préparer la semaine »
+  /// (dernier jour de la semaine choisi, à l'heure choisie) et notification du
+  /// matin avec les tâches du jour. Appelé au chargement et à chaque réglage.
+  Future<void> scheduleStandingNotifications() async {
+    final plugin = _notifications;
+    if (plugin == null || kIsWeb) return;
+    try {
+      await plugin.cancel(_weeklyPrepId);
+      if (settings.notificationsEnabled && settings.weeklyPrepReminder) {
+        await plugin.zonedSchedule(
+          _weeklyPrepId,
+          'Prépare ta semaine',
+          'Dernier jour de la semaine : pense à préparer la semaine prochaine.',
+          _nextWeekly(settings.weeklyPrepDay, settings.weeklyPrepHour),
+          const NotificationDetails(android: AndroidNotificationDetails('standing', 'Rappels automatiques', channelDescription: 'Préparation de la semaine et du matin')),
+          androidScheduleMode: AndroidScheduleMode.inexact,
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+      await plugin.cancel(_morningId);
+      if (settings.notificationsEnabled && settings.morningReminder) {
+        final tomorrow = DateTime.now().add(const Duration(days: 1));
+        final tasks = eventsOn(tomorrow).where((e) => e.isTask && !e.done).length;
+        final planned = eventsOn(tomorrow).where((e) => !e.isTask).length;
+        await plugin.zonedSchedule(
+          _morningId,
+          tasks > 0 ? 'Aujourd’hui : $tasks tâche(s)' : 'Bonne journée',
+          planned > 0 ? '$planned activité(s) et $tasks tâche(s) aujourd’hui.' : (tasks > 0 ? '$tasks tâche(s) aujourd’hui.' : 'Rien de prévu aujourd’hui.'),
+          _nextDaily(settings.morningHour),
+          const NotificationDetails(android: AndroidNotificationDetails('standing', 'Rappels automatiques', channelDescription: 'Préparation de la semaine et du matin')),
+          androidScheduleMode: AndroidScheduleMode.inexact,
+          matchDateTimeComponents: DateTimeComponents.time,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (_) {
+      // si l’OS refuse, l’app continue sans ces rappels
+    }
+    _ongoingTimer?.cancel();
+    if (!kIsWeb) {
+      _ongoingTimer = Timer.periodic(const Duration(minutes: 1), (_) => updateOngoingNotification());
+    }
+    await updateOngoingNotification();
+  }
+
+  tz.TZDateTime _nextWeekly(int weekday, int hour) {
+    var d = DateTime.now();
+    var add = (weekday - d.weekday) % 7;
+    if (add == 0 && (d.hour > hour || (d.hour == hour && d.minute >= 0))) add = 7;
+    d = DateTime(d.year, d.month, d.day + add, hour, 0);
+    return _tzDateTime(d.isBefore(DateTime.now()) ? d.add(const Duration(days: 7)) : d);
+  }
+
+  tz.TZDateTime _nextDaily(int hour) {
+    var d = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, hour, 0);
+    if (d.isBefore(DateTime.now())) d = d.add(const Duration(days: 1));
+    return _tzDateTime(d);
+  }
+
+  /// Notification persistante « en haut du téléphone » (sans son ni vibration)
+  /// montrant la tâche en cours, le temps restant et la suivante — de la
+  /// première à la dernière tâche de la journée.
+  Future<void> updateOngoingNotification() async {
+    final plugin = _notifications;
+    if (plugin == null || kIsWeb) return;
+    try {
+      if (!settings.notificationsEnabled || !settings.ongoingNotification) {
+        await plugin.cancel(_ongoingId);
+        return;
+      }
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final evs = eventsOn(today).where((e) => !e.isTask && !e.done && e.startMinutes != null).toList()
+        ..sort((a, b) => a.startMinutes!.compareTo(b.startMinutes!));
+      if (evs.isEmpty) {
+        await plugin.cancel(_ongoingId);
+        return;
+      }
+      final nowMin = now.hour * 60 + now.minute;
+      final first = evs.first.startMinutes!;
+      final lastEnd = evs.last.endMinutes ?? (evs.last.startMinutes! + 60);
+      if (nowMin < first || nowMin > lastEnd) {
+        await plugin.cancel(_ongoingId);
+        return;
+      }
+      final current = evs.where((e) => nowMin >= e.startMinutes! && nowMin < (e.endMinutes ?? e.startMinutes! + 60)).toList();
+      final next = evs.where((e) => e.startMinutes! > nowMin).toList();
+      final cur = current.isNotEmpty ? current.first : null;
+      final nx = next.isNotEmpty ? next.first : null;
+      final total = (lastEnd - first).clamp(1, 24 * 60);
+      final elapsed = (nowMin - first).clamp(0, total);
+      final remaining = total - elapsed;
+      final title = cur != null ? 'Maintenant : ${cur.title} jusqu’à ${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}' : 'Journée en cours';
+      final body = '${cur != null ? '⏳ $remaining min restantes · ' : ''}${nx != null ? 'Prochaine : ${nx.title} à ${_fmtTime(nx.startMinutes!)}' : 'Dernière tâche de la journée'}';
+      // persistante, silencieuse, avec barre de progression de la journée
+      await plugin.show(
+        _ongoingId,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'en_cours', 'Tâche en cours',
+            channelDescription: 'Tâche en cours et suivante (persistante, silencieuse)',
+            ongoing: true,
+            onlyAlertOnce: true,
+            playSound: false,
+            enableVibration: false,
+            importance: Importance.low,
+            priority: Priority.low,
+            showProgress: true,
+            maxProgress: total,
+            progress: elapsed,
+          ),
+        ),
+      );
+    } catch (_) {
+      // notification en cours indisponible : pas grave
     }
   }
 

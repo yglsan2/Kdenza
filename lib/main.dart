@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 
+import 'i18n.dart';
+import 'models.dart';
 import 'palette.dart';
 import 'store.dart';
 import 'views/week_view.dart';
@@ -16,6 +18,7 @@ import 'views/year_view.dart';
 import 'views/settings_view.dart';
 import 'views/event_editor.dart';
 import 'views/lock_view.dart';
+import 'views/panels.dart';
 import 'views/week_view.dart' show weekBoundaryKey;
 import 'export.dart';
 
@@ -77,6 +80,14 @@ class AgendaLibreApp extends StatelessWidget {
               foregroundColor: s.darkMode ? Colors.white : const Color(0xFF2B2B2B),
               elevation: 0,
             ),
+            // mode sombre « néon » : icônes et contours violets sur fond noir
+            iconTheme: IconThemeData(color: s.darkMode ? Color(s.accentColor) : null),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Color(s.accentColor),
+                side: BorderSide(color: Color(s.accentColor).withValues(alpha: s.darkMode ? 0.9 : 0.6)),
+              ),
+            ),
           ),
           home: const LockGate(child: HomeShell()),
         );
@@ -115,35 +126,90 @@ class _HomeShellState extends State<HomeShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Agenda Libre'),
+        title: Text(t('appTitle', store.settings.locale)),
+        // contour violet « néon » sous la barre en mode sombre
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: store.settings.darkMode ? Color(store.settings.accentColor).withValues(alpha: 0.4) : Colors.transparent),
+        ),
         actions: [
+          // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
+          IconButton(
+            tooltip: 'Langue',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', store.settings.locale)))),
+            icon: Text(supportedLocales[store.settings.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 20)),
+          ),
+          // cloche = rappels
+          IconButton(
+            tooltip: t('remindersTitle', store.settings.locale),
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () => showRemindersSheet(context),
+          ),
+          // horloge = focus semaine / mois
           PopupMenuButton<String>(
-            icon: const Icon(Icons.ios_share_outlined),
+            tooltip: 'Focus',
+            icon: const Icon(Icons.schedule),
+            onSelected: (v) {
+              if (v == 'week') showFocusSheet(context, month: false);
+              if (v == 'month') showFocusSheet(context, month: true);
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', store.settings.locale))),
+              PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', store.settings.locale))),
+            ],
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
             onSelected: (v) async {
               final now = DateTime.now();
               try {
-                if (v == 'png') {
-                  final f = await exportWeekPng(weekBoundaryKey, now);
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image : ${f.path}')));
-                } else if (v == 'pdf') {
-                  final f = await exportWeekPdf(now);
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF : ${f.path}')));
+                switch (v) {
+                  case 'png':
+                    final f = await exportWeekPng(weekBoundaryKey, now);
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image : ${f.path}')));
+                    break;
+                  case 'pdf':
+                    final f = await exportWeekPdf(now);
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF : ${f.path}')));
+                    break;
+                  case 'search': setState(() => _index = 4); break;
+                  case 'month': setState(() => _index = 2); break;
+                  case 'stats': showStatsSheet(context); break;
+                  case 'lock':
+                    if (store.settings.appLockPin != null) {
+                      store.requestLock();
+                    } else if (context.mounted) {
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsView()));
+                    }
+                    break;
+                  case 'resetWeek': await confirmResetWeek(context, startOfWeekFor(now, store.settings.startOfWeek)); break;
+                  case 'resetAll': await confirmResetAll(context); break;
+                  case 'settings':
+                    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsView()));
+                    break;
                 }
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export impossible : $e')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur : $e')));
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'png', child: Text('Exporter la semaine en image (PNG)…')),
-              PopupMenuItem(value: 'pdf', child: Text('Exporter la semaine en PDF (imprimable)…')),
-            ],
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Réglages',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SettingsView()),
-            ),
+            itemBuilder: (_) {
+              final loc = store.settings.locale;
+              return [
+                PopupMenuItem(value: 'search', child: Text('🔍 ${t('menuSearch', loc)}')),
+                PopupMenuItem(value: 'month', child: Text('📅 ${t('menuMonthView', loc)}')),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'png', child: Text('🖼 ${t('menuExportPng', loc)}')),
+                PopupMenuItem(value: 'pdf', child: Text('📄 ${t('menuExportPdf', loc)}')),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'stats', child: Text('📊 ${t('menuStats', loc)}')),
+                PopupMenuItem(value: 'lock', child: Text('🔒 ${t('menuLock', loc)}')),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'resetWeek', child: Text('♻️ ${t('menuResetWeek', loc)}')),
+                PopupMenuItem(value: 'resetAll', child: Text('⚠️ ${t('menuResetAll', loc)}')),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'settings', child: Text('⚙️ ${t('menuSettings', loc)}')),
+              ];
+            },
           ),
         ],
       ),
@@ -176,13 +242,13 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.view_week_outlined), selectedIcon: Icon(Icons.view_week), label: 'Semaine'),
-          NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Jour'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Mois'),
-          NavigationDestination(icon: Icon(Icons.sticky_note_2_outlined), selectedIcon: Icon(Icons.sticky_note_2), label: 'Notes'),
-          NavigationDestination(icon: Icon(Icons.search_outlined), selectedIcon: Icon(Icons.search), label: 'Recherche'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'Année'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.view_week_outlined), selectedIcon: const Icon(Icons.view_week), label: t('tabWeek', store.settings.locale)),
+          NavigationDestination(icon: const Icon(Icons.today_outlined), selectedIcon: const Icon(Icons.today), label: t('tabDay', store.settings.locale)),
+          NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month), label: t('tabMonth', store.settings.locale)),
+          NavigationDestination(icon: const Icon(Icons.sticky_note_2_outlined), selectedIcon: const Icon(Icons.sticky_note_2), label: t('tabNotes', store.settings.locale)),
+          NavigationDestination(icon: const Icon(Icons.search_outlined), selectedIcon: const Icon(Icons.search), label: t('tabSearch', store.settings.locale)),
+          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view), label: t('tabYear', store.settings.locale)),
         ],
       ),
     );
