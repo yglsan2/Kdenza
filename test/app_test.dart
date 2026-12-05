@@ -1,4 +1,5 @@
 import 'package:agenda_libre/main.dart';
+import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
@@ -112,6 +113,18 @@ void main() {
     });
   });
 
+  group('aimantation time-blocking', () {
+    test('snap 15/30/60', () {
+      expect(snapMinutesOf(7, 15), 0);
+      expect(snapMinutesOf(8, 15), 15);
+      expect(snapMinutesOf(70, 30), 60);
+      expect(snapMinutesOf(76, 30), 90);
+      expect(snapMinutesOf(45, 60), 60);
+      expect(snapMinutesOf(1440, 30), 1439); // borné
+      expect(snapMinutesOf(-5, 15), 0); // borné
+    });
+  });
+
   group('code couleur des jours', () {
     test('défauts pastel + personnalisation persistée', () {
       const def = PlannerSettings();
@@ -133,6 +146,27 @@ void main() {
       expect(find.text('Mois'), findsOneWidget);
       expect(find.text('Notes'), findsOneWidget);
       expect(find.text('Recherche'), findsOneWidget);
+    });
+
+    testWidgets('le sélecteur de couleur s’ouvre, se met à jour et renvoie une couleur', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      int? result;
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(builder: (ctx) => Scaffold(
+          body: Center(child: TextButton(onPressed: () async {
+            result = await showColorPickerDialog(ctx, initial: 0xFF6FA8DC);
+          }, child: const Text('ouvrir'))),
+        )),
+      ));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choisir une couleur'), findsOneWidget);
+      expect(find.text('#6FA8DC'), findsWidgets); // hex initial affiché (aperçu + champ)
+      await tester.tap(find.text('Choisir'));
+      await tester.pumpAndSettle();
+      expect(result, 0xFF6FA8DC); // renvoie la couleur courante
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('la vraie app affiche les 7 jours de la semaine en français', (tester) async {

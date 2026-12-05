@@ -108,6 +108,19 @@ class SettingsView extends StatelessWidget {
           ),
           _section(context, 'Semaine'),
           ListTile(
+            leading: const Icon(Icons.grid_on),
+            title: const Text('Aimantation des blocs (time-blocking)'),
+            trailing: DropdownButton<int>(
+              value: s.snapMinutes,
+              items: const [
+                DropdownMenuItem(value: 15, child: Text('15 min')),
+                DropdownMenuItem(value: 30, child: Text('30 min')),
+                DropdownMenuItem(value: 60, child: Text('60 min')),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(snapMinutes: v)) : null,
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.view_week_outlined),
             title: const Text('Jours affichés en vue semaine'),
             trailing: DropdownButton<int>(

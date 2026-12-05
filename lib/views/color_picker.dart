@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../palette.dart';
+import '../palettes_gpl.dart';
 import '../pipette.dart';
 import '../store.dart';
 
@@ -38,6 +39,8 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   late TextEditingController _r;
   late TextEditingController _g;
   late TextEditingController _b;
+  int _paletteTab = 0; // 0 = presets internes, 1.. = palettes GPL copiées
+  static const _paletteNames = ['Presets', 'Pastels (MyPaint)', 'Claires (GIMP)', 'Base (GIMP)'];
 
   static const presets = <int>[
     0xFFFFFDF7, 0xFFFBF6EC, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFEDF3F9, 0xFFF3EEF9,
@@ -175,7 +178,10 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                     child: CustomPaint(
                       size: Size(w, h),
                       painter: _SvPainter(_hsv.hue),
-                      child: Stack(
+                      child: SizedBox(
+                        width: w,
+                        height: h,
+                        child: Stack(
                         children: [
                           Positioned(
                             left: _hsv.saturation * w - 8,
@@ -192,6 +198,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                             ),
                           ),
                         ],
+                        ),
                       ),
                     ),
                   );
@@ -235,19 +242,43 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 onChanged: _applyHex,
               ),
               const SizedBox(height: 12),
-              Text('Nuancier', style: Theme.of(context).textTheme.labelLarge),
+              Text('Palettes', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _paletteNames.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(_paletteNames[i], style: const TextStyle(fontSize: 11)),
+                          selected: _paletteTab == i,
+                          onSelected: (_) => setState(() => _paletteTab = i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 6),
               Wrap(
-                spacing: 7,
-                runSpacing: 7,
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  for (final c in presets)
+                  for (final c in _currentPalette())
                     GestureDetector(
                       onTap: () => _setHsv(HSVColor.fromColor(Color(c))),
-                      child: CircleAvatar(
-                        radius: 14,
-                        backgroundColor: Color(c),
-                        child: _argb == (0xFF000000 | c) ? const Icon(Icons.check, size: 15, color: Colors.white) : null,
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: Color(c),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: _argb == (0xFF000000 | c) ? Colors.black : Colors.grey.shade400,
+                            width: _argb == (0xFF000000 | c) ? 2.5 : 1,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -283,6 +314,15 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
         ),
       ],
     );
+  }
+
+  List<int> _currentPalette() {
+    switch (_paletteTab) {
+      case 1: return GplPalettes.pastels;
+      case 2: return GplPalettes.lights;
+      case 3: return GplPalettes.base;
+      default: return presets;
+    }
   }
 
   Widget _field(String label, TextEditingController c, int max, VoidCallback onApply) {

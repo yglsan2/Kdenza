@@ -12,7 +12,7 @@ import 'recurrence.dart';
 const String kStorageKey = 'agenda_libre_v1';
 
 /// Store global de l'app (initialisé dans main.dart).
-late final PlannerStore store;
+late PlannerStore store; // réassignable dans les tests
 
 /// Catégories par défaut, façon code couleur papier.
 List<Category> defaultCategories() => const [

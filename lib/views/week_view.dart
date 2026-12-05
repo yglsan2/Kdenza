@@ -5,6 +5,7 @@ import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'week_strip.dart';
+import 'block_week_view.dart';
 import 'widgets.dart';
 
 /// Clé du RepaintBoundary de la vue semaine (pour l'export PNG).
@@ -97,6 +98,11 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
+              IconButton(
+                tooltip: s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs sur la ligne de temps)',
+                icon: Icon(s.weekBlockMode ? Icons.view_column : Icons.view_agenda),
+                onPressed: () => store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)),
+              ),
             ],
           ),
         ),
@@ -138,7 +144,9 @@ class _WeekViewState extends State<WeekView> {
         Expanded(
           child: RepaintBoundary(
             key: weekBoundaryKey,
-            child: Row(
+            child: s.weekBlockMode
+                ? BlockWeekGrid(weekStart: _weekStart, onOpenDay: widget.onOpenDay)
+                : Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final d in days)

@@ -239,6 +239,8 @@ class PlannerSettings {
     this.fontFamily = '', // '' = police système
     this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
+    this.snapMinutes = 30, // aimantation des blocs : 15, 30 ou 60 min
+    this.weekBlockMode = false, // vue semaine en grille time-blocking
   });
 
   final int startOfWeek;
@@ -254,6 +256,8 @@ class PlannerSettings {
   final String fontFamily;
   final String? appLockPin;
   final bool useBiometric;
+  final int snapMinutes;
+  final bool weekBlockMode;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts pastel si non réglé.
   int weekdayColor(int weekday) {
@@ -278,6 +282,8 @@ class PlannerSettings {
     String? fontFamily,
     String? appLockPin,
     bool? useBiometric,
+    int? snapMinutes,
+    bool? weekBlockMode,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -293,6 +299,8 @@ class PlannerSettings {
         fontFamily: fontFamily ?? this.fontFamily,
         appLockPin: appLockPin ?? this.appLockPin,
         useBiometric: useBiometric ?? this.useBiometric,
+        snapMinutes: snapMinutes ?? this.snapMinutes,
+        weekBlockMode: weekBlockMode ?? this.weekBlockMode,
       );
 
   Map<String, dynamic> toJson() => {
@@ -309,6 +317,8 @@ class PlannerSettings {
         'fontFamily': fontFamily,
         'appLockPin': appLockPin,
         'useBiometric': useBiometric,
+        'snapMinutes': snapMinutes,
+        'weekBlockMode': weekBlockMode,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -326,12 +336,20 @@ class PlannerSettings {
         fontFamily: (j['fontFamily'] as String?) ?? '',
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
+        snapMinutes: (j['snapMinutes'] as int?) ?? 30,
+        weekBlockMode: j['weekBlockMode'] as bool? ?? false,
       );
   }
 }
 
 /// Calcule les jours de la semaine contenant [date], selon le premier jour
 /// de semaine choisi (lundi=1 … dimanche=7).
+/// Aimante [minutes] sur la grille [snap] (15/30/60), borné à 0..1439.
+int snapMinutesOf(int minutes, int snap) {
+  final s = snap <= 0 ? 15 : snap;
+  return (minutes / s).round() * s < 0 ? 0 : ((minutes / s).round() * s > 1439 ? 1439 : (minutes / s).round() * s);
+}
+
 DateTime startOfWeekFor(DateTime date, int startOfWeek) {
   final weekday = date.weekday; // 1=lundi … 7=dimanche
   final diff = (weekday - startOfWeek) % 7;
