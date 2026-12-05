@@ -12,6 +12,7 @@ import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
 import 'views/search_view.dart';
+import 'views/year_view.dart';
 import 'views/settings_view.dart';
 import 'views/event_editor.dart';
 
@@ -106,6 +107,7 @@ class _HomeShellState extends State<HomeShell> {
       MonthView(onOpenDay: _goToDay),
       const NotesView(),
       const SearchView(),
+      YearView(onOpenDay: _goToDay),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -134,6 +136,7 @@ class _HomeShellState extends State<HomeShell> {
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5),
           LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
                 _focusedDay = _focusedDay.subtract(const Duration(days: 1));
                 if (_index == 0) _index = 1;
@@ -154,6 +157,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Mois'),
           NavigationDestination(icon: Icon(Icons.sticky_note_2_outlined), selectedIcon: Icon(Icons.sticky_note_2), label: 'Notes'),
           NavigationDestination(icon: Icon(Icons.search_outlined), selectedIcon: Icon(Icons.search), label: 'Recherche'),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'Année'),
         ],
       ),
     );
