@@ -319,6 +319,7 @@ class PlannerSettings {
         'useBiometric': useBiometric,
         'snapMinutes': snapMinutes,
         'weekBlockMode': weekBlockMode,
+        'settingsVersion': 2,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -337,7 +338,9 @@ class PlannerSettings {
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
-        weekBlockMode: j['weekBlockMode'] as bool? ?? true,
+        weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 2
+            ? (j['weekBlockMode'] as bool? ?? true)
+            : true, // migration v2 : la grille time-blocking devient la vue par défaut
       );
   }
 }

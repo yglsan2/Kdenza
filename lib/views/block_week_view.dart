@@ -35,18 +35,21 @@ class BlockWeekGrid extends StatelessWidget {
             for (final d in days)
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   decoration: BoxDecoration(
-                    color: d == todayDay ? Color(s.weekdayColor(d.weekday)).withValues(alpha: 0.25) : null,
-                    border: Border(bottom: BorderSide(color: Color(s.weekdayColor(d.weekday)), width: 2)),
+                    color: Color(s.weekdayColor(d.weekday)),
+                    borderRadius: BorderRadius.circular(9),
+                    border: d == todayDay ? Border.all(color: Colors.black87, width: 2) : null,
+                    boxShadow: d == todayDay ? [BoxShadow(color: Color(s.weekdayColor(d.weekday)).withValues(alpha: 0.5), blurRadius: 7, offset: const Offset(0, 2))] : null,
                   ),
                   child: Column(
                     children: [
                       Text(
                         DateFormat('E', 'fr').format(d).substring(0, 3).toUpperCase(),
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(s.weekdayColor(d.weekday))),
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
-                      Text('${d.day}', style: TextStyle(fontSize: 12, fontWeight: d == todayDay ? FontWeight.bold : FontWeight.normal)),
+                      Text('${d.day}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
                     ],
                   ),
                 ),
