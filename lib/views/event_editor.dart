@@ -1,0 +1,366 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../models.dart';
+import '../store.dart';
+import 'widgets.dart';
+
+/// Bottom sheet d'édition d'un événement/tâche : titre, jour, horaires,
+/// catégorie (code couleur), récurrence, rappel, note. Tout est gratuit.
+Future<void> showEventEditor(
+  BuildContext context,
+  PlannerStore store, {
+  PlannerEvent? event,
+  DateTime? initialDay,
+  int? initialStartMinutes,
+  required void Function(DateTime) onOpenDay,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).cardColor,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (_) => _EventEditor(
+      store: store,
+      event: event,
+      initialDay: initialDay,
+      initialStartMinutes: initialStartMinutes,
+      onOpenDay: onOpenDay,
+    ),
+  );
+}
+
+class _EventEditor extends StatefulWidget {
+  const _EventEditor({required this.store, this.event, this.initialDay, this.initialStartMinutes, required this.onOpenDay});
+
+  final PlannerStore store;
+  final PlannerEvent? event;
+  final DateTime? initialDay;
+  final int? initialStartMinutes;
+  final void Function(DateTime) onOpenDay;
+
+  @override
+  State<_EventEditor> createState() => _EventEditorState();
+}
+
+class _EventEditorState extends State<_EventEditor> {
+  late TextEditingController _title;
+  late TextEditingController _note;
+  late DateTime _day;
+  bool _timed = false;
+  int _start = 9 * 60;
+  int _end = 10 * 60;
+  String? _categoryId;
+  Recurrence _rec = const Recurrence();
+  int? _reminder;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.event;
+    _title = TextEditingController(text: e?.title ?? '');
+    _note = TextEditingController(text: e?.note ?? '');
+    _day = DateTime(
+      (e?.date ?? widget.initialDay ?? DateTime.now()).year,
+      (e?.date ?? widget.initialDay ?? DateTime.now()).month,
+      (e?.date ?? widget.initialDay ?? DateTime.now()).day,
+    );
+    _timed = e?.startMinutes != null;
+    _start = e?.startMinutes ?? widget.initialStartMinutes ?? 9 * 60;
+    _end = e?.endMinutes ?? (_start + 60);
+    _categoryId = e?.categoryId;
+    _rec = e?.recurrence ?? const Recurrence();
+    _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
+    _done = e?.done ?? false;
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDay() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _day,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      locale: const Locale('fr'),
+    );
+    if (picked != null) setState(() => _day = picked);
+  }
+
+  Future<void> _pickTime(bool isStart) async {
+    final initial = TimeOfDay(hour: (isStart ? _start : _end) ~/ 60, minute: (isStart ? _start : _end) % 60);
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked != null) {
+      setState(() {
+        final m = picked.hour * 60 + picked.minute;
+        if (isStart) {
+          _start = m;
+          if (_end <= _start) _end = _start + 60;
+        } else {
+          _end = m > _start ? m : _start + 60;
+        }
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    if (_title.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));
+      return;
+    }
+    final e = PlannerEvent(
+      id: widget.event?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      title: _title.text.trim(),
+      date: _day,
+      startMinutes: _timed ? _start : null,
+      endMinutes: _timed ? _end : null,
+      categoryId: _categoryId,
+      recurrence: _rec,
+      reminderMinutes: _timed ? _reminder : null,
+      done: _done,
+      note: _note.text.trim(),
+    );
+    if (widget.event == null) {
+      await widget.store.addEvent(e);
+    } else {
+      await widget.store.updateEvent(e);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.store.settings;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(widget.event == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              ],
+            ),
+            TextField(
+              controller: _title,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Titre', border: OutlineInputBorder()),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: 10),
+            // tâche ou horaire
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Tâche'), icon: Icon(Icons.check_box_outlined, size: 18)),
+                ButtonSegment(value: true, label: Text('Horaire'), icon: Icon(Icons.schedule_outlined, size: 18)),
+              ],
+              selected: {_timed},
+              onSelectionChanged: (set) => setState(() => _timed = set.first),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(DateFormat('EEE d MMM yyyy', 'fr').format(_day)),
+                    onPressed: _pickDay,
+                  ),
+                ),
+                if (_timed) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.access_time, size: 18),
+                      label: Text('${fmtTime(context, _start, s.use24h)} – ${fmtTime(context, _end, s.use24h)}'),
+                      onPressed: () => _pickTime(true),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            // code couleur : catégories
+            Text('Couleur', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in widget.store.categories)
+                  GestureDetector(
+                    onTap: () => setState(() => _categoryId = _categoryId == c.id ? null : c.id),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Color(c.color).withValues(alpha: _categoryId == c.id ? 0.9 : 0.18),
+                        border: Border.all(color: Color(c.color), width: _categoryId == c.id ? 2 : 1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        c.name,
+                        style: TextStyle(
+                          fontSize: 12 * s.fontScale,
+                          color: _categoryId == c.id ? Colors.white : null,
+                          fontWeight: _categoryId == c.id ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // récurrence
+            _RecurrencePicker(
+              value: _rec,
+              onChanged: (r) => setState(() => _rec = r),
+              use24h: s.use24h,
+            ),
+            const SizedBox(height: 12),
+            // rappel
+            if (_timed)
+              DropdownButtonFormField<int?>(
+                initialValue: _reminder,
+                decoration: const InputDecoration(labelText: 'Rappel', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('Aucun')),
+                  DropdownMenuItem(value: 5, child: Text('5 min avant')),
+                  DropdownMenuItem(value: 15, child: Text('15 min avant')),
+                  DropdownMenuItem(value: 30, child: Text('30 min avant')),
+                  DropdownMenuItem(value: 60, child: Text('1 h avant')),
+                  DropdownMenuItem(value: 1440, child: Text('1 jour avant')),
+                ],
+                onChanged: (v) => setState(() => _reminder = v),
+              ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _note,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Note (facultatif)', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                if (widget.event != null) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                      label: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+                      onPressed: () async {
+                        await widget.store.removeEvent(widget.event!.id);
+                        if (mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.move_to_inbox_outlined),
+                      label: const Text('Déplacer…'),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _day,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2100),
+                          locale: const Locale('fr'),
+                        );
+                        if (picked != null) {
+                          await widget.store.moveEventTo(widget.event!.id, picked);
+                          if (mounted) Navigator.of(context).pop();
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.check),
+                    label: const Text('Enregistrer'),
+                    onPressed: _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecurrencePicker extends StatelessWidget {
+  const _RecurrencePicker({required this.value, required this.onChanged, required this.use24h});
+
+  final Recurrence value;
+  final ValueChanged<Recurrence> onChanged;
+  final bool use24h;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<RecurrenceFreq>(
+          initialValue: value.freq,
+          decoration: const InputDecoration(labelText: 'Répétition', border: OutlineInputBorder()),
+          items: const [
+            DropdownMenuItem(value: RecurrenceFreq.none, child: Text('Jamais')),
+            DropdownMenuItem(value: RecurrenceFreq.daily, child: Text('Tous les jours')),
+            DropdownMenuItem(value: RecurrenceFreq.weekly, child: Text('Toutes les semaines')),
+            DropdownMenuItem(value: RecurrenceFreq.monthly, child: Text('Tous les mois')),
+            DropdownMenuItem(value: RecurrenceFreq.yearly, child: Text('Tous les ans')),
+          ],
+          onChanged: (f) => onChanged(value.copyWith(freq: f ?? RecurrenceFreq.none)),
+        ),
+        if (value.freq == RecurrenceFreq.weekly) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            children: List.generate(7, (i) {
+              final wd = i + 1;
+              final sel = value.weekdays.contains(wd);
+              return FilterChip(
+                label: Text(DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase()),
+                selected: sel,
+                onSelected: (_) {
+                  final list = List<int>.from(value.weekdays);
+                  if (sel) {
+                    list.remove(wd);
+                  } else {
+                    list.add(wd);
+                  }
+                  onChanged(value.copyWith(weekdays: list));
+                },
+              );
+            }),
+          ),
+        ],
+        if (value.freq == RecurrenceFreq.monthly) ...[
+          const SizedBox(height: 8),
+          DropdownButtonFormField<MonthlyMode>(
+            initialValue: value.monthlyMode,
+            decoration: const InputDecoration(labelText: 'Chaque mois le…', border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: MonthlyMode.dayOfMonth, child: Text('Même jour du mois')),
+              DropdownMenuItem(value: MonthlyMode.nthWeekday, child: Text('N-ième jour de semaine (ex. 2e mardi)')),
+            ],
+            onChanged: (m) => onChanged(value.copyWith(monthlyMode: m ?? MonthlyMode.dayOfMonth)),
+          ),
+        ],
+      ],
+    );
+  }
+}

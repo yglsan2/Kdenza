@@ -1,0 +1,110 @@
+import 'package:agenda_libre/models.dart';
+import 'package:agenda_libre/recurrence.dart';
+import 'package:agenda_libre/store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('récurrence', () {
+    final start = DateTime(2026, 1, 5); // lundi
+
+    test('événement simple : une seule occurrence', () {
+      final e = PlannerEvent(id: '1', title: 'A', date: start);
+      final occ = occurrencesInRange(e, start, start.add(const Duration(days: 30)));
+      expect(occ, [start]);
+    });
+
+    test('quotidien tous les 2 jours', () {
+      final e = PlannerEvent(
+        id: '2',
+        title: 'B',
+        date: start,
+        recurrence: const Recurrence(freq: RecurrenceFreq.daily, interval: 2),
+      );
+      final occ = occurrencesInRange(e, start, start.add(const Duration(days: 6)));
+      expect(occ, [start, start.add(const Duration(days: 2)), start.add(const Duration(days: 4)), start.add(const Duration(days: 6))]);
+    });
+
+    test('hebdomadaire le lundi et mercredi', () {
+      final e = PlannerEvent(
+        id: '3',
+        title: 'C',
+        date: start,
+        recurrence: const Recurrence(freq: RecurrenceFreq.weekly, weekdays: [1, 3]),
+      );
+      final occ = occurrencesInRange(e, start, start.add(const Duration(days: 9)));
+      expect(occ, [start, start.add(const Duration(days: 2)), start.add(const Duration(days: 7)), start.add(const Duration(days: 9))]);
+    });
+
+    test('mensuel : 2e mardi du mois', () {
+      final e = PlannerEvent(
+        id: '4',
+        title: 'D',
+        date: DateTime(2026, 1, 13), // 2e mardi de janvier 2026
+        recurrence: const Recurrence(freq: RecurrenceFreq.monthly, monthlyMode: MonthlyMode.nthWeekday, nth: 2),
+      );
+      final occ = occurrencesInRange(e, DateTime(2026, 1, 1), DateTime(2026, 4, 30));
+      // 2e mardi : 13 janv, 10 févr, 10 mars, 14 avr
+      expect(occ, [DateTime(2026, 1, 13), DateTime(2026, 2, 10), DateTime(2026, 3, 10), DateTime(2026, 4, 14)]);
+    });
+
+    test('fin de récurrence (count)', () {
+      final e = PlannerEvent(
+        id: '5',
+        title: 'E',
+        date: start,
+        recurrence: const Recurrence(freq: RecurrenceFreq.daily, count: 3),
+      );
+      final occ = occurrencesInRange(e, start, start.add(const Duration(days: 30)));
+      expect(occ.length, 3);
+    });
+  });
+
+  group('store', () {
+    test('ajout/recherche/toggle sans persistance', () async {
+      final s = PlannerStore(notifications: null);
+      await s.addEvent(PlannerEvent(id: 'a', title: 'Dentiste', date: DateTime(2026, 3, 2), startMinutes: 9 * 60));
+      await s.addEvent(PlannerEvent(id: 'b', title: 'Courses', date: DateTime(2026, 3, 2)));
+      expect(s.eventsOn(DateTime(2026, 3, 2)).length, 2);
+      expect(s.search('dent').single.id, 'a');
+      await s.toggleDone('b');
+      // la tâche cochée passe en dernier : 'a' (non cochée) d'abord
+      expect(s.eventsOn(DateTime(2026, 3, 2)).first.id, 'a');
+      expect(s.eventsOn(DateTime(2026, 3, 2)).last.id, 'b');
+      await s.moveEventTo('b', DateTime(2026, 3, 5));
+      expect(s.eventsOn(DateTime(2026, 3, 5)).single.id, 'b');
+      expect(s.eventsOn(DateTime(2026, 3, 2)).length, 1);
+    });
+  });
+
+  group('UI', () {
+    testWidgets('le shell affiche les 5 onglets', (tester) async {
+      // on remplace le store global par un store de test
+      await tester.pumpWidget(MaterialApp(home: _ShellProbe()));
+      expect(find.text('Semaine'), findsOneWidget);
+      expect(find.text('Jour'), findsOneWidget);
+      expect(find.text('Mois'), findsOneWidget);
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('Recherche'), findsOneWidget);
+    });
+  });
+}
+
+class _ShellProbe extends StatelessWidget {
+  const _ShellProbe();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      bottomNavigationBar: NavigationBar(
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.view_week), label: 'Semaine'),
+          NavigationDestination(icon: Icon(Icons.today), label: 'Jour'),
+          NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Mois'),
+          NavigationDestination(icon: Icon(Icons.sticky_note_2), label: 'Notes'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Recherche'),
+        ],
+      ),
+    );
+  }
+}

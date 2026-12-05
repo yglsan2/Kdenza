@@ -1,0 +1,303 @@
+import 'dart:convert';
+
+/// Fréquence de récurrence d'un événement.
+enum RecurrenceFreq { none, daily, weekly, monthly, yearly }
+
+/// Mode de récurrence mensuelle : le même jour du mois, ou le n-ième jour
+/// de la semaine du mois (ex. « 2e mardi »).
+enum MonthlyMode { dayOfMonth, nthWeekday }
+
+class Recurrence {
+  const Recurrence({
+    this.freq = RecurrenceFreq.none,
+    this.interval = 1,
+    this.weekdays = const [],
+    this.monthlyMode = MonthlyMode.dayOfMonth,
+    this.nth = 1,
+    this.monthDay = 1,
+    this.endDate,
+    this.count,
+  });
+
+  final RecurrenceFreq freq;
+  final int interval;
+  final List<int> weekdays;
+  final MonthlyMode monthlyMode;
+  final int nth;
+  final int monthDay;
+  final DateTime? endDate;
+  final int? count;
+
+  bool get isNone => freq == RecurrenceFreq.none;
+
+  Recurrence copyWith({
+    RecurrenceFreq? freq,
+    int? interval,
+    List<int>? weekdays,
+    MonthlyMode? monthlyMode,
+    int? nth,
+    int? monthDay,
+    DateTime? endDate,
+    int? count,
+  }) {
+    return Recurrence(
+      freq: freq ?? this.freq,
+      interval: interval ?? this.interval,
+      weekdays: weekdays ?? this.weekdays,
+      monthlyMode: monthlyMode ?? this.monthlyMode,
+      nth: nth ?? this.nth,
+      monthDay: monthDay ?? this.monthDay,
+      endDate: endDate ?? this.endDate,
+      count: count ?? this.count,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'freq': freq.index,
+      'interval': interval,
+      'weekdays': weekdays,
+      'monthlyMode': monthlyMode.index,
+      'nth': nth,
+      'monthDay': monthDay,
+      'endDate': endDate?.toIso8601String(),
+      'count': count,
+    };
+  }
+
+  factory Recurrence.fromJson(Map<String, dynamic> j) {
+    return Recurrence(
+      freq: RecurrenceFreq.values[(j['freq'] as int).clamp(0, RecurrenceFreq.values.length - 1)],
+      interval: (j['interval'] as int?) ?? 1,
+      weekdays: ((j['weekdays'] as List?) ?? const []).map((e) => e as int).toList(),
+      monthlyMode: MonthlyMode.values[((j['monthlyMode'] as int?) ?? 0).clamp(0, MonthlyMode.values.length - 1)],
+      nth: (j['nth'] as int?) ?? 1,
+      monthDay: (j['monthDay'] as int?) ?? 1,
+      endDate: j['endDate'] == null ? null : DateTime.tryParse(j['endDate'] as String),
+      count: j['count'] as int?,
+    );
+  }
+}
+
+/// Catégorie colorée (perso, pro, famille…), couleur libre.
+class Category {
+  const Category({required this.id, required this.name, required this.color});
+
+  final String id;
+  final String name;
+  final int color; // ARGB
+
+  Category copyWith({String? name, int? color}) =>
+      Category(id: id, name: name ?? this.name, color: color ?? this.color);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
+
+  factory Category.fromJson(Map<String, dynamic> j) {
+    return Category(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        color: (j['color'] as num).toInt(),
+      );
+  }
+}
+
+/// Événement / tâche planifié. `done` = case cochée (tâche accomplie).
+class PlannerEvent {
+  const PlannerEvent({
+    required this.id,
+    required this.title,
+    required this.date, // jour de l'occurrence de référence
+    this.startMinutes,
+    this.endMinutes,
+    this.categoryId,
+    this.recurrence = const Recurrence(),
+    this.reminderMinutes, // minutes avant le début ; null = pas de rappel
+    this.done = false,
+    this.note = '',
+  });
+
+  final String id;
+  final String title;
+  final DateTime date;
+  final int? startMinutes; // minutes depuis minuit
+  final int? endMinutes;
+  final String? categoryId;
+  final Recurrence recurrence;
+  final int? reminderMinutes;
+  final bool done;
+  final String note;
+
+  bool get isTask => startMinutes == null;
+
+  PlannerEvent copyWith({
+    String? title,
+    DateTime? date,
+    int? startMinutes,
+    int? endMinutes,
+    String? categoryId,
+    Recurrence? recurrence,
+    int? reminderMinutes,
+    bool? done,
+    String? note,
+  }) =>
+      PlannerEvent(
+        id: id,
+        title: title ?? this.title,
+        date: date ?? this.date,
+        startMinutes: startMinutes ?? this.startMinutes,
+        endMinutes: endMinutes ?? this.endMinutes,
+        categoryId: categoryId ?? this.categoryId,
+        recurrence: recurrence ?? this.recurrence,
+        reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+        done: done ?? this.done,
+        note: note ?? this.note,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'date': DateTime(date.year, date.month, date.day).toIso8601String(),
+        'startMinutes': startMinutes,
+        'endMinutes': endMinutes,
+        'categoryId': categoryId,
+        'recurrence': recurrence.toJson(),
+        'reminderMinutes': reminderMinutes,
+        'done': done,
+        'note': note,
+      };
+
+  factory PlannerEvent.fromJson(Map<String, dynamic> j) {
+    return PlannerEvent(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        date: DateTime.parse(j['date'] as String),
+        startMinutes: j['startMinutes'] as int?,
+        endMinutes: j['endMinutes'] as int?,
+        categoryId: j['categoryId'] as String?,
+        recurrence: Recurrence.fromJson(j['recurrence'] as Map<String, dynamic>),
+        reminderMinutes: j['reminderMinutes'] as int?,
+        done: j['done'] as bool? ?? false,
+        note: j['note'] as String? ?? '',
+      );
+  }
+}
+
+/// Note libre « à ne pas oublier », sans date.
+class NoteItem {
+  const NoteItem({required this.id, required this.text, this.done = false, this.createdAt});
+
+  final String id;
+  final String text;
+  final bool done;
+  final DateTime? createdAt;
+
+  NoteItem copyWith({String? text, bool? done}) =>
+      NoteItem(id: id, text: text ?? this.text, done: done ?? this.done, createdAt: createdAt);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'text': text,
+        'done': done,
+        'createdAt': createdAt?.toIso8601String(),
+      };
+
+  factory NoteItem.fromJson(Map<String, dynamic> j) {
+    return NoteItem(
+        id: j['id'] as String,
+        text: j['text'] as String,
+        done: j['done'] as bool? ?? false,
+        createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
+      );
+  }
+}
+
+/// Réglages de l'app — tout est gratuit, rien n'est verrouillé.
+class PlannerSettings {
+  const PlannerSettings({
+    this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
+    this.darkMode = false,
+    this.pageColor = 0xFFFFFDF7, // papier crème
+    this.accentColor = 0xFF5B8DEF, // couleur des cases cochées
+    this.fontScale = 1.0,
+    this.showWeekNumber = true,
+    this.use24h = true,
+    this.defaultReminderMinutes = 15,
+    this.daySpan = 7, // vue semaine : 7, 4, 2 ou 1 jour(s) affiché(s)
+  });
+
+  final int startOfWeek;
+  final bool darkMode;
+  final int pageColor;
+  final int accentColor;
+  final double fontScale;
+  final bool showWeekNumber;
+  final bool use24h;
+  final int defaultReminderMinutes;
+  final int daySpan;
+
+  PlannerSettings copyWith({
+    int? startOfWeek,
+    bool? darkMode,
+    int? pageColor,
+    int? accentColor,
+    double? fontScale,
+    bool? showWeekNumber,
+    bool? use24h,
+    int? defaultReminderMinutes,
+    int? daySpan,
+  }) =>
+      PlannerSettings(
+        startOfWeek: startOfWeek ?? this.startOfWeek,
+        darkMode: darkMode ?? this.darkMode,
+        pageColor: pageColor ?? this.pageColor,
+        accentColor: accentColor ?? this.accentColor,
+        fontScale: fontScale ?? this.fontScale,
+        showWeekNumber: showWeekNumber ?? this.showWeekNumber,
+        use24h: use24h ?? this.use24h,
+        defaultReminderMinutes: defaultReminderMinutes ?? this.defaultReminderMinutes,
+        daySpan: daySpan ?? this.daySpan,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'startOfWeek': startOfWeek,
+        'darkMode': darkMode,
+        'pageColor': pageColor,
+        'accentColor': accentColor,
+        'fontScale': fontScale,
+        'showWeekNumber': showWeekNumber,
+        'use24h': use24h,
+        'defaultReminderMinutes': defaultReminderMinutes,
+        'daySpan': daySpan,
+      };
+
+  factory PlannerSettings.fromJson(Map<String, dynamic> j) {
+    return PlannerSettings(
+        startOfWeek: (j['startOfWeek'] as int?) ?? 1,
+        darkMode: j['darkMode'] as bool? ?? false,
+        pageColor: (j['pageColor'] as num?)?.toInt() ?? 0xFFFFFDF7,
+        accentColor: (j['accentColor'] as num?)?.toInt() ?? 0xFF5B8DEF,
+        fontScale: (j['fontScale'] as num?)?.toDouble() ?? 1.0,
+        showWeekNumber: j['showWeekNumber'] as bool? ?? true,
+        use24h: j['use24h'] as bool? ?? true,
+        defaultReminderMinutes: (j['defaultReminderMinutes'] as int?) ?? 15,
+        daySpan: (j['daySpan'] as int?) ?? 7,
+      );
+  }
+}
+
+/// Calcule les jours de la semaine contenant [date], selon le premier jour
+/// de semaine choisi (lundi=1 … dimanche=7).
+DateTime startOfWeekFor(DateTime date, int startOfWeek) {
+  final weekday = date.weekday; // 1=lundi … 7=dimanche
+  final diff = (weekday - startOfWeek) % 7;
+  return DateTime(date.year, date.month, date.day).subtract(Duration(days: diff));
+}
+
+/// Numéro de semaine ISO 8601.
+int isoWeekNumber(DateTime date) {
+  final monday = startOfWeekFor(date, 1);
+  final thursday = monday.add(const Duration(days: 3));
+  final firstThursday = DateTime(thursday.year, 1, 4);
+  final firstMonday = startOfWeekFor(firstThursday, 1);
+  return 1 + thursday.difference(firstMonday).inDays ~/ 7;
+}
