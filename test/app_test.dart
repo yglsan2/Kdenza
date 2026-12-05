@@ -112,6 +112,19 @@ void main() {
     });
   });
 
+  group('code couleur des jours', () {
+    test('défauts pastel + personnalisation persistée', () {
+      const def = PlannerSettings();
+      expect(def.weekdayColor(1), 0xFF6FA8DC); // lundi bleu
+      expect(def.weekdayColor(7), 0xFFF2A65A); // dimanche miel
+      final custom = def.copyWith(weekdayColors: List<int>.filled(7, 0xFF123456));
+      expect(custom.weekdayColor(3), 0xFF123456);
+      // aller-retour JSON
+      final back = PlannerSettings.fromJson(custom.toJson());
+      expect(back.weekdayColor(5), 0xFF123456);
+    });
+  });
+
   group('UI', () {
     testWidgets('le shell affiche les 5 onglets', (tester) async {
       await tester.pumpWidget(MaterialApp(home: _ShellProbe()));

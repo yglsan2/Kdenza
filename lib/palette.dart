@@ -2,6 +2,18 @@ import 'package:flutter/material.dart';
 
 /// Palettes façon planner papier (Wickely-like) : pastels doux, page crème.
 class Palette {
+  /// Code couleur des 7 jours de la semaine (index = weekday-1, lundi=0).
+  /// L'utilisateur peut modifier chaque jour dans les réglages.
+  static const defaultWeekdayColors = <int>[
+    0xFF6FA8DC, // lundi - bleu
+    0xFFEF9A9A, // mardi - corail
+    0xFF81C784, // mercredi - vert
+    0xFFFFB74D, // jeudi - ambre
+    0xFFBA68C8, // vendredi - violet
+    0xFF4DB6AC, // samedi - turquoise
+    0xFFF2A65A, // dimanche - miel
+  ];
+
   static const paperWhite = Color(0xFFFFFDF7);
   static const cream = Color(0xFFFBF6EC);
   static const blush = Color(0xFFF9EFEA);

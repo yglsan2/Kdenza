@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
+import 'package:intl/intl.dart';
+
 import '../palette.dart';
 import 'color_picker.dart';
 import '../store.dart';
@@ -58,6 +60,25 @@ class SettingsView extends StatelessWidget {
             current: s.accentColor,
             onTap: (c) => store.updateSettings(s.copyWith(accentColor: c)),
           ),
+          _section(context, 'Code couleur des jours (bandeau semaine)'),
+          ...List.generate(7, (i) {
+            final wd = ((s.startOfWeek - 1 + i) % 7) + 1; // ordre selon début de semaine
+            final name = DateFormat('EEEE', 'fr').format(DateTime(2024, 1, wd));
+            final color = s.weekdayColor(wd);
+            return ListTile(
+              dense: true,
+              leading: const Icon(Icons.crop_square),
+              title: Text(name[0].toUpperCase() + name.substring(1)),
+              trailing: CircleAvatar(radius: 14, backgroundColor: Color(color)),
+              onTap: () async {
+                final picked = await showColorPickerDialog(context, initial: color, title: 'Couleur du $name');
+                if (picked == null) return;
+                final list = List<int>.generate(7, (k) => s.weekdayColor(k + 1));
+                list[wd - 1] = picked;
+                store.updateSettings(s.copyWith(weekdayColors: list));
+              },
+            );
+          }),
           ListTile(
             leading: const Icon(Icons.text_fields),
             title: const Text('Taille du texte'),

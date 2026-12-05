@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
+import 'week_strip.dart';
 import 'widgets.dart';
 
 /// Vue jour : timeline horaire + tâches, façon carnet.
@@ -53,6 +54,7 @@ class DayView extends StatelessWidget {
           ),
         ),
         const Divider(height: 1),
+        WeekStrip(weekStart: day, onOpenDay: onDayChanged),
         Expanded(
           child: ListView(
             children: [

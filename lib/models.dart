@@ -229,6 +229,7 @@ class PlannerSettings {
     this.use24h = true,
     this.defaultReminderMinutes = 15,
     this.daySpan = 7, // vue semaine : 7, 4, 2 ou 1 jour(s) affiché(s)
+    this.weekdayColors = const [], // 7 couleurs, index = weekday-1 (vide = défauts)
   });
 
   final int startOfWeek;
@@ -240,6 +241,16 @@ class PlannerSettings {
   final bool use24h;
   final int defaultReminderMinutes;
   final int daySpan;
+  final List<int> weekdayColors; // index = weekday-1 (lundi = 0)
+
+  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts pastel si non réglé.
+  int weekdayColor(int weekday) {
+    if (weekdayColors.length == 7) return weekdayColors[weekday - 1];
+    const def = <int>[
+      0xFF6FA8DC, 0xFFEF9A9A, 0xFF81C784, 0xFFFFB74D, 0xFFBA68C8, 0xFF4DB6AC, 0xFFF2A65A,
+    ];
+    return def[(weekday - 1) % 7];
+  }
 
   PlannerSettings copyWith({
     int? startOfWeek,
@@ -251,6 +262,7 @@ class PlannerSettings {
     bool? use24h,
     int? defaultReminderMinutes,
     int? daySpan,
+    List<int>? weekdayColors,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -262,6 +274,7 @@ class PlannerSettings {
         use24h: use24h ?? this.use24h,
         defaultReminderMinutes: defaultReminderMinutes ?? this.defaultReminderMinutes,
         daySpan: daySpan ?? this.daySpan,
+        weekdayColors: weekdayColors ?? this.weekdayColors,
       );
 
   Map<String, dynamic> toJson() => {
@@ -274,6 +287,7 @@ class PlannerSettings {
         'use24h': use24h,
         'defaultReminderMinutes': defaultReminderMinutes,
         'daySpan': daySpan,
+        'weekdayColors': weekdayColors,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -287,6 +301,7 @@ class PlannerSettings {
         use24h: j['use24h'] as bool? ?? true,
         defaultReminderMinutes: (j['defaultReminderMinutes'] as int?) ?? 15,
         daySpan: (j['daySpan'] as int?) ?? 7,
+        weekdayColors: ((j['weekdayColors'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const []),
       );
   }
 }

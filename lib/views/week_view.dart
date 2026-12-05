@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
+import 'week_strip.dart';
 import 'widgets.dart';
 
 /// Vue semaine façon planner papier : toute la semaine (ou 4/2/1 jours) sur
@@ -96,6 +97,8 @@ class _WeekViewState extends State<WeekView> {
             ],
           ),
         ),
+        // bandeau de petits rectangles colorés, un par jour (mécanique Wickely)
+        WeekStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
         // objectifs de la semaine (case « goals » du planner papier)
         InkWell(
           onTap: _editGoals,
@@ -162,11 +165,8 @@ class _DayColumn extends StatelessWidget {
     final events = store.eventsOn(day);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = Color(s.accentColor);
-    // teinte pastel de la carte, en rotation sur la semaine (façon Wickely)
-    const pastels = <int>[
-      0xFFEDF3F9, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFFDF3E3, 0xFFF3EEF9, 0xFFEAF4F4, 0xFFFBEAEA,
-    ];
-    final cardTint = pastels[(day.weekday - 1) % 7];
+    // la carte prend la couleur du jour (code couleur personnalisable)
+    final cardTint = s.weekdayColor(day.weekday);
     return DragTarget<PlannerEvent>(
       onAcceptWithDetails: (details) {
         if (details.data.date != day) {
