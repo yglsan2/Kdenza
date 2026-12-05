@@ -40,6 +40,8 @@ dependencies:
   path_provider: ^2.1.5
   file_picker: ^8.1.4
   web: ^1.1.0
+  local_auth: ^2.3.0
+  pdf: ^3.11.1
 
 dev_dependencies:
   flutter_test:
@@ -93,3 +95,7 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+
+dependency_overrides:
+  archive: ^4.1.0

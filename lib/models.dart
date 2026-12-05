@@ -115,6 +115,7 @@ class PlannerEvent {
     this.done = false,
     this.note = '',
     this.customColor, // couleur propre à l'événement (null = couleur de la catégorie)
+    this.emoji, // emoji facultatif affiché devant le titre (tâches façon planner)
   });
 
   final String id;
@@ -128,6 +129,7 @@ class PlannerEvent {
   final bool done;
   final String note;
   final int? customColor;
+  final String? emoji;
 
   bool get isTask => startMinutes == null;
 
@@ -142,6 +144,7 @@ class PlannerEvent {
     bool? done,
     String? note,
     int? customColor,
+    String? emoji,
   }) =>
       PlannerEvent(
         id: id,
@@ -155,6 +158,7 @@ class PlannerEvent {
         done: done ?? this.done,
         note: note ?? this.note,
         customColor: customColor ?? this.customColor,
+        emoji: emoji ?? this.emoji,
       );
 
   Map<String, dynamic> toJson() => {
@@ -169,6 +173,7 @@ class PlannerEvent {
         'done': done,
         'note': note,
         'customColor': customColor,
+        'emoji': emoji,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -184,6 +189,7 @@ class PlannerEvent {
         done: j['done'] as bool? ?? false,
         note: j['note'] as String? ?? '',
         customColor: (j['customColor'] as num?)?.toInt(),
+        emoji: j['emoji'] as String?,
       );
   }
 }
@@ -230,6 +236,9 @@ class PlannerSettings {
     this.defaultReminderMinutes = 15,
     this.daySpan = 7, // vue semaine : 7, 4, 2 ou 1 jour(s) affiché(s)
     this.weekdayColors = const [], // 7 couleurs, index = weekday-1 (vide = défauts)
+    this.fontFamily = '', // '' = police système
+    this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
+    this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
   });
 
   final int startOfWeek;
@@ -242,6 +251,9 @@ class PlannerSettings {
   final int defaultReminderMinutes;
   final int daySpan;
   final List<int> weekdayColors; // index = weekday-1 (lundi = 0)
+  final String fontFamily;
+  final String? appLockPin;
+  final bool useBiometric;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts pastel si non réglé.
   int weekdayColor(int weekday) {
@@ -263,6 +275,9 @@ class PlannerSettings {
     int? defaultReminderMinutes,
     int? daySpan,
     List<int>? weekdayColors,
+    String? fontFamily,
+    String? appLockPin,
+    bool? useBiometric,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -275,6 +290,9 @@ class PlannerSettings {
         defaultReminderMinutes: defaultReminderMinutes ?? this.defaultReminderMinutes,
         daySpan: daySpan ?? this.daySpan,
         weekdayColors: weekdayColors ?? this.weekdayColors,
+        fontFamily: fontFamily ?? this.fontFamily,
+        appLockPin: appLockPin ?? this.appLockPin,
+        useBiometric: useBiometric ?? this.useBiometric,
       );
 
   Map<String, dynamic> toJson() => {
@@ -288,6 +306,9 @@ class PlannerSettings {
         'defaultReminderMinutes': defaultReminderMinutes,
         'daySpan': daySpan,
         'weekdayColors': weekdayColors,
+        'fontFamily': fontFamily,
+        'appLockPin': appLockPin,
+        'useBiometric': useBiometric,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -302,6 +323,9 @@ class PlannerSettings {
         defaultReminderMinutes: (j['defaultReminderMinutes'] as int?) ?? 15,
         daySpan: (j['daySpan'] as int?) ?? 7,
         weekdayColors: ((j['weekdayColors'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const []),
+        fontFamily: (j['fontFamily'] as String?) ?? '',
+        appLockPin: j['appLockPin'] as String?,
+        useBiometric: j['useBiometric'] as bool? ?? false,
       );
   }
 }

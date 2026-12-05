@@ -7,6 +7,9 @@ import 'event_editor.dart';
 import 'week_strip.dart';
 import 'widgets.dart';
 
+/// Clé du RepaintBoundary de la vue semaine (pour l'export PNG).
+final weekBoundaryKey = GlobalKey();
+
 /// Vue semaine façon planner papier : toute la semaine (ou 4/2/1 jours) sur
 /// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
 /// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
@@ -131,9 +134,11 @@ class _WeekViewState extends State<WeekView> {
           ),
         ),
         const Divider(height: 1),
-        // les jours
+        // les jours (dans un RepaintBoundary pour pouvoir exporter en image)
         Expanded(
-          child: Row(
+          child: RepaintBoundary(
+            key: weekBoundaryKey,
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final d in days)
@@ -145,6 +150,7 @@ class _WeekViewState extends State<WeekView> {
                   ),
                 ),
             ],
+            ),
           ),
         ),
       ],
@@ -199,6 +205,11 @@ class _DayColumn extends StatelessWidget {
                 // en-tête du jour pastel + bouton d'ajout rapide
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    // bandeau plein de la couleur du jour, façon bloc Wickely
+                    color: Color(cardTint),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -206,14 +217,14 @@ class _DayColumn extends StatelessWidget {
                         children: [
                           Text(
                             DateFormat('E', 'fr').format(day).substring(0, 3).toUpperCase(),
-                            style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w700),
                           ),
                           Container(
                             margin: const EdgeInsets.only(top: 2),
                             width: 26,
                             height: 26,
                             decoration: BoxDecoration(
-                              color: isToday ? accent : Colors.transparent,
+                              color: isToday ? Colors.white : Colors.white.withValues(alpha: 0.25),
                               shape: BoxShape.circle,
                             ),
                             child: Center(
@@ -221,8 +232,8 @@ class _DayColumn extends StatelessWidget {
                                 '${day.day}',
                                 style: TextStyle(
                                   fontSize: 13 * s.fontScale,
-                                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                                  color: isToday ? Colors.white : null,
+                                  fontWeight: FontWeight.bold,
+                                  color: isToday ? Color(cardTint) : Colors.white,
                                 ),
                               ),
                             ),
@@ -234,7 +245,7 @@ class _DayColumn extends StatelessWidget {
                         tooltip: 'Ajouter à ce jour',
                         iconSize: 18,
                         visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.add_circle_outline),
+                        icon: const Icon(Icons.add_circle_outline, color: Colors.white),
                         onPressed: () => showEventEditor(context, store, initialDay: day, onOpenDay: onOpenDay),
                       ),
                     ],

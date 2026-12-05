@@ -15,6 +15,9 @@ import 'views/search_view.dart';
 import 'views/year_view.dart';
 import 'views/settings_view.dart';
 import 'views/event_editor.dart';
+import 'views/lock_view.dart';
+import 'views/week_view.dart' show weekBoundaryKey;
+import 'export.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
 
@@ -54,6 +57,7 @@ class AgendaLibreApp extends StatelessWidget {
               brightness: s.darkMode ? Brightness.dark : Brightness.light,
               surface: page,
             ),
+            fontFamily: s.fontFamily.isEmpty ? null : s.fontFamily,
             textTheme: TextTheme(
               bodyMedium: TextStyle(fontSize: 14 * s.fontScale),
               bodyLarge: TextStyle(fontSize: 16 * s.fontScale),
@@ -74,7 +78,7 @@ class AgendaLibreApp extends StatelessWidget {
               elevation: 0,
             ),
           ),
-          home: const HomeShell(),
+          home: const LockGate(child: HomeShell()),
         );
       },
     );
@@ -113,6 +117,27 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: const Text('Agenda Libre'),
         actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.ios_share_outlined),
+            onSelected: (v) async {
+              final now = DateTime.now();
+              try {
+                if (v == 'png') {
+                  final f = await exportWeekPng(weekBoundaryKey, now);
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image : ${f.path}')));
+                } else if (v == 'pdf') {
+                  final f = await exportWeekPdf(now);
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF : ${f.path}')));
+                }
+              } catch (e) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export impossible : $e')));
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'png', child: Text('Exporter la semaine en image (PNG)…')),
+              PopupMenuItem(value: 'pdf', child: Text('Exporter la semaine en PDF (imprimable)…')),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Réglages',

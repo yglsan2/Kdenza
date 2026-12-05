@@ -65,7 +65,7 @@ class EventTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        event.title,
+                        event.emoji != null ? '${event.emoji} ${event.title}' : event.title,
                         maxLines: compact ? 2 : 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

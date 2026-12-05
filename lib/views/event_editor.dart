@@ -54,6 +54,7 @@ class _EventEditorState extends State<_EventEditor> {
   int _end = 10 * 60;
   String? _categoryId;
   int? _customColor;
+  String? _emoji;
   Recurrence _rec = const Recurrence();
   int? _reminder;
   bool _done = false;
@@ -74,6 +75,7 @@ class _EventEditorState extends State<_EventEditor> {
     _end = e?.endMinutes ?? (_start + 60);
     _categoryId = e?.categoryId;
     _customColor = e?.customColor;
+    _emoji = e?.emoji;
     _rec = e?.recurrence ?? const Recurrence();
     _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
     _done = e?.done ?? false;
@@ -130,6 +132,7 @@ class _EventEditorState extends State<_EventEditor> {
       done: _done,
       note: _note.text.trim(),
       customColor: _customColor,
+      emoji: _emoji,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -155,6 +158,27 @@ class _EventEditorState extends State<_EventEditor> {
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
+            // emoji façon planner (optionnel)
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final em in const ['⭐', '💼', '🏠', '🏃', '📚', '🍽️', '💊', '🎮', '✈️', '💰', '❤️', '🎯'])
+                  GestureDetector(
+                    onTap: () => setState(() => _emoji = _emoji == em ? null : em),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
+                        borderRadius: BorderRadius.circular(8),
+                        border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
+                      ),
+                      child: Text(em, style: const TextStyle(fontSize: 18)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: _title,
               autofocus: true,

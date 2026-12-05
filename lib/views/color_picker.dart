@@ -5,8 +5,9 @@ import '../palette.dart';
 import '../pipette.dart';
 import '../store.dart';
 
-/// Panneau de sélection de couleur façon Wickely : grande roue/zone HSV,
-/// code hex, sliders RVB, nuancier de presets, couleurs récentes, pipette.
+/// Sélecteur de couleur façon logiciel de graphisme (GIMP/Photoshop/Picasa) :
+/// grand carré SV + slider de teinte, champs numériques H/S/L, hex et R/V/B,
+/// aperçu, nuancier, couleurs récentes, pipette écran (web).
 Future<int?> showColorPickerDialog(
   BuildContext context, {
   required int initial,
@@ -31,12 +32,16 @@ class _ColorPickerDialog extends StatefulWidget {
 class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   late HSVColor _hsv;
   late TextEditingController _hex;
+  late TextEditingController _h;
+  late TextEditingController _s;
+  late TextEditingController _l;
+  late TextEditingController _r;
+  late TextEditingController _g;
+  late TextEditingController _b;
 
   static const presets = <int>[
-    // pastels Wickely
     0xFFFFFDF7, 0xFFFBF6EC, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFEDF3F9, 0xFFF3EEF9,
     0xFF6FA8DC, 0xFFF2A65A, 0xFF81C784, 0xFFEF9A9A, 0xFFBA68C8, 0xFF4DB6AC,
-    // vives
     0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF673AB7, 0xFF3F51B5, 0xFF2196F3,
     0xFF03A9F4, 0xFF00BCD4, 0xFF009688, 0xFF4CAF50, 0xFF8BC34A, 0xFFCDDC39,
     0xFFFFEB3B, 0xFFFFC107, 0xFFFF9800, 0xFFFF5722, 0xFF795548, 0xFF607D8B,
@@ -48,23 +53,39 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
     super.initState();
     _hsv = HSVColor.fromColor(Color(widget.initial));
     _hex = TextEditingController(text: _toHex(widget.initial));
+    _h = TextEditingController(text: _hsv.hue.round().toString());
+    _s = TextEditingController(text: (_hsv.saturation * 100).round().toString());
+    _l = TextEditingController(text: (_hsv.value * 100).round().toString());
+    final rgb = _hsv.toColor();
+    _r = TextEditingController(text: ((rgb.r * 255).round()).toString());
+    _g = TextEditingController(text: ((rgb.g * 255).round()).toString());
+    _b = TextEditingController(text: ((rgb.b * 255).round()).toString());
   }
 
   @override
   void dispose() {
-    _hex.dispose();
+    for (final c in [_hex, _h, _s, _l, _r, _g, _b]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   static String _toHex(int argb) =>
       '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
-  int get _argb => (_hsv.toColor()).withAlpha(0xFF).value;
+  int get _argb => _hsv.toColor().withAlpha(0xFF).value;
 
-  void _setHsv(HSVColor c, {bool updateHex = true}) {
+  void _setHsv(HSVColor c) {
     setState(() {
       _hsv = c;
-      if (updateHex) _hex.text = _toHex(_argb);
+      _hex.text = _toHex(_argb);
+      _h.text = c.hue.round().toString();
+      _s.text = (c.saturation * 100).round().toString();
+      _l.text = (c.value * 100).round().toString();
+      final rgb = c.toColor();
+      _r.text = (rgb.r * 255).round().toString();
+      _g.text = (rgb.g * 255).round().toString();
+      _b.text = (rgb.b * 255).round().toString();
     });
   }
 
@@ -76,23 +97,78 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
     }
   }
 
+  void _applyHsl() {
+    final h = double.tryParse(_h.text) ?? _hsv.hue;
+    final s = (double.tryParse(_s.text) ?? 0) / 100;
+    final l = (double.tryParse(_l.text) ?? 0) / 100;
+    _setHsv(HSVColor.fromAHSV(1, h.clamp(0, 360), s.clamp(0, 1), l.clamp(0, 1)));
+  }
+
+  void _applyRgb() {
+    final r = (int.tryParse(_r.text) ?? 0).clamp(0, 255);
+    final g = (int.tryParse(_g.text) ?? 0).clamp(0, 255);
+    final b = (int.tryParse(_b.text) ?? 0).clamp(0, 255);
+    _setHsv(HSVColor.fromColor(Color.fromARGB(0xFF, r, g, b)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final recent = store.recentColors;
     return AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
-        width: 340,
+        width: 380,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // zone SV (saturation x valeur)
+              // aperçu + pipette
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _hsv.toColor(),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade400),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _toHex(_argb),
+                          style: TextStyle(
+                            color: _hsv.value > 0.6 && _hsv.saturation < 0.3 ? Colors.black : Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Pipette : prélève une couleur de l’écran (version web, navigateur récent)',
+                    icon: const Icon(Icons.colorize),
+                    onPressed: () async {
+                      final c = await pickScreenColor();
+                      if (c != null) {
+                        store.addRecentColor(c);
+                        _setHsv(HSVColor.fromColor(Color(c)));
+                      } else if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('Pipette écran : disponible dans la version web (navigateur récent)'),
+                        ));
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // zone SV
               LayoutBuilder(
                 builder: (context, box) {
-                  final w = box.maxWidth;
-                  final h = 160.0;
+                  final w = box.maxWidth - 0;
+                  const h = 170.0;
                   return GestureDetector(
                     onPanDown: (d) => _setSv(d.localPosition, w, h),
                     onPanUpdate: (d) => _setSv(d.localPosition, w, h),
@@ -102,15 +178,16 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                       child: Stack(
                         children: [
                           Positioned(
-                            left: _hsv.saturation * w - 7,
-                            top: (1 - _hsv.value) * h - 7,
+                            left: _hsv.saturation * w - 8,
+                            top: (1 - _hsv.value) * h - 8,
                             child: Container(
-                              width: 14,
-                              height: 14,
+                              width: 16,
+                              height: 16,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
+                                border: Border.all(color: Colors.white, width: 2.5),
                                 color: _hsv.toColor(),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 4)],
                               ),
                             ),
                           ),
@@ -120,76 +197,42 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                   );
                 },
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               // slider teinte
-              Row(
-                children: [
-                  const Icon(Icons.palette_outlined, size: 20),
-                  Expanded(
-                    child: Slider(
-                      value: _hsv.hue,
-                      min: 0,
-                      max: 360,
-                      onChanged: (v) => _setHsv(_hsv.withHue(v)),
-                    ),
-                  ),
-                ],
+              Slider(
+                value: _hsv.hue,
+                min: 0,
+                max: 360,
+                onChanged: (v) => _setHsv(_hsv.withHue(v)),
               ),
               const SizedBox(height: 8),
-              // code hex + pipette
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _hex,
-                      decoration: const InputDecoration(
-                        labelText: 'Code hex',
-                        prefixText: '#',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9a-fA-F#]')),
-                        LengthLimitingTextInputFormatter(7),
-                      ],
-                      onChanged: _applyHex,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Pipette (version web : prélève une couleur de l’écran)',
-                    icon: const Icon(Icons.colorize),
-                    onPressed: () async {
-                      final c = await pickScreenColor();
-                      if (c != null) {
-                        store.addRecentColor(c);
-                        _setHsv(HSVColor.fromColor(Color(c)));
-                      } else if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Pipette : disponible dans la version web sur navigateur récent'),
-                        ));
-                      }
-                    },
-                  ),
+              // champs numériques façon GIMP : H S L puis R V B puis hex
+              _numRow([
+                _field('H', _h, 360, _applyHsl),
+                _field('S', _s, 100, _applyHsl),
+                _field('L', _l, 100, _applyHsl),
+              ]),
+              const SizedBox(height: 6),
+              _numRow([
+                _field('R', _r, 255, _applyRgb),
+                _field('V', _g, 255, _applyRgb),
+                _field('B', _b, 255, _applyRgb),
+              ]),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _hex,
+                decoration: const InputDecoration(
+                  labelText: 'Hexadécimal',
+                  prefixText: '#',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9a-fA-F#]')),
+                  LengthLimitingTextInputFormatter(7),
                 ],
-              ),
-              const SizedBox(height: 10),
-              // sliders RVB
-              _rgbSlider('R', ((_argb >> 16) & 0xFF).toDouble(), (v) => _setHsv(HSVColor.fromColor(Color(0xFF000000 | ((v.round() << 16) | ((_argb >> 8) & 0xFF) << 8 | (_argb & 0xFF)))))),
-              _rgbSlider('V', ((_argb >> 8) & 0xFF).toDouble(), (v) => _setHsv(HSVColor.fromColor(Color(0xFF000000 | ((_argb & 0xFF0000) | (v.round() << 8) | (_argb & 0xFF)))))),
-              _rgbSlider('B', (_argb & 0xFF).toDouble(), (v) => _setHsv(HSVColor.fromColor(Color(0xFF000000 | ((_argb & 0xFFFF00) | v.round()))))),
-              const SizedBox(height: 10),
-              // aperçu
-              Container(
-                height: 34,
-                decoration: BoxDecoration(
-                  color: _hsv.toColor(),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade400),
-                ),
-                child: Center(
-                  child: Text(_toHex(_argb), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, shadows: [Shadow(color: Colors.black54, blurRadius: 4)])),
-                ),
+                onSubmitted: _applyHex,
+                onChanged: _applyHex,
               ),
               const SizedBox(height: 12),
               Text('Nuancier', style: Theme.of(context).textTheme.labelLarge),
@@ -202,9 +245,9 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                     GestureDetector(
                       onTap: () => _setHsv(HSVColor.fromColor(Color(c))),
                       child: CircleAvatar(
-                        radius: 13,
+                        radius: 14,
                         backgroundColor: Color(c),
-                        child: _argb == (0xFF000000 | c) ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
+                        child: _argb == (0xFF000000 | c) ? const Icon(Icons.check, size: 15, color: Colors.white) : null,
                       ),
                     ),
                 ],
@@ -220,7 +263,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                     for (final c in recent)
                       GestureDetector(
                         onTap: () => _setHsv(HSVColor.fromColor(Color(c))),
-                        child: CircleAvatar(radius: 13, backgroundColor: Color(c)),
+                        child: CircleAvatar(radius: 14, backgroundColor: Color(c)),
                       ),
                   ],
                 ),
@@ -242,22 +285,25 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
     );
   }
 
+  Widget _field(String label, TextEditingController c, int max, VoidCallback onApply) {
+    return Expanded(
+      child: TextField(
+        controller: c,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10)),
+        onSubmitted: (_) => onApply(),
+        onEditingComplete: onApply,
+      ),
+    );
+  }
+
+  Widget _numRow(List<Widget> children) => Row(children: [for (var i = 0; i < children.length; i++) ...[children[i], if (i < children.length - 1) const SizedBox(width: 6)]]);
+
   void _setSv(Offset pos, double w, double h) {
     final s = (pos.dx / w).clamp(0.0, 1.0);
     final v = (1 - pos.dy / h).clamp(0.0, 1.0);
     _setHsv(_hsv.withSaturation(s).withValue(v));
-  }
-
-  Widget _rgbSlider(String label, double value, ValueChanged<double> onChanged) {
-    return Row(
-      children: [
-        SizedBox(width: 16, child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold))),
-        Expanded(
-          child: Slider(value: value, min: 0, max: 255, divisions: 255, label: value.round().toString(), onChanged: onChanged),
-        ),
-        SizedBox(width: 34, child: Text(value.round().toString(), textAlign: TextAlign.right, style: const TextStyle(fontSize: 12))),
-      ],
-    );
   }
 }
 
@@ -275,10 +321,16 @@ class _SvPainter extends CustomPainter {
           colors: [HSVColor.fromAHSV(1, hue, 1, 1).toColor(), Colors.white],
         ).createShader(Offset.zero & size),
     );
-    // dégradé blanc -> transparent (horizontal)
-    canvas.drawRect(Offset.zero & size, Paint()..shader = const LinearGradient(colors: [Colors.white, Colors.transparent], stops: [0, 1]).createShader(Offset.zero & size));
     // dégradé transparent -> noir (vertical)
-    canvas.drawRect(Offset.zero & size, Paint()..shader = LinearGradient(colors: const [Colors.transparent, Colors.black], begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(Offset.zero & size));
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Colors.transparent, Colors.black],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Offset.zero & size),
+    );
   }
 
   @override

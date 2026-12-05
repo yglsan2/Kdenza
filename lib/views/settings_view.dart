@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../palette.dart';
 import 'color_picker.dart';
+import 'lock_view.dart';
 import '../store.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
@@ -79,6 +80,20 @@ class SettingsView extends StatelessWidget {
               },
             );
           }),
+          ListTile(
+            leading: const Icon(Icons.font_download_outlined),
+            title: const Text('Police'),
+            trailing: DropdownButton<String>(
+              value: s.fontFamily.isEmpty ? '' : s.fontFamily,
+              items: const [
+                DropdownMenuItem(value: '', child: Text('Système')),
+                DropdownMenuItem(value: 'serif', child: Text('Serif')),
+                DropdownMenuItem(value: 'monospace', child: Text('Monospace')),
+                DropdownMenuItem(value: 'cursive', child: Text('Cursive')),
+              ],
+              onChanged: (v) => store.updateSettings(s.copyWith(fontFamily: v ?? '')),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.text_fields),
             title: const Text('Taille du texte'),
@@ -172,6 +187,22 @@ class SettingsView extends StatelessWidget {
             title: const Text('Nouvelle catégorie'),
             onTap: () => _editCategory(context, null),
           ),
+          _section(context, 'Sécurité'),
+          ListTile(
+            leading: Icon(s.appLockPin == null ? Icons.lock_open_outlined : Icons.lock_outline),
+            title: const Text('Verrouillage de l’appli (gratuit)'),
+            subtitle: Text(s.appLockPin == null
+                ? 'Aucun verrou — définissez un PIN à 4 chiffres'
+                : 'PIN activé${s.useBiometric ? ' + biométrie' : ''} — modifier ou désactiver'),
+            onTap: () => configureLockPin(context),
+          ),
+          if (s.appLockPin != null)
+            SwitchListTile(
+              secondary: const Icon(Icons.fingerprint),
+              title: const Text('Biométrie (empreinte / Windows Hello)'),
+              value: s.useBiometric,
+              onChanged: (v) => store.updateSettings(s.copyWith(useBiometric: v)),
+            ),
           _section(context, 'Données'),
           ListTile(
             leading: const Icon(Icons.file_download_outlined),
