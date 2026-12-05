@@ -31,54 +31,32 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.format_color_fill_outlined),
             title: const Text('Couleur de page'),
-            trailing: Wrap(
-              spacing: 6,
-              children: [
-                for (final entry in Palette.pageThemes.entries)
-                  GestureDetector(
-                    onTap: () => store.updateSettings(s.copyWith(pageColor: entry.key)),
-                    child: CircleAvatar(
-                      radius: 12,
-                      backgroundColor: Color(entry.key),
-                      child: s.pageColor == entry.key ? const Icon(Icons.check, size: 14, color: Colors.black54) : null,
-                    ),
-                  ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.colorize, size: 16),
-                  label: const Text('Custom…'),
-                  onPressed: () async {
-                    final c = await showColorPickerDialog(context, initial: s.pageColor, title: 'Couleur de page personnalisée');
-                    if (c != null) store.updateSettings(s.copyWith(pageColor: c));
-                  },
-                ),
-              ],
-            ),
+            subtitle: const Text('Thèmes papier, ou couleur libre (hex / pipette / RVB)'),
+            trailing: CircleAvatar(radius: 14, backgroundColor: Color(Palette.pageColorFor(s.pageColor, s.darkMode)), child: const Icon(Icons.chevron_right, size: 16)),
+            onTap: () async {
+              final c = await showColorPickerDialog(context, initial: s.pageColor, title: 'Couleur de page');
+              if (c != null) store.updateSettings(s.copyWith(pageColor: c));
+            },
+          ),
+          _swatchRow(
+            colors: Palette.pageThemes.keys.toList(),
+            current: s.pageColor,
+            onTap: (c) => store.updateSettings(s.copyWith(pageColor: c)),
           ),
           ListTile(
             leading: const Icon(Icons.check_box_outlined),
-            title: const Text('Couleur des cases cochées'),
-            trailing: Wrap(
-              spacing: 6,
-              children: [
-                for (final entry in Palette.accents.entries)
-                  GestureDetector(
-                    onTap: () => store.updateSettings(s.copyWith(accentColor: entry.key)),
-                    child: CircleAvatar(
-                      radius: 12,
-                      backgroundColor: Color(entry.key),
-                      child: s.accentColor == entry.key ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
-                    ),
-                  ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.colorize, size: 16),
-                  label: const Text('Plus…'),
-                  onPressed: () async {
-                    final c = await showColorPickerDialog(context, initial: s.accentColor, title: 'Couleur d’accent');
-                    if (c != null) store.updateSettings(s.copyWith(accentColor: c));
-                  },
-                ),
-              ],
-            ),
+            title: const Text('Couleur des cases cochées (accent)'),
+            subtitle: const Text('Presets, ou panneau complet couleur'),
+            trailing: CircleAvatar(radius: 14, backgroundColor: Color(s.accentColor)),
+            onTap: () async {
+              final c = await showColorPickerDialog(context, initial: s.accentColor, title: 'Couleur d’accent');
+              if (c != null) store.updateSettings(s.copyWith(accentColor: c));
+            },
+          ),
+          _swatchRow(
+            colors: Palette.accents.keys.toList(),
+            current: s.accentColor,
+            onTap: (c) => store.updateSettings(s.copyWith(accentColor: c)),
           ),
           ListTile(
             leading: const Icon(Icons.text_fields),
@@ -244,6 +222,32 @@ class SettingsView extends StatelessWidget {
             subtitle: const Text('Agenda Libre — logiciel libre (MIT), 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Rangée de pastilles pleine largeur, scrollable horizontalement.
+  Widget _swatchRow({required List<int> colors, required int current, required void Function(int) onTap}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final c in colors)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: GestureDetector(
+                  onTap: () => onTap(c),
+                  child: CircleAvatar(
+                    radius: 15,
+                    backgroundColor: Color(c),
+                    child: current == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

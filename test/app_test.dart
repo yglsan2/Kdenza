@@ -1,4 +1,6 @@
+import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/models.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:flutter/material.dart';
@@ -118,6 +120,18 @@ void main() {
       expect(find.text('Mois'), findsOneWidget);
       expect(find.text('Notes'), findsOneWidget);
       expect(find.text('Recherche'), findsOneWidget);
+    });
+
+    testWidgets('la vraie app affiche les 7 jours de la semaine en français', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      // en-têtes de jours en français, en capitales
+      for (final j in ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM']) {
+        expect(find.text(j), findsWidgets, reason: 'jour $j manquant');
+      }
+      expect(find.textContaining('Semaine'), findsWidgets);
     });
   });
 }

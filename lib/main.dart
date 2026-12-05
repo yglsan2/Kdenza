@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 
@@ -17,6 +19,13 @@ final _notifications = FlutterLocalNotificationsPlugin();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Indispensable : les noms de jours/mois en français (DateFormat 'fr').
+  try {
+    await initializeDateFormatting('fr', null);
+    Intl.defaultLocale = 'fr';
+  } catch (_) {
+    Intl.defaultLocale = 'en';
+  }
   store = PlannerStore(notifications: _notifications);
   await store.initNotifications();
   runApp(const AgendaLibreApp());

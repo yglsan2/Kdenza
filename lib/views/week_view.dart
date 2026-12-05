@@ -162,6 +162,11 @@ class _DayColumn extends StatelessWidget {
     final events = store.eventsOn(day);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = Color(s.accentColor);
+    // teinte pastel de la carte, en rotation sur la semaine (façon Wickely)
+    const pastels = <int>[
+      0xFFEDF3F9, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFFDF3E3, 0xFFF3EEF9, 0xFFEAF4F4, 0xFFFBEAEA,
+    ];
+    final cardTint = pastels[(day.weekday - 1) % 7];
     return DragTarget<PlannerEvent>(
       onAcceptWithDetails: (details) {
         if (details.data.date != day) {
@@ -175,24 +180,25 @@ class _DayColumn extends StatelessWidget {
         final hovering = candidate.isNotEmpty;
         return InkWell(
           onTap: () => onOpenDay(day),
+          borderRadius: BorderRadius.circular(14),
           child: Container(
+            margin: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              border: Border(right: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.4))),
               color: isToday
-                  ? accent.withValues(alpha: dark ? 0.18 : 0.09)
+                  ? accent.withValues(alpha: dark ? 0.30 : 0.18)
                   : hovering
-                      ? accent.withValues(alpha: 0.06)
-                      : null,
+                      ? accent.withValues(alpha: 0.10)
+                      : dark
+                          ? Color(cardTint).withValues(alpha: 1).withValues(alpha: 0.06)
+                          : Color(cardTint).withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(14),
+              border: isToday ? Border.all(color: accent, width: 1.5) : null,
             ),
             child: Column(
               children: [
                 // en-tête du jour pastel + bouton d'ajout rapide
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isToday ? accent.withValues(alpha: dark ? 0.28 : 0.16) : Colors.transparent,
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
-                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
