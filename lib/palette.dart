@@ -8,13 +8,42 @@ class Palette {
   static const sage = Color(0xFFEFF5EC);
   static const sky = Color(0xFFEDF3F9);
 
+  /// Thèmes de page (clair). En mode sombre, une variante assourdie est
+  /// calculée automatiquement à partir de la teinte choisie.
   static const pageThemes = <int, String>{
     0xFFFFFDF7: 'Papier',
     0xFFFBF6EC: 'Crème',
     0xFFF9EFEA: 'Blush',
     0xFFEFF5EC: 'Sauge',
     0xFFEDF3F9: 'Ciel',
+    0xFFF3EEF9: 'Lavande',
+    0xFFFDF3E3: 'Miel',
+    0xFFEAF4F4: 'Lagon',
+    0xFFFBEAEA: 'Poudre',
   };
+
+  /// Variantes sombres des thèmes de page (mêmes teintes, assombries).
+  static const pageThemesDark = <int, String>{
+    0xFF17181C: 'Papier',
+    0xFF1C1A16: 'Crème',
+    0xFF1E1816: 'Blush',
+    0xFF161B16: 'Sauge',
+    0xFF141A20: 'Ciel',
+    0xFF1A1720: 'Lavande',
+    0xFF1E1A12: 'Miel',
+    0xFF121A1A: 'Lagon',
+    0xFF1E1416: 'Poudre',
+  };
+
+  /// Couleur de page effective selon le mode sombre.
+  static int pageColorFor(int pageColor, bool dark) {
+    if (!dark) return pageColor;
+    final idx = pageThemes.keys.toList().indexOf(pageColor);
+    if (idx >= 0 && idx < pageThemesDark.length) {
+      return pageThemesDark.keys.toList()[idx];
+    }
+    return 0xFF17181C;
+  }
 
   static const accents = <int, String>{
     0xFF5B8DEF: 'Bleu',

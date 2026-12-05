@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../palette.dart';
 import '../store.dart';
 import 'widgets.dart';
 
@@ -51,6 +53,7 @@ class _EventEditorState extends State<_EventEditor> {
   int _start = 9 * 60;
   int _end = 10 * 60;
   String? _categoryId;
+  int? _customColor;
   Recurrence _rec = const Recurrence();
   int? _reminder;
   bool _done = false;
@@ -70,6 +73,7 @@ class _EventEditorState extends State<_EventEditor> {
     _start = e?.startMinutes ?? widget.initialStartMinutes ?? 9 * 60;
     _end = e?.endMinutes ?? (_start + 60);
     _categoryId = e?.categoryId;
+    _customColor = e?.customColor;
     _rec = e?.recurrence ?? const Recurrence();
     _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
     _done = e?.done ?? false;
@@ -125,6 +129,7 @@ class _EventEditorState extends State<_EventEditor> {
       reminderMinutes: _timed ? _reminder : null,
       done: _done,
       note: _note.text.trim(),
+      customColor: _customColor,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -219,6 +224,36 @@ class _EventEditorState extends State<_EventEditor> {
                   ),
               ],
             ),
+            const SizedBox(height: 10),
+            // couleur personnalisée de l'événement (outrepasse la catégorie)
+            Row(
+              children: [
+                Text('Couleur perso', style: Theme.of(context).textTheme.labelLarge),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => setState(() => _customColor = null),
+                  child: Chip(
+                    label: const Text('Celle de la catégorie'),
+                    backgroundColor: _customColor == null ? Color(s.accentColor).withValues(alpha: 0.25) : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in Palette.categoryColors)
+                  GestureDetector(
+                    onTap: () => setState(() => _customColor = _customColor == c ? null : c),
+                    child: CircleAvatar(
+                      radius: 13,
+                      backgroundColor: Color(c),
+                      child: _customColor == c ? const Icon(Icons.check, size: 15, color: Colors.white) : null,
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             // récurrence
             _RecurrencePicker(
@@ -301,7 +336,7 @@ class _EventEditorState extends State<_EventEditor> {
   }
 }
 
-class _RecurrencePicker extends StatelessWidget {
+class _RecurrencePicker extends StatefulWidget {
   const _RecurrencePicker({required this.value, required this.onChanged, required this.use24h});
 
   final Recurrence value;
@@ -309,7 +344,16 @@ class _RecurrencePicker extends StatelessWidget {
   final bool use24h;
 
   @override
+  State<_RecurrencePicker> createState() => _RecurrencePickerState();
+}
+
+class _RecurrencePickerState extends State<_RecurrencePicker> {
+  String get _endMode => widget.value.endDate != null ? 'date' : (widget.value.count != null ? 'count' : 'jamais');
+
+  @override
   Widget build(BuildContext context) {
+    final value = widget.value;
+    final onChanged = widget.onChanged;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -325,6 +369,67 @@ class _RecurrencePicker extends StatelessWidget {
           ],
           onChanged: (f) => onChanged(value.copyWith(freq: f ?? RecurrenceFreq.none)),
         ),
+        if (value.freq != RecurrenceFreq.none) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _endMode,
+                  decoration: const InputDecoration(labelText: 'Fin', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'jamais', child: Text('Jamais')),
+                    DropdownMenuItem(value: 'count', child: Text('Après N fois')),
+                    DropdownMenuItem(value: 'date', child: Text('Le…')),
+                  ],
+                  onChanged: (m) {
+                    if (m == 'jamais') {
+                      onChanged(value.copyWith(endDate: null, count: null));
+                    } else if (m == 'count') {
+                      onChanged(value.copyWith(endDate: null, count: value.count ?? 10));
+                    } else {
+                      onChanged(value.copyWith(count: null, endDate: value.endDate ?? DateTime.now().add(const Duration(days: 365))));
+                    }
+                  },
+                ),
+              ),
+              if (_endMode == 'count') ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 90,
+                  child: TextFormField(
+                    initialValue: '${value.count ?? 10}',
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'N', border: OutlineInputBorder()),
+                    onChanged: (v) {
+                      final n = int.tryParse(v);
+                      if (n != null && n > 0) onChanged(value.copyWith(count: n));
+                    },
+                  ),
+                ),
+              ],
+              if (_endMode == 'date') ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.event, size: 18),
+                    label: Text(value.endDate == null ? 'Choisir une date' : DateFormat('d MMM yyyy', 'fr').format(value.endDate!)),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: value.endDate ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                        locale: const Locale('fr'),
+                      );
+                      if (picked != null) onChanged(value.copyWith(endDate: picked, count: null));
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
         if (value.freq == RecurrenceFreq.weekly) ...[
           const SizedBox(height: 8),
           Wrap(

@@ -108,7 +108,7 @@ class _MonthViewState extends State<MonthView> {
                               height: 6,
                               margin: const EdgeInsets.symmetric(horizontal: 1),
                               decoration: BoxDecoration(
-                                color: Color(store.categoryOf(e)?.color ?? 0xFF90A4AE),
+                                color: e.customColor != null ? Color(e.customColor!) : Color(store.categoryOf(e)?.color ?? 0xFF90A4AE),
                                 shape: BoxShape.circle,
                               ),
                             ),

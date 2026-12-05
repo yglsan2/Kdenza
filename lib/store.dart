@@ -37,6 +37,7 @@ class PlannerStore extends ChangeNotifier {
   final List<PlannerEvent> events = [];
   final List<NoteItem> notes = [];
   final List<Category> categories = [];
+  final Map<String, String> weekGoals = {}; // clé = lundi de la semaine (ISO)
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
 
@@ -58,6 +59,9 @@ class PlannerStore extends ChangeNotifier {
         notes
           ..clear()
           ..addAll((j['notes'] as List).map((e) => NoteItem.fromJson(e as Map<String, dynamic>)));
+        weekGoals
+          ..clear()
+          ..addAll((j['weekGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
       }
     } catch (_) {
       // données corrompues : on repart proprement plutôt que de planter
@@ -77,6 +81,7 @@ class PlannerStore extends ChangeNotifier {
           'categories': categories.map((c) => c.toJson()).toList(),
           'events': events.map((e) => e.toJson()).toList(),
           'notes': notes.map((n) => n.toJson()).toList(),
+          'weekGoals': weekGoals,
         }),
       );
     } catch (_) {
@@ -286,6 +291,100 @@ class PlannerStore extends ChangeNotifier {
     try {
       await plugin.cancel(_notifId(eventId));
     } catch (_) {}
+  }
+
+  // ---------------------------------------------------------------- objectifs de semaine
+
+  String weekGoalFor(DateTime weekStart) {
+    final key = DateTime(weekStart.year, weekStart.month, weekStart.day).toIso8601String();
+    return weekGoals[key] ?? '';
+  }
+
+  Future<void> setWeekGoal(DateTime weekStart, String text) async {
+    final key = DateTime(weekStart.year, weekStart.month, weekStart.day).toIso8601String();
+    if (text.trim().isEmpty) {
+      weekGoals.remove(key);
+    } else {
+      weekGoals[key] = text.trim();
+    }
+    await _save();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- backup JSON
+
+  /// Sauvegarde complète (événements, notes, catégories, réglages, objectifs).
+  String exportBackup() {
+    return const JsonEncoder.withIndent('  ').convert({
+      'app': 'agenda_libre',
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'settings': settings.toJson(),
+      'categories': categories.map((c) => c.toJson()).toList(),
+      'events': events.map((e) => e.toJson()).toList(),
+      'notes': notes.map((n) => n.toJson()).toList(),
+      'weekGoals': weekGoals,
+    });
+  }
+
+  /// Restaure une sauvegarde JSON (remplace l'état courant).
+  Future<bool> importBackup(String raw) async {
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      settings = PlannerSettings.fromJson(j['settings'] as Map<String, dynamic>);
+      categories
+        ..clear()
+        ..addAll((j['categories'] as List).map((e) => Category.fromJson(e as Map<String, dynamic>)));
+      events
+        ..clear()
+        ..addAll((j['events'] as List).map((e) => PlannerEvent.fromJson(e as Map<String, dynamic>)));
+      notes
+        ..clear()
+        ..addAll((j['notes'] as List).map((e) => NoteItem.fromJson(e as Map<String, dynamic>)));
+      weekGoals
+        ..clear()
+        ..addAll((j['weekGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
+      await _save();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Import iCalendar : crée les événements dont l'UID n'existe pas déjà
+  /// (pas de doublons). Renvoie le nombre d'événements importés.
+  Future<int> importIcs(String content) async {
+    var added = 0;
+    final blocks = content.split('BEGIN:VEVENT');
+    for (final b in blocks.skip(1)) {
+      final end = b.indexOf('END:VEVENT');
+      if (end < 0) continue;
+      final body = b.substring(0, end);
+      String? field(String name) {
+        final m = RegExp('^$name[^:]*:(.*)\$', multiLine: true).firstMatch(body);
+        return m?.group(1)?.trim();
+      }
+      final uid = field('UID');
+      final summary = field('SUMMARY');
+      final dtstart = field('DTSTART');
+      if (uid == null || summary == null || dtstart == null) continue;
+      final id = uid.replaceAll('@agenda-libre', '');
+      if (events.any((e) => e.id == id)) continue; // déjà présent : pas de doublon
+      // DTSTART:AAAAMMJJTHHMMSS
+      final m = RegExp(r'(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})').firstMatch(dtstart);
+      if (m == null) continue;
+      final date = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
+      final minutes = int.parse(m.group(4)!) * 60 + int.parse(m.group(5)!);
+      await addEvent(PlannerEvent(
+        id: id,
+        title: summary.replaceAll('\,', ',').replaceAll('\;', ';').replaceAll('\n', ' '),
+        date: date,
+        startMinutes: minutes,
+      ));
+      added++;
+    }
+    return added;
   }
 
   // ---------------------------------------------------------------- export ICS

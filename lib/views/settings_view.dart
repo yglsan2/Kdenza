@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -171,6 +172,52 @@ class SettingsView extends StatelessWidget {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export impossible : $e')));
                 }
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Sauvegarder tout (JSON)'),
+            subtitle: const Text('Événements, notes, catégories, réglages, objectifs'),
+            onTap: () async {
+              try {
+                final dir = await getApplicationDocumentsDirectory();
+                final file = File('${dir.path}/agenda_libre_backup.json');
+                await file.writeAsString(store.exportBackup());
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sauvegarde : ${file.path}')));
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Échec : $e')));
+                }
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.restore_outlined),
+            title: const Text('Restaurer une sauvegarde (JSON)'),
+            onTap: () async {
+              final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
+              if (picked == null || picked.files.single.path == null) return;
+              final ok = await store.importBackup(await File(picked.files.single.path!).readAsString());
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(ok ? 'Sauvegarde restaurée' : 'Fichier invalide'),
+                ));
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('Importer un calendrier (.ics)'),
+            subtitle: const Text('Sans doublons : les événements déjà connus sont ignorés'),
+            onTap: () async {
+              final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ics']);
+              if (picked == null || picked.files.single.path == null) return;
+              final n = await store.importIcs(await File(picked.files.single.path!).readAsString());
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n événement(s) importé(s)')));
               }
             },
           ),

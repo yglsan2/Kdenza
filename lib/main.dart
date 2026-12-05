@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 
+import 'palette.dart';
 import 'store.dart';
 import 'views/week_view.dart';
 import 'views/day_view.dart';
@@ -9,6 +11,7 @@ import 'views/month_view.dart';
 import 'views/notes_view.dart';
 import 'views/search_view.dart';
 import 'views/settings_view.dart';
+import 'views/event_editor.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
 
@@ -28,18 +31,18 @@ class AgendaLibreApp extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final s = store.settings;
-        final page = Color(s.pageColor);
+        final page = Color(Palette.pageColorFor(s.pageColor, s.darkMode));
         return MaterialApp(
           title: 'Agenda Libre',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
             brightness: s.darkMode ? Brightness.dark : Brightness.light,
-            scaffoldBackgroundColor: s.darkMode ? const Color(0xFF17181C) : page,
+            scaffoldBackgroundColor: page,
             colorScheme: ColorScheme.fromSeed(
               seedColor: Color(s.accentColor),
               brightness: s.darkMode ? Brightness.dark : Brightness.light,
-              surface: s.darkMode ? const Color(0xFF17181C) : page,
+              surface: page,
             ),
             textTheme: TextTheme(
               bodyMedium: TextStyle(fontSize: 14 * s.fontScale),
@@ -48,7 +51,7 @@ class AgendaLibreApp extends StatelessWidget {
               titleLarge: TextStyle(fontSize: 20 * s.fontScale, fontWeight: FontWeight.bold),
             ),
             cardTheme: CardThemeData(
-              color: s.darkMode ? const Color(0xFF22242B) : Colors.white,
+              color: s.darkMode ? const Color(0xFF22242B) : Colors.white.withValues(alpha: 0.75),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
@@ -56,7 +59,7 @@ class AgendaLibreApp extends StatelessWidget {
               fillColor: WidgetStateProperty.all(Color(s.accentColor)),
             ),
             appBarTheme: AppBarTheme(
-              backgroundColor: s.darkMode ? const Color(0xFF17181C) : page,
+              backgroundColor: page,
               foregroundColor: s.darkMode ? Colors.white : const Color(0xFF2B2B2B),
               elevation: 0,
             ),
@@ -108,7 +111,31 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: _index, children: pages),
+      body: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          // raccourcis clavier (desktop / tablette clavier)
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyN): () =>
+              showEventEditor(context, store, initialDay: _focusedDay, onOpenDay: _goToDay),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 4),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.comma): () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsView()),
+              ),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => setState(() => _index = 0),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => setState(() => _index = 1),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4),
+          LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
+                _focusedDay = _focusedDay.subtract(const Duration(days: 1));
+                if (_index == 0) _index = 1;
+              }),
+          LogicalKeySet(LogicalKeyboardKey.arrowRight): () => setState(() {
+                _focusedDay = _focusedDay.add(const Duration(days: 1));
+                if (_index == 0) _index = 1;
+              }),
+        },
+        child: IndexedStack(index: _index, children: pages),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

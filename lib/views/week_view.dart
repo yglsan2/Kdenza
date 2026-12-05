@@ -7,7 +7,8 @@ import 'event_editor.dart';
 import 'widgets.dart';
 
 /// Vue semaine façon planner papier : toute la semaine (ou 4/2/1 jours) sur
-/// un écran, en-têtes de jours, pastilles colorées, numéro de semaine ISO.
+/// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
+/// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
 class WeekView extends StatefulWidget {
   const WeekView({super.key, required this.onOpenDay});
 
@@ -30,6 +31,32 @@ class _WeekViewState extends State<WeekView> {
     setState(() => _weekStart = _weekStart.add(Duration(days: 7 * weeks)));
   }
 
+  Future<void> _editGoals() async {
+    final controller = TextEditingController(text: store.weekGoalFor(_weekStart));
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Objectifs de la semaine'),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: '3 objectifs pour cette semaine…', border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () {
+              store.setWeekGoal(_weekStart, controller.text);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
@@ -38,6 +65,7 @@ class _WeekViewState extends State<WeekView> {
     final span = s.daySpan.clamp(1, 7);
     final days = List.generate(span, (i) => _weekStart.add(Duration(days: i)));
     final weekNum = isoWeekNumber(_weekStart.add(const Duration(days: 3)));
+    final goal = store.weekGoalFor(_weekStart);
 
     return Column(
       children: [
@@ -66,6 +94,37 @@ class _WeekViewState extends State<WeekView> {
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
             ],
+          ),
+        ),
+        // objectifs de la semaine (case « goals » du planner papier)
+        InkWell(
+          onTap: _editGoals,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Color(s.accentColor).withValues(alpha: 0.10),
+              border: Border.all(color: Color(s.accentColor).withValues(alpha: 0.45)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.flag_outlined, size: 16, color: Color(s.accentColor)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    goal.isEmpty ? 'Objectifs de la semaine… (toucher pour définir)' : goal,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12 * s.fontScale,
+                      fontStyle: goal.isEmpty ? FontStyle.italic : FontStyle.normal,
+                      color: goal.isEmpty ? Colors.grey : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const Divider(height: 1),
@@ -102,70 +161,114 @@ class _DayColumn extends StatelessWidget {
     final s = store.settings;
     final events = store.eventsOn(day);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: () => onOpenDay(day),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(right: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.4))),
-          color: isToday ? Color(s.accentColor).withValues(alpha: dark ? 0.16 : 0.08) : null,
-        ),
-        child: Column(
-          children: [
-            // en-tête du jour
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                children: [
-                  Text(
-                    DateFormat('E', 'fr').format(day).substring(0, 3).toUpperCase(),
-                    style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.grey.shade600),
+    final accent = Color(s.accentColor);
+    return DragTarget<PlannerEvent>(
+      onAcceptWithDetails: (details) {
+        if (details.data.date != day) {
+          store.moveEventTo(details.data.id, day);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('« ${details.data.title} » déplacé au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
+          );
+        }
+      },
+      builder: (context, candidate, rejected) {
+        final hovering = candidate.isNotEmpty;
+        return InkWell(
+          onTap: () => onOpenDay(day),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(right: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.4))),
+              color: isToday
+                  ? accent.withValues(alpha: dark ? 0.18 : 0.09)
+                  : hovering
+                      ? accent.withValues(alpha: 0.06)
+                      : null,
+            ),
+            child: Column(
+              children: [
+                // en-tête du jour pastel + bouton d'ajout rapide
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isToday ? accent.withValues(alpha: dark ? 0.28 : 0.16) : Colors.transparent,
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
                   ),
-                  Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: isToday ? Color(s.accentColor) : Colors.transparent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          fontSize: 13 * s.fontScale,
-                          fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                          color: isToday ? Colors.white : null,
-                        ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            DateFormat('E', 'fr').format(day).substring(0, 3).toUpperCase(),
+                            style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.grey.shade600),
+                          ),
+                          Container(
+                            margin: const EdgeInsets.only(top: 2),
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: isToday ? accent : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                '${day.day}',
+                                style: TextStyle(
+                                  fontSize: 13 * s.fontScale,
+                                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+                                  color: isToday ? Colors.white : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      // ajout rapide : + une tâche ce jour-là
+                      IconButton(
+                        tooltip: 'Ajouter à ce jour',
+                        iconSize: 18,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => showEventEditor(context, store, initialDay: day, onOpenDay: onOpenDay),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const Divider(height: 1),
+                // événements du jour (glissables)
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    children: [
+                      for (final e in events)
+                        LongPressDraggable<PlannerEvent>(
+                          data: e,
+                          feedback: Material(
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(width: 120, child: EventTile(event: e, store: store, compact: true)),
+                          ),
+                          childWhenDragging: Opacity(opacity: 0.3, child: EventTile(event: e, store: store, compact: true)),
+                          child: EventTile(
+                            event: e,
+                            store: store,
+                            compact: true,
+                            onTap: () => showEventEditor(context, store, event: e, onOpenDay: onOpenDay),
+                          ),
+                        ),
+                      if (events.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Text('+', style: TextStyle(color: Colors.grey)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const Divider(height: 1),
-            // événements du jour
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                children: [
-                  for (final e in events)
-                    EventTile(
-                      event: e,
-                      store: store,
-                      compact: true,
-                      onTap: () => showEventEditor(context, store, event: e, onOpenDay: onOpenDay),
-                    ),
-                  if (events.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Text('+', style: TextStyle(color: Colors.grey.shade400, fontSize: 16)),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

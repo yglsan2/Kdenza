@@ -24,7 +24,10 @@ class EventTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cat = store.categoryOf(event);
-    final base = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
+    // couleur propre à l'événement > couleur de catégorie > gris
+    final base = event.customColor != null
+        ? Color(event.customColor!)
+        : (cat != null ? Color(cat.color) : const Color(0xFF90A4AE));
     final dark = Theme.of(context).brightness == Brightness.dark;
     final s = store.settings;
     return Padding(

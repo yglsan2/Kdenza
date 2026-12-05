@@ -114,6 +114,7 @@ class PlannerEvent {
     this.reminderMinutes, // minutes avant le début ; null = pas de rappel
     this.done = false,
     this.note = '',
+    this.customColor, // couleur propre à l'événement (null = couleur de la catégorie)
   });
 
   final String id;
@@ -126,6 +127,7 @@ class PlannerEvent {
   final int? reminderMinutes;
   final bool done;
   final String note;
+  final int? customColor;
 
   bool get isTask => startMinutes == null;
 
@@ -139,6 +141,7 @@ class PlannerEvent {
     int? reminderMinutes,
     bool? done,
     String? note,
+    int? customColor,
   }) =>
       PlannerEvent(
         id: id,
@@ -151,6 +154,7 @@ class PlannerEvent {
         reminderMinutes: reminderMinutes ?? this.reminderMinutes,
         done: done ?? this.done,
         note: note ?? this.note,
+        customColor: customColor ?? this.customColor,
       );
 
   Map<String, dynamic> toJson() => {
@@ -164,6 +168,7 @@ class PlannerEvent {
         'reminderMinutes': reminderMinutes,
         'done': done,
         'note': note,
+        'customColor': customColor,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -178,6 +183,7 @@ class PlannerEvent {
         reminderMinutes: j['reminderMinutes'] as int?,
         done: j['done'] as bool? ?? false,
         note: j['note'] as String? ?? '',
+        customColor: (j['customColor'] as num?)?.toInt(),
       );
   }
 }

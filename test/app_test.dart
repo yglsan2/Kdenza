@@ -61,7 +61,7 @@ void main() {
   });
 
   group('store', () {
-    test('ajout/recherche/toggle sans persistance', () async {
+    test('ajout/recherche/toggle/déplacement', () async {
       final s = PlannerStore(notifications: null);
       await s.addEvent(PlannerEvent(id: 'a', title: 'Dentiste', date: DateTime(2026, 3, 2), startMinutes: 9 * 60));
       await s.addEvent(PlannerEvent(id: 'b', title: 'Courses', date: DateTime(2026, 3, 2)));
@@ -77,9 +77,41 @@ void main() {
     });
   });
 
+  group('backup / ics / objectifs', () {
+    test('backup JSON aller-retour', () async {
+      final a = PlannerStore(notifications: null);
+      await a.addEvent(PlannerEvent(id: 'x', title: 'Réunion', date: DateTime(2026, 5, 4), startMinutes: 600));
+      await a.addNote('acheter du lait');
+      await a.setWeekGoal(DateTime(2026, 5, 4), 'finir le rapport');
+      final backup = a.exportBackup();
+      final b = PlannerStore(notifications: null);
+      expect(await b.importBackup(backup), isTrue);
+      expect(b.events.single.title, 'Réunion');
+      expect(b.notes.single.text, 'acheter du lait');
+      expect(b.weekGoalFor(DateTime(2026, 5, 4)), 'finir le rapport');
+    });
+
+    test('import ICS sans doublons', () async {
+      final s = PlannerStore(notifications: null);
+      final ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'UID:evt1@agenda-libre',
+        'DTSTART:20260504T090000',
+        'SUMMARY:Reunion',
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\n');
+      expect(await s.importIcs(ics), 1);
+      expect(await s.importIcs(ics), 0); // même UID : pas de doublon
+      expect(s.events.single.title, 'Reunion');
+      expect(s.events.single.startMinutes, 540);
+    });
+  });
+
   group('UI', () {
     testWidgets('le shell affiche les 5 onglets', (tester) async {
-      // on remplace le store global par un store de test
       await tester.pumpWidget(MaterialApp(home: _ShellProbe()));
       expect(find.text('Semaine'), findsOneWidget);
       expect(find.text('Jour'), findsOneWidget);
@@ -97,7 +129,7 @@ class _ShellProbe extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: NavigationBar(
-        destinations: [
+        destinations: const [
           NavigationDestination(icon: Icon(Icons.view_week), label: 'Semaine'),
           NavigationDestination(icon: Icon(Icons.today), label: 'Jour'),
           NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Mois'),
