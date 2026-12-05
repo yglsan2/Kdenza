@@ -5,13 +5,13 @@ class Palette {
   /// Code couleur des 7 jours de la semaine (index = weekday-1, lundi=0).
   /// L'utilisateur peut modifier chaque jour dans les réglages.
   static const defaultWeekdayColors = <int>[
-    0xFF6FA8DC, // lundi - bleu
-    0xFFEF9A9A, // mardi - corail
-    0xFF81C784, // mercredi - vert
-    0xFFFFB74D, // jeudi - ambre
-    0xFFBA68C8, // vendredi - violet
-    0xFF4DB6AC, // samedi - turquoise
-    0xFFF2A65A, // dimanche - miel
+    0xFFE53935, // lundi - rouge
+    0xFFFB8C00, // mardi - orange
+    0xFFFDD835, // mercredi - jaune
+    0xFF43A047, // jeudi - vert
+    0xFF558B2F, // vendredi - vert kaki sombre
+    0xFF1E88E5, // samedi - bleu
+    0xFF8E24AA, // dimanche - violet
   ];
 
   static const paperWhite = Color(0xFFFFFDF7);
@@ -34,17 +34,18 @@ class Palette {
     0xFFFBEAEA: 'Poudre',
   };
 
-  /// Variantes sombres des thèmes de page (mêmes teintes, assombries).
+  /// Variantes sombres des thèmes de page : fond noir profond façon Aviniti,
+  /// avec une très légère teinte pour distinguer les thèmes entre eux.
   static const pageThemesDark = <int, String>{
-    0xFF17181C: 'Papier',
-    0xFF1C1A16: 'Crème',
-    0xFF1E1816: 'Blush',
-    0xFF161B16: 'Sauge',
-    0xFF141A20: 'Ciel',
-    0xFF1A1720: 'Lavande',
-    0xFF1E1A12: 'Miel',
-    0xFF121A1A: 'Lagon',
-    0xFF1E1416: 'Poudre',
+    0xFF050507: 'Papier',
+    0xFF0B0805: 'Crème',
+    0xFF0C0706: 'Blush',
+    0xFF070B07: 'Sauge',
+    0xFF060A10: 'Ciel',
+    0xFF0A0710: 'Lavande',
+    0xFF0B0904: 'Miel',
+    0xFF060A0A: 'Lagon',
+    0xFF0C0708: 'Poudre',
   };
 
   /// Couleur de page effective selon le mode sombre.
@@ -54,10 +55,11 @@ class Palette {
     if (idx >= 0 && idx < pageThemesDark.length) {
       return pageThemesDark.keys.toList()[idx];
     }
-    return 0xFF17181C;
+    return 0xFF050507;
   }
 
   static const accents = <int, String>{
+    0xFFA855F7: 'Violet',
     0xFF5B8DEF: 'Bleu',
     0xFFE57373: 'Corail',
     0xFF81C784: 'Vert',

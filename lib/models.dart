@@ -229,7 +229,7 @@ class PlannerSettings {
     this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
     this.darkMode = false,
     this.pageColor = 0xFFFFFDF7, // papier crème
-    this.accentColor = 0xFF5B8DEF, // couleur des cases cochées
+    this.accentColor = 0xFFA855F7, // violet Aviniti : contours, boutons, cases cochées
     this.fontScale = 1.0,
     this.showWeekNumber = true,
     this.use24h = true,
@@ -241,6 +241,7 @@ class PlannerSettings {
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
     this.snapMinutes = 30, // aimantation des blocs : 15, 30 ou 60 min
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (façon Aviniti)
+    this.gridStartHour = 8, // grille time-blocking : de 8 h à 0 h (0 = journée complète 24 h)
   });
 
   final int startOfWeek;
@@ -258,12 +259,19 @@ class PlannerSettings {
   final bool useBiometric;
   final int snapMinutes;
   final bool weekBlockMode;
+  final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
 
-  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts pastel si non réglé.
+  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
     if (weekdayColors.length == 7) return weekdayColors[weekday - 1];
     const def = <int>[
-      0xFF6FA8DC, 0xFFEF9A9A, 0xFF81C784, 0xFFFFB74D, 0xFFBA68C8, 0xFF4DB6AC, 0xFFF2A65A,
+      0xFFE53935, // lundi - rouge
+      0xFFFB8C00, // mardi - orange
+      0xFFFDD835, // mercredi - jaune
+      0xFF43A047, // jeudi - vert
+      0xFF558B2F, // vendredi - vert kaki sombre
+      0xFF1E88E5, // samedi - bleu
+      0xFF8E24AA, // dimanche - violet
     ];
     return def[(weekday - 1) % 7];
   }
@@ -284,6 +292,7 @@ class PlannerSettings {
     bool? useBiometric,
     int? snapMinutes,
     bool? weekBlockMode,
+    int? gridStartHour,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -301,6 +310,7 @@ class PlannerSettings {
         useBiometric: useBiometric ?? this.useBiometric,
         snapMinutes: snapMinutes ?? this.snapMinutes,
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
+        gridStartHour: gridStartHour ?? this.gridStartHour,
       );
 
   Map<String, dynamic> toJson() => {
@@ -319,7 +329,8 @@ class PlannerSettings {
         'useBiometric': useBiometric,
         'snapMinutes': snapMinutes,
         'weekBlockMode': weekBlockMode,
-        'settingsVersion': 2,
+        'gridStartHour': gridStartHour,
+        'settingsVersion': 3,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -341,6 +352,7 @@ class PlannerSettings {
         weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 2
             ? (j['weekBlockMode'] as bool? ?? true)
             : true, // migration v2 : la grille time-blocking devient la vue par défaut
+        gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h façon Aviniti
       );
   }
 }
@@ -357,6 +369,26 @@ DateTime startOfWeekFor(DateTime date, int startOfWeek) {
   final weekday = date.weekday; // 1=lundi … 7=dimanche
   final diff = (weekday - startOfWeek) % 7;
   return DateTime(date.year, date.month, date.day).subtract(Duration(days: diff));
+}
+
+/// Jours affichés en vue semaine selon [span] :
+/// 7 = semaine complète, 5 = lun–ven, 3 = ven–sam–dim (VSD), 2 = sam–dim (week-end),
+/// 1 = un seul jour. Les vues 5/3/2 sont ancrées sur le lundi de la semaine.
+List<DateTime> visibleDaysFor(DateTime weekStart, int span, int startOfWeek) {
+  final base = startOfWeekFor(weekStart, startOfWeek);
+  final monday = startOfWeekFor(weekStart, 1);
+  switch (span) {
+    case 5:
+      return List.generate(5, (i) => monday.add(Duration(days: i)));
+    case 3:
+      return List.generate(3, (i) => monday.add(Duration(days: 4 + i)));
+    case 2:
+      return List.generate(2, (i) => monday.add(Duration(days: 5 + i)));
+    case 1:
+      return [base];
+    default:
+      return List.generate(7, (i) => base.add(Duration(days: i)));
+  }
 }
 
 /// Numéro de semaine ISO 8601.

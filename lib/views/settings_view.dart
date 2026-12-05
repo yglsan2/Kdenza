@@ -126,12 +126,27 @@ class SettingsView extends StatelessWidget {
             trailing: DropdownButton<int>(
               value: s.daySpan,
               items: const [
-                DropdownMenuItem(value: 7, child: Text('7 (semaine)')),
-                DropdownMenuItem(value: 4, child: Text('4')),
-                DropdownMenuItem(value: 2, child: Text('2')),
-                DropdownMenuItem(value: 1, child: Text('1 (jour)')),
+                DropdownMenuItem(value: 7, child: Text('7 jours (semaine)')),
+                DropdownMenuItem(value: 5, child: Text('5 jours (lun–ven)')),
+                DropdownMenuItem(value: 3, child: Text('VSD (ven–dim)')),
+                DropdownMenuItem(value: 2, child: Text('Week-end (sam–dim)')),
+                DropdownMenuItem(value: 1, child: Text('1 jour')),
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(daySpan: v)) : null,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.schedule),
+            title: const Text('Grille time-blocking de… à 0 h'),
+            trailing: DropdownButton<int>(
+              value: s.gridStartHour,
+              items: const [
+                DropdownMenuItem(value: 0, child: Text('0 h (journée complète)')),
+                DropdownMenuItem(value: 6, child: Text('6 h → 0 h')),
+                DropdownMenuItem(value: 8, child: Text('8 h → 0 h')),
+                DropdownMenuItem(value: 12, child: Text('12 h → 0 h')),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(gridStartHour: v)) : null,
             ),
           ),
           ListTile(

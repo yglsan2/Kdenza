@@ -126,10 +126,15 @@ void main() {
   });
 
   group('code couleur des jours', () {
-    test('défauts pastel + personnalisation persistée', () {
+    test('défauts vifs façon Aviniti + personnalisation persistée', () {
       const def = PlannerSettings();
-      expect(def.weekdayColor(1), 0xFF6FA8DC); // lundi bleu
-      expect(def.weekdayColor(7), 0xFFF2A65A); // dimanche miel
+      expect(def.weekdayColor(1), 0xFFE53935); // lundi rouge
+      expect(def.weekdayColor(2), 0xFFFB8C00); // mardi orange
+      expect(def.weekdayColor(3), 0xFFFDD835); // mercredi jaune
+      expect(def.weekdayColor(4), 0xFF43A047); // jeudi vert
+      expect(def.weekdayColor(5), 0xFF558B2F); // vendredi vert kaki
+      expect(def.weekdayColor(6), 0xFF1E88E5); // samedi bleu
+      expect(def.weekdayColor(7), 0xFF8E24AA); // dimanche violet
       final custom = def.copyWith(weekdayColors: List<int>.filled(7, 0xFF123456));
       expect(custom.weekdayColor(3), 0xFF123456);
       // aller-retour JSON

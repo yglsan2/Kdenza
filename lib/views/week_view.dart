@@ -6,6 +6,7 @@ import '../store.dart';
 import 'event_editor.dart';
 import 'week_strip.dart';
 import 'block_week_view.dart';
+import 'tasks_sheet.dart';
 import 'widgets.dart';
 
 /// Clé du RepaintBoundary de la vue semaine (pour l'export PNG).
@@ -36,41 +37,13 @@ class _WeekViewState extends State<WeekView> {
     setState(() => _weekStart = _weekStart.add(Duration(days: 7 * weeks)));
   }
 
-  Future<void> _editGoals() async {
-    final controller = TextEditingController(text: store.weekGoalFor(_weekStart));
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Objectifs de la semaine'),
-        content: TextField(
-          controller: controller,
-          maxLines: 4,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: '3 objectifs pour cette semaine…', border: OutlineInputBorder()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
-          FilledButton(
-            onPressed: () {
-              store.setWeekGoal(_weekStart, controller.text);
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final span = s.daySpan.clamp(1, 7);
-    final days = List.generate(span, (i) => _weekStart.add(Duration(days: i)));
+    final days = visibleDaysFor(_weekStart, s.daySpan.clamp(1, 7), s.startOfWeek);
     final weekNum = isoWeekNumber(_weekStart.add(const Duration(days: 3)));
-    final goal = store.weekGoalFor(_weekStart);
 
     return Column(
       children: [
@@ -98,47 +71,35 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
+              // sélecteur de jours affichés : 7 j, 5 j (lun–ven), VSD, week-end
+              PopupMenuButton<int>(
+                tooltip: 'Jours affichés',
+                icon: const Icon(Icons.calendar_view_week),
+                onSelected: (v) => store.updateSettings(s.copyWith(daySpan: v)),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 7, child: Text('Semaine — 7 jours')),
+                  PopupMenuItem(value: 5, child: Text('5 jours — lun–ven')),
+                  PopupMenuItem(value: 3, child: Text('VSD — ven, sam, dim')),
+                  PopupMenuItem(value: 2, child: Text('Week-end — sam, dim')),
+                ],
+              ),
               IconButton(
                 tooltip: s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs sur la ligne de temps)',
                 icon: Icon(s.weekBlockMode ? Icons.view_column : Icons.view_agenda),
                 onPressed: () => store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)),
+              ),
+              IconButton(
+                tooltip: 'Répartition · Tâches · Objectifs',
+                icon: const Icon(Icons.dashboard_customize_outlined),
+                onPressed: () => showTasksSheet(context, _weekStart, widget.onOpenDay),
               ),
             ],
           ),
         ),
         // bandeau de petits rectangles colorés, un par jour (mécanique Wickely)
         WeekStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
-        // objectifs de la semaine (case « goals » du planner papier)
-        InkWell(
-          onTap: _editGoals,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Color(s.accentColor).withValues(alpha: 0.10),
-              border: Border.all(color: Color(s.accentColor).withValues(alpha: 0.45)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.flag_outlined, size: 16, color: Color(s.accentColor)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    goal.isEmpty ? 'Objectifs de la semaine… (toucher pour définir)' : goal,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12 * s.fontScale,
-                      fontStyle: goal.isEmpty ? FontStyle.italic : FontStyle.normal,
-                      color: goal.isEmpty ? Colors.grey : null,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
+        CategoryStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
         const Divider(height: 1),
         // les jours (dans un RepaintBoundary pour pouvoir exporter en image)
         Expanded(
@@ -294,6 +255,68 @@ class _DayColumn extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Bandeau façon Aviniti : une pastille colorée par catégorie avec le temps
+/// prévu cette semaine (« Pro · 6 h »). Un tap ouvre l'onglet RÉPARTITION
+/// du panneau bas ; la petite icône drapeau ouvre l'onglet OBJECTIFS.
+class CategoryStrip extends StatelessWidget {
+  const CategoryStrip({super.key, required this.weekStart, required this.onOpenDay});
+
+  final DateTime weekStart;
+  final void Function(DateTime) onOpenDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = categoryMinutesOfWeek(store, weekStart);
+    final entries = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      height: 34,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        children: [
+          if (entries.isEmpty)
+            Text(
+              'Aucune activité cette semaine — touchez un créneau de la grille pour planifier',
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
+            )
+          else
+            for (final e in entries)
+              Builder(builder: (context) {
+                final cat = store.categories.where((c) => c.id == e.key).firstOrNull;
+                final color = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: dark ? 0.9 : 0.85),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        '${cat?.name ?? 'Sans catégorie'} · ${fmtDur(e.value)}',
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+          IconButton(
+            tooltip: 'Objectifs de la semaine',
+            iconSize: 17,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.flag_outlined, color: Color(store.settings.accentColor)),
+            onPressed: () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 2),
+          ),
+        ],
+      ),
     );
   }
 }

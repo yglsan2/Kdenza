@@ -15,6 +15,7 @@ Future<void> showEventEditor(
   PlannerEvent? event,
   DateTime? initialDay,
   int? initialStartMinutes,
+  String? initialCategoryId,
   required void Function(DateTime) onOpenDay,
 }) {
   return showModalBottomSheet<void>(
@@ -27,18 +28,20 @@ Future<void> showEventEditor(
       event: event,
       initialDay: initialDay,
       initialStartMinutes: initialStartMinutes,
+      initialCategoryId: initialCategoryId,
       onOpenDay: onOpenDay,
     ),
   );
 }
 
 class _EventEditor extends StatefulWidget {
-  const _EventEditor({required this.store, this.event, this.initialDay, this.initialStartMinutes, required this.onOpenDay});
+  const _EventEditor({required this.store, this.event, this.initialDay, this.initialStartMinutes, this.initialCategoryId, required this.onOpenDay});
 
   final PlannerStore store;
   final PlannerEvent? event;
   final DateTime? initialDay;
   final int? initialStartMinutes;
+  final String? initialCategoryId;
   final void Function(DateTime) onOpenDay;
 
   @override
@@ -73,7 +76,7 @@ class _EventEditorState extends State<_EventEditor> {
     _timed = e?.startMinutes != null;
     _start = e?.startMinutes ?? widget.initialStartMinutes ?? 9 * 60;
     _end = e?.endMinutes ?? (_start + 60);
-    _categoryId = e?.categoryId;
+    _categoryId = e?.categoryId ?? widget.initialCategoryId;
     _customColor = e?.customColor;
     _emoji = e?.emoji;
     _rec = e?.recurrence ?? const Recurrence();

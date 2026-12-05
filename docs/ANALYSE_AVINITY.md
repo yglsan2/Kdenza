@@ -85,3 +85,13 @@ ci-dessus :
 5. **Code couleur des jours** poussé plus loin que l'original (bandeau + année + cartes teintées).
 
 Voir `docs/PLAN_FORK_WICKELY.md` pour la matrice d'implémentation (tout est ✅ sauf widget + multi-plannings en roadmap).
+
+## Restyle « copie conforme » (d'après les vrais screenshots du Play Store)
+
+- Jours : LUN rouge, MAR orange, MER jaune, JEU vert, VEN vert kaki sombre, SAM bleu, DIM violet (pastille « LUN » + « 20 nov »).
+- Fond sombre = noir profond ; accent violet par défaut (contours, boutons).
+- Grille time-blocking de 8 h à 0 h (réglable 0/6/8/12 h) : toute la plage visible d'un coup (hauteur d'heure adaptative), cases à fine bordure de la couleur du jour + petit point.
+- Blocs pleins superposés (heure début / titre / heure fin), drag vertical + poignée d'étirement, snap 15/30/60.
+- Vues 7 j / 5 j (lun–ven) / VSD (ven–dim) / week-end (sam–dim).
+- Panneau bas RÉPARTITION / TÂCHES / OBJECTIFS (gratuit, pas de paywall) : tâches en chips colorées à glisser sur la grille, répartition par catégorie avec barres, objectifs de semaine.
+- Bandeau de répartition au-dessus de la grille (pastilles « Pro · 6 h »).
