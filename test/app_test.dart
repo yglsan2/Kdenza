@@ -189,16 +189,19 @@ void main() {
       expect(find.textContaining('Semaine'), findsWidgets);
     });
 
-    testWidgets('la grille time-blocking rend les cases horaires et le bandeau de jours', (tester) async {
+    testWidgets('la grille time-blocking rend les cases horaires, sans double bandeau de jours', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       // la grille time-blocking est bien la vue par défaut
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      // bandeau Wickely : 7 rectangles de jours
-      expect(find.byType(WeekStrip), findsOneWidget);
-      // gouttière des heures (8 h → 0 h par défaut)
+      // sélecteur de vue 7/5/VSD/WE/1 j présent
+      expect(find.text('7 j'), findsOneWidget);
+      expect(find.text('VSD'), findsOneWidget);
+      // plus de double affichage des jours (bandeau supprimé de la vue semaine)
+      expect(find.byType(WeekStrip), findsNothing);
+      // gouttière des heures : toute la plage 8 h → 0 h
       expect(find.text('08h'), findsOneWidget);
       expect(find.text('23h'), findsOneWidget);
     });

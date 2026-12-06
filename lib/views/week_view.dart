@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
-import 'week_strip.dart';
 import 'block_week_view.dart';
 import 'tasks_sheet.dart';
 import 'widgets.dart';
@@ -77,22 +76,11 @@ class _WeekViewState extends State<WeekView> {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (v) {
                   switch (v) {
-                    case 'span7': store.updateSettings(s.copyWith(daySpan: 7)); break;
-                    case 'span5': store.updateSettings(s.copyWith(daySpan: 5)); break;
-                    case 'span3': store.updateSettings(s.copyWith(daySpan: 3)); break;
-                    case 'span2': store.updateSettings(s.copyWith(daySpan: 2)); break;
-                    case 'span1': store.updateSettings(s.copyWith(daySpan: 1)); break;
                     case 'layout': store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)); break;
                     case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'span7', child: Text('Semaine — 7 jours ${s.daySpan == 7 ? '✓' : ''}')),
-                  PopupMenuItem(value: 'span5', child: Text('5 jours (lun–ven) ${s.daySpan == 5 ? '✓' : ''}')),
-                  PopupMenuItem(value: 'span3', child: Text('VSD (ven–dim) ${s.daySpan == 3 ? '✓' : ''}')),
-                  PopupMenuItem(value: 'span2', child: Text('Week-end (sam–dim) ${s.daySpan == 2 ? '✓' : ''}')),
-                  PopupMenuItem(value: 'span1', child: Text('1 jour ${s.daySpan == 1 ? '✓' : ''}')),
-                  const PopupMenuDivider(),
                   PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
                   const PopupMenuDivider(),
                   const PopupMenuItem(value: 'sheet', child: Text('Répartition · Tâches · Objectifs')),
@@ -101,9 +89,11 @@ class _WeekViewState extends State<WeekView> {
             ],
           ),
         ),
-        // bandeau de petits rectangles colorés, un par jour (mécanique Wickely)
-        WeekStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
+        // sélecteur de vue visible : 7 j / 5 j / VSD / week-end / 1 jour
+        SpanSwitcher(weekStart: _weekStart),
         // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
+        // (le bandeau de rectangles de jours est supprimé : la grille affiche déjà
+        // les 7 jours en pastilles colorées, pas de double affichage)
         CategoryStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
         const Divider(height: 1),
         // les jours (dans un RepaintBoundary pour pouvoir exporter en image)
@@ -320,6 +310,82 @@ class CategoryStrip extends StatelessWidget {
             icon: Icon(Icons.flag_outlined, color: Color(store.settings.accentColor)),
             onPressed: () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 2),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sélecteur de présentation de la semaine, toujours visible :
+/// **7 j** (semaine), **5 j** (lun–ven), **VSD** (ven–dim), **WE** (sam–dim), **1 j**.
+/// Un tap change immédiatement le nombre de jours affichés.
+class SpanSwitcher extends StatelessWidget {
+  const SpanSwitcher({super.key, required this.weekStart});
+
+  final DateTime weekStart;
+
+  static const _items = <int, String>{
+    7: '7 j',
+    5: '5 j',
+    3: 'VSD',
+    2: 'WE',
+    1: '1 j',
+  };
+
+  static const _tooltips = <int, String>{
+    7: 'Semaine complète — 7 jours',
+    5: '5 jours — lundi au vendredi',
+    3: 'VSD — vendredi, samedi, dimanche',
+    2: 'Week-end — samedi et dimanche',
+    1: 'Un seul jour',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = store.settings;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Color(s.accentColor);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
+      child: Row(
+        children: [
+          for (final e in _items.entries)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Tooltip(
+                  message: _tooltips[e.key]!,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => store.updateSettings(s.copyWith(daySpan: e.key)),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      decoration: BoxDecoration(
+                        color: s.daySpan == e.key
+                            ? accent.withValues(alpha: dark ? 0.95 : 0.85)
+                            : accent.withValues(alpha: dark ? 0.12 : 0.07),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: accent.withValues(alpha: s.daySpan == e.key ? 1 : 0.45),
+                          width: s.daySpan == e.key ? 1.6 : 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          e.value,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: s.daySpan == e.key ? FontWeight.w800 : FontWeight.w600,
+                            color: s.daySpan == e.key ? Colors.white : accent.withValues(alpha: dark ? 0.95 : 1),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

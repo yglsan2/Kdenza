@@ -64,9 +64,10 @@ class DayView extends StatelessWidget {
                 for (final e in tasks)
                   EventTile(event: e, store: store, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
               ],
-              // timeline horaire
+              // timeline horaire : même plage que la grille semaine (ex. 8 h → 0 h)
               _section(context, 'Horaires'),
-              ...List.generate(24, (h) {
+              ...List.generate(s.gridEndHour.clamp(s.gridStartHour + 1, 24) - s.gridStartHour, (i) {
+                final h = s.gridStartHour + i;
                 final slotEvents = timed.where((e) => (e.startMinutes ?? 0) ~/ 60 == h).toList();
                 return InkWell(
                   onTap: () => showEventEditor(

@@ -73,7 +73,8 @@ class _EventEditorState extends State<_EventEditor> {
       (e?.date ?? widget.initialDay ?? DateTime.now()).month,
       (e?.date ?? widget.initialDay ?? DateTime.now()).day,
     );
-    _timed = e?.startMinutes != null;
+    // un créneau tapé sur la grille ouvre directement en mode « Horaire »
+    _timed = e?.startMinutes != null || widget.initialStartMinutes != null;
     _start = e?.startMinutes ?? widget.initialStartMinutes ?? 9 * 60;
     _end = e?.endMinutes ?? (_start + 60);
     _categoryId = e?.categoryId ?? widget.initialCategoryId;

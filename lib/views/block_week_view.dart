@@ -98,7 +98,9 @@ class BlockWeekGrid extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final avail = constraints.maxHeight;
-              final hourH = (avail / hours).clamp(22.0, 56.0);
+              // hauteur exacte : TOUTE la plage horaire tient d'un coup, sans défiler
+              // (miniaturisation automatique, même sur petit écran de téléphone)
+              final hourH = (avail / hours).clamp(12.0, 64.0);
               final totalH = hours * hourH;
               final grid = Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +116,8 @@ class BlockWeekGrid extends StatelessWidget {
                         children: List.generate(hours + 1, (i) {
                           final h = startH + i;
                           return Positioned(
-                            top: i * hourH - 6,
+                            // label calé dans la gouttière même pour la dernière heure (0 h)
+                            top: (i * hourH - 6).clamp(0.0, totalH - 12),
                             left: 0,
                             right: 4,
                             child: Text(
