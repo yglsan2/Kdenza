@@ -44,6 +44,8 @@ class PlannerStore extends ChangeNotifier {
   final Map<String, Map<String, int>> weekCatGoals = {}; // semaine -> {categoryId: cible en minutes}
   final Map<String, String> weekGoals = {}; // clé = lundi de la semaine (ISO)
   final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
+  final List<String> recentTitles = []; // 8 derniers titres saisis (modèles rapides, façon Ezenda)
+  final List<InboxItem> inbox = []; // boîte de réception (vide-tête → glisser sur l'agenda)
 
   /// Événements du planning actif (profil « moi » ou « invité »).
   List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
@@ -101,6 +103,12 @@ class PlannerStore extends ChangeNotifier {
         recentColors
           ..clear()
           ..addAll(((j['recentColors'] as List?) ?? const []).map((e) => (e as num).toInt()));
+        recentTitles
+          ..clear()
+          ..addAll(((j['recentTitles'] as List?) ?? const []).map((e) => e as String));
+        inbox
+          ..clear()
+          ..addAll(((j['inbox'] as List?) ?? const []).map((e) => InboxItem.fromJson(e as Map<String, dynamic>)));
       }
     } catch (_) {
       // données corrompues : on repart proprement plutôt que de planter
@@ -128,6 +136,8 @@ class PlannerStore extends ChangeNotifier {
           'habitDone': habitDone,
           'weekCatGoals': weekCatGoals,
           'recentColors': recentColors,
+          'recentTitles': recentTitles,
+          'inbox': inbox.map((i) => i.toJson()).toList(),
         }),
       );
     } catch (_) {
@@ -154,6 +164,8 @@ class PlannerStore extends ChangeNotifier {
     }
     out.sort((a, b) {
       if (a.done != b.done) return a.done ? 1 : -1;
+      // priorité haute d'abord, puis horaire, puis titre
+      if (b.priority != a.priority) return b.priority.compareTo(a.priority);
       final sa = a.startMinutes ?? 25 * 60;
       final sb = b.startMinutes ?? 25 * 60;
       if (sa != sb) return sa.compareTo(sb);
@@ -188,8 +200,18 @@ class PlannerStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- events
 
+  /// Mémorise un titre dans les « titres récents » (max 8, dédoublonné, façon Ezenda).
+  void _rememberTitle(String title) {
+    final t = title.trim();
+    if (t.isEmpty) return;
+    recentTitles.remove(t);
+    recentTitles.insert(0, t);
+    if (recentTitles.length > 8) recentTitles.removeRange(8, recentTitles.length);
+  }
+
   Future<void> addEvent(PlannerEvent e) async {
     events.add(e);
+    _rememberTitle(e.title);
     await _scheduleReminder(e);
     await _save();
     notifyListeners();
@@ -198,10 +220,91 @@ class PlannerStore extends ChangeNotifier {
   Future<void> updateEvent(PlannerEvent e) async {
     final i = events.indexWhere((x) => x.id == e.id);
     if (i >= 0) events[i] = e;
+    _rememberTitle(e.title);
     await _cancelReminder(e.id);
     await _scheduleReminder(e);
     await _save();
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- boîte de réception (inbox)
+
+  /// Ajoute un élément « vide-tête » dans la boîte de réception.
+  Future<void> addInboxItem(String text) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    inbox.insert(0, InboxItem(
+      id: 'in_${DateTime.now().microsecondsSinceEpoch}',
+      text: t,
+      createdAt: DateTime.now(),
+    ));
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> removeInboxItem(String id) async {
+    inbox.removeWhere((i) => i.id == id);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> clearInbox() async {
+    inbox.clear();
+    await _save();
+    notifyListeners();
+  }
+
+  /// Réordonne la boîte de réception (poignée de drag, façon Noublipo).
+  Future<void> reorderInbox(int from, int to) async {
+    try {
+      if (from < 0 || from >= inbox.length || to < 0 || to > inbox.length) return;
+      if (from < to) to -= 1;
+      final item = inbox.removeAt(from);
+      inbox.insert(to, item);
+      await _save();
+      notifyListeners();
+    } catch (_) {
+      // ne jamais planter sur un réordonnancement
+    }
+  }
+
+  /// Glisse un élément de l'inbox sur l'agenda : crée l'événement/tâche au jour
+  /// (et au créneau si [startMinutes] est donné) puis retire l'élément de l'inbox.
+  Future<void> moveInboxToAgenda(String inboxId, DateTime day, {int? startMinutes, int? endMinutes}) async {
+    try {
+      final i = inbox.indexWhere((x) => x.id == inboxId);
+      if (i < 0) return;
+      final item = inbox[i];
+      final ev = PlannerEvent(
+        id: 'e_${DateTime.now().microsecondsSinceEpoch}',
+        title: item.text,
+        date: DateTime(day.year, day.month, day.day),
+        startMinutes: startMinutes,
+        endMinutes: endMinutes,
+        owner: settings.profile,
+      );
+      inbox.removeAt(i);
+      await addEvent(ev);
+    } catch (_) {
+      // ne jamais planter sur un dépôt
+    }
+  }
+
+  /// Reporte manuellement une tâche au lendemain (menu appui long, façon Ezenda).
+  Future<void> deferToTomorrow(String id) async {
+    try {
+      final i = events.indexWhere((x) => x.id == id);
+      if (i < 0) return;
+      final e = events[i];
+      if (!e.isTask) return;
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      events[i] = e.copyWith(date: tomorrow, carried: true);
+      await _save();
+      notifyListeners();
+    } catch (_) {
+      // ne jamais planter sur un report
+    }
   }
 
   PlannerEvent? _lastRemoved; // pour « Annuler » après suppression

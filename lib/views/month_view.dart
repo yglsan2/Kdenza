@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../engine.dart';
 import '../store.dart';
 
 /// Vue mois : grille du mois, pastilles sous les jours avec événements.
@@ -123,6 +124,24 @@ class _MonthViewState extends State<MonthView> {
                           if (evts.length > 2)
                             Text('+${evts.length - 2}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
                         ],
+                      ),
+                      // barre de charge du jour (vert / ambre / rouge, façon Ezenda)
+                      Builder(
+                        builder: (_) {
+                          final load = computeDayLoad(day, store.visibleEvents);
+                          if (load.eventCount == 0 && load.openTaskCount == 0) return const SizedBox.shrink();
+                          final c = switch (load.band) {
+                            DayLoadBand.low => const Color(0xFF22C55E),
+                            DayLoadBand.medium => const Color(0xFFEAB308),
+                            DayLoadBand.high => const Color(0xFFEF4444),
+                          };
+                          return Container(
+                            width: double.infinity,
+                            height: 3,
+                            margin: const EdgeInsets.fromLTRB(6, 2, 6, 0),
+                            decoration: BoxDecoration(color: c.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(2)),
+                          );
+                        },
                       ),
                     ],
                   ),

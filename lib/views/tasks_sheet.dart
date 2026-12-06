@@ -203,8 +203,8 @@ class _TasksTab extends StatelessWidget {
       final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : const Color(0xFF90A4AE));
       return Padding(
         padding: const EdgeInsets.only(right: 8, bottom: 8),
-        child: LongPressDraggable<PlannerEvent>(
-          data: e,
+        child: LongPressDraggable<DragPayload>(
+          data: DragPayload(e),
           feedback: Material(
             elevation: 6,
             borderRadius: BorderRadius.circular(20),

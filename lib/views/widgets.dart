@@ -43,6 +43,7 @@ class EventTile extends StatelessWidget {
           child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
+          onLongPress: onTap == null ? null : () => _showTileMenu(context, event, store, onTap),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 3 : 5),
             child: Row(
@@ -66,6 +67,16 @@ class EventTile extends StatelessWidget {
                     height: 8,
                     margin: const EdgeInsets.only(top: 5, right: 4),
                     decoration: BoxDecoration(color: base, shape: BoxShape.circle),
+                  ),
+                // étoile de priorité façon TickTick (★ haute, ☆ basse)
+                if (event.priority > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 3, top: 2),
+                    child: Icon(
+                      event.priority >= 2 ? Icons.star : Icons.star_outline,
+                      size: 13,
+                      color: event.priority >= 2 ? const Color(0xFFFFB300) : Colors.grey,
+                    ),
                   ),
                 Expanded(
                   child: Column(
@@ -98,6 +109,66 @@ class EventTile extends StatelessWidget {
             ),
           ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Menu contextuel (appui long) : éditer, cocher, reporter à demain, supprimer.
+  static void _showTileMenu(BuildContext context, PlannerEvent event, PlannerStore store, VoidCallback? onTap) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text('Éditer « ${event.title} »'),
+              onTap: () { Navigator.pop(ctx); onTap?.call(); },
+            ),
+            if (event.isTask) ...[
+              ListTile(
+                leading: Icon(event.done ? Icons.check_box_outline_blank : Icons.check_box_outlined),
+                title: Text(event.done ? 'Marquer non fait' : 'Marquer fait'),
+                onTap: () { Navigator.pop(ctx); store.toggleDone(event.id); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.skip_next_outlined),
+                title: const Text('Reporter à demain'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await store.deferToTomorrow(event.id);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Tâche reportée à demain ↷'), duration: Duration(seconds: 2)),
+                    );
+                  }
+                },
+              ),
+            ],
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await store.removeEvent(event.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('Supprimé'),
+                      duration: const Duration(seconds: 3),
+                      action: SnackBarAction(
+                        label: 'Annuler',
+                        onPressed: () => store.undoRemove(),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
         ),
       ),
     );

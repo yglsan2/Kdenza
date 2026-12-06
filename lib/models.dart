@@ -159,6 +159,7 @@ class PlannerEvent {
     this.emoji, // emoji facultatif affiché devant le titre (tâches façon planner)
     this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
     this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
+    this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
   });
 
   final String id;
@@ -175,6 +176,7 @@ class PlannerEvent {
   final String? emoji;
   final bool carried;
   final String owner;
+  final int priority;
 
   bool get isTask => startMinutes == null;
 
@@ -192,6 +194,7 @@ class PlannerEvent {
     String? emoji,
     bool? carried,
     String? owner,
+    int? priority,
   }) =>
       PlannerEvent(
         id: id,
@@ -208,6 +211,7 @@ class PlannerEvent {
         emoji: emoji ?? this.emoji,
         carried: carried ?? this.carried,
         owner: owner ?? this.owner,
+        priority: priority ?? this.priority,
       );
 
   Map<String, dynamic> toJson() => {
@@ -225,6 +229,7 @@ class PlannerEvent {
         'emoji': emoji,
         'carried': carried,
         'owner': owner,
+        'priority': priority,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -243,6 +248,7 @@ class PlannerEvent {
         emoji: j['emoji'] as String?,
         carried: j['carried'] as bool? ?? false,
         owner: (j['owner'] as String?) ?? 'moi',
+        priority: (j['priority'] as num?)?.toInt() ?? 0,
       );
   }
 }
@@ -274,6 +280,39 @@ class NoteItem {
         createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
       );
   }
+}
+
+/// Élément de la boîte de réception (« inbox » façon Sunsama / Akiflow) :
+/// on y vide sa tête, puis on glisse les éléments importants sur l'agenda.
+class InboxItem {
+  const InboxItem({required this.id, required this.text, this.createdAt});
+
+  final String id;
+  final String text;
+  final DateTime? createdAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'text': text,
+        'createdAt': createdAt?.toIso8601String(),
+      };
+
+  factory InboxItem.fromJson(Map<String, dynamic> j) {
+    return InboxItem(
+      id: j['id'] as String,
+      text: j['text'] as String,
+      createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
+    );
+  }
+}
+
+/// Données d'un glisser-déposer sur l'agenda : l'événement déplacé,
+/// plus éventuellement l'id de l'élément d'inbox à retirer au dépôt.
+class DragPayload {
+  const DragPayload(this.event, {this.inboxId});
+
+  final PlannerEvent event;
+  final String? inboxId;
 }
 
 /// Réglages de l'app — tout est gratuit, rien n'est verrouillé.
@@ -315,6 +354,8 @@ class PlannerSettings {
     this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
     this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
     this.appTheme = 'purple_neon', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
+    this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
+    this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
   });
 
   final int startOfWeek;
@@ -353,6 +394,8 @@ class PlannerSettings {
   final String locale;
   final String profile;
   final String appTheme;
+  final bool swipeGestures;
+  final bool widgetEnabled;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
@@ -406,6 +449,8 @@ class PlannerSettings {
     String? locale,
     String? profile,
     String? appTheme,
+    bool? swipeGestures,
+    bool? widgetEnabled,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -444,6 +489,8 @@ class PlannerSettings {
         locale: locale ?? this.locale,
         profile: profile ?? this.profile,
         appTheme: appTheme ?? this.appTheme,
+        swipeGestures: swipeGestures ?? this.swipeGestures,
+        widgetEnabled: widgetEnabled ?? this.widgetEnabled,
       );
 
   Map<String, dynamic> toJson() => {
@@ -483,7 +530,9 @@ class PlannerSettings {
         'locale': locale,
         'profile': profile,
         'appTheme': appTheme,
-        'settingsVersion': 10,
+        'swipeGestures': swipeGestures,
+        'widgetEnabled': widgetEnabled,
+        'settingsVersion': 11,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -531,6 +580,8 @@ class PlannerSettings {
           if (v == 'aviniti') return 'purple_neon';
           return v ?? ((j['darkMode'] as bool? ?? true) ? 'purple_neon' : 'jour');
         })(),
+        swipeGestures: j['swipeGestures'] as bool? ?? true,
+        widgetEnabled: j['widgetEnabled'] as bool? ?? true,
       );
   }
 }

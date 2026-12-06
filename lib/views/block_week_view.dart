@@ -196,22 +196,29 @@ class _BlockColumnState extends State<_BlockColumn> {
     // visuel (le dimanche/cramoisi ne masque plus les cases).
     final hsv = HSVColor.fromColor(dayColor);
     final cellColor = hsv
-        .withValue(0.60) // luminosité cible identique pour tous les jours
-        .withSaturation((hsv.saturation * 0.45).clamp(0.0, 1.0))
+        .withValue(0.55) // luminosité cible identique pour tous les jours
+        .withSaturation((hsv.saturation * 0.38).clamp(0.0, 1.0))
         .toColor();
+    // surbrillance « aujourd'hui » = couleur du jour (normal si aujourd'hui = dimanche)
     final hours = widget.endHour - widget.startHour;
 
-    return DragTarget<PlannerEvent>(
+    return DragTarget<DragPayload>(
       onAcceptWithDetails: (details) {
         // déposer une tâche sur la colonne = la planifier à ce créneau
-        final e = details.data;
+        final p = details.data;
+        final e = p.event;
         final box = _key.currentContext?.findRenderObject() as RenderBox?;
         if (box == null) return;
         final local = box.globalToLocal(details.offset);
         final minutes = snapMinutesOf(widget.startHour * 60 + (local.dy / widget.hourH * 60).round(), snap);
         final dur = (e.startMinutes != null && e.endMinutes != null) ? e.endMinutes! - e.startMinutes! : snap;
         final start = minutes.clamp(widget.startHour * 60, widget.endHour * 60 - dur);
-        store.updateEvent(e.copyWith(date: widget.day, startMinutes: start, endMinutes: start + dur));
+        if (p.inboxId != null) {
+          // élément de l'inbox déposé sur un créneau = planifié à cette heure
+          store.moveInboxToAgenda(p.inboxId!, widget.day, startMinutes: start, endMinutes: start + dur);
+        } else {
+          store.updateEvent(e.copyWith(date: widget.day, startMinutes: start, endMinutes: start + dur));
+        }
         SoundService.instance.play(); // bloc déposé = petit son
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('« ${e.title} » planifié à ${_hm(start)} le ${DateFormat('d MMM', 'fr').format(widget.day)}'), duration: const Duration(seconds: 2)),
@@ -233,7 +240,7 @@ class _BlockColumnState extends State<_BlockColumn> {
             decoration: BoxDecoration(
               color: widget.isToday
                   ? cellColor.withValues(alpha: dark ? 0.10 : 0.12)
-                  : (hovering ? cellColor.withValues(alpha: 0.08) : null),
+                  : (hovering ? cellColor.withValues(alpha: 0.07) : null),
             ),
             child: Stack(
               children: [
@@ -248,11 +255,11 @@ class _BlockColumnState extends State<_BlockColumn> {
                       decoration: BoxDecoration(
                         // case horaire SUBTILE : teinte éclaircie du jour, faible alpha,
                         // identique en intensité pour tous les jours de la semaine
-                        color: cellColor.withValues(alpha: widget.isToday ? (dark ? 0.14 : 0.16) : (dark ? 0.08 : 0.10)),
+                        color: cellColor.withValues(alpha: widget.isToday ? (dark ? 0.10 : 0.12) : (dark ? 0.06 : 0.08)),
                         borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
                           // trait très fin, discret, façon filigrane coloré
-                          color: cellColor.withValues(alpha: dark ? 0.4 : 0.55),
+                          color: cellColor.withValues(alpha: dark ? 0.35 : 0.5),
                           width: 0.5,
                         ),
                       ),

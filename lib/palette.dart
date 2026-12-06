@@ -98,6 +98,20 @@ const appThemes = <String, AppThemeDef>{
   'sunset': AppThemeDef(name: 'Coucher de soleil — pêche clair', dark: false, page: 0xFFFBEFE6, accent: 0xFFE11D48),
   'ocean': AppThemeDef(name: 'Océan — sombre bleu nuit', dark: true, page: 0xFF060A12, accent: 0xFF38BDF8),
   'foret': AppThemeDef(name: 'Forêt — sombre vert sapin', dark: true, page: 0xFF070B08, accent: 0xFF4ADE80),
+  // Déclinaisons « néon sombre »
+  'dark_blue_neon': AppThemeDef(name: 'DarkBlueNeon — noir + néon bleu', dark: true, page: 0xFF04070F, accent: 0xFF38BDF8, neon: true),
+  'fresh_green_neon': AppThemeDef(name: 'FreshGreenNeon — noir + néon vert menthe', dark: true, page: 0xFF050A07, accent: 0xFF34D399, neon: true),
+  'hot_pink_neon': AppThemeDef(name: 'HotPinkNeon — noir + néon rose', dark: true, page: 0xFF0F0509, accent: 0xFFF472B6, neon: true),
+  'amber_neon': AppThemeDef(name: 'AmberNeon — noir + néon ambre', dark: true, page: 0xFF0C0803, accent: 0xFFFBBF24, neon: true),
+  // Équivalents « néon clair »
+  'jour_neon': AppThemeDef(name: 'JourNéon — clair lavande + contour violet', dark: false, page: 0xFFF6F2FF, accent: 0xFF8B5CF6, neon: true),
+  'jour_mint': AppThemeDef(name: 'JourMenthe — clair menthe + néon vert', dark: false, page: 0xFFF0FDF8, accent: 0xFF10B981, neon: true),
+  'jour_peche': AppThemeDef(name: 'JourPêche — clair pêche + néon orange', dark: false, page: 0xFFFFF4EC, accent: 0xFFFB923C, neon: true),
+  // Variantes thématiques
+  'minuit': AppThemeDef(name: 'Minuit — bleu ardoise profond', dark: true, page: 0xFF020617, accent: 0xFF818CF8),
+  'aurore': AppThemeDef(name: 'Aurore — clair rose poudré', dark: false, page: 0xFFFFF1F2, accent: 0xFFF43F5E),
+  'lavande': AppThemeDef(name: 'Lavande — clair lilas', dark: false, page: 0xFFFAF5FF, accent: 0xFFA855F7),
+  'ardoise': AppThemeDef(name: 'Ardoise — gris bleuté sombre', dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
 };
 
 /// Thème effectif : nommé, ou « perso » (couleurs manuelles des réglages).

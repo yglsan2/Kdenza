@@ -8,6 +8,9 @@ import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
+import 'package:agenda_libre/quick_add.dart';
+import 'package:agenda_libre/engine.dart';
+import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -375,6 +378,102 @@ group('thèmes nommés', () {
     expect(await store.undoRemove(), true);
     expect(store.events.single.id, 'x');
     expect(await store.undoRemove(), false); // plus rien à annuler
+  });
+
+  test('saisie rapide naturelle : jour + heure + priorité + durée', () async {
+    store = PlannerStore(notifications: null);
+    final ev = quickAdd('dentiste jeu 14h urgent');
+    expect(ev, isNotNull);
+    expect(ev!.title.toLowerCase(), contains('dentiste'));
+    expect(ev.startMinutes, 14 * 60);
+    expect(ev.priority, 2);
+    expect(ev.date.weekday, 4); // un jeudi
+    expect(store.events, contains(ev));
+    // durée implicite « 14h-16h30 »
+    final ev2 = quickAdd('réunion ven 14h-16h30');
+    expect(ev2, isNotNull);
+    expect(ev2!.startMinutes, 14 * 60);
+    expect(ev2.endMinutes, 16 * 60 + 30);
+    expect(ev2.date.weekday, 5); // un vendredi
+    // sans heure = tâche, « demain » = jour suivant
+    final ev3 = quickAdd('acheter du pain demain');
+    expect(ev3, isNotNull);
+    expect(ev3!.isTask, true);
+    final now = DateTime.now();
+    expect(ev3.date, DateTime(now.year, now.month, now.day).add(const Duration(days: 1)));
+  });
+
+  test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {
+    final today = DateTime(2026, 6, 10); // mercredi
+    final evs = [
+      PlannerEvent(id: 'a', title: 'Réunion', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60),
+      PlannerEvent(id: 'b', title: 'Sport', date: today, startMinutes: 18 * 60, endMinutes: 19 * 60),
+      PlannerEvent(id: 't1', title: 'Tâche ★', date: today, priority: 2),
+      PlannerEvent(id: 't2', title: 'Tâche simple', date: today),
+      PlannerEvent(id: 't3', title: 'Tâche faite', date: today, done: true),
+    ];
+    final load = computeDayLoad(today, evs);
+    expect(load.fixedMinutes, 120); // 2 créneaux d'1 h
+    expect(load.eventCount, 2);
+    expect(load.largestGapMinutes, 8 * 60); // creux 10 h → 18 h
+    expect(load.openTaskCount, 2);
+    expect(load.highPriorityCount, 1);
+    final now = DateTime(2026, 6, 10, 8, 0);
+    expect(freeMinutesUntilNext(now, evs), 60); // 8 h → 9 h
+    final next = nextTimedEventAfter(now, evs);
+    expect(next?.id, 'a');
+    final tops = topTasksNow(evs, now);
+    expect(tops.first.id, 't1'); // ★ d'abord
+    expect(tops.length, 2); // t3 cochée exclue
+  });
+
+  test('boîte de réception : ajout, dépôt sur l’agenda, vidage', () async {
+    store = PlannerStore(notifications: null);
+    await store.addInboxItem('appeler le plombier');
+    await store.addInboxItem('  '); // vide = ignoré
+    expect(store.inbox.length, 1);
+    expect(store.inbox.first.text, 'appeler le plombier');
+    final day = DateTime(2026, 6, 12);
+    await store.moveInboxToAgenda(store.inbox.first.id, day, startMinutes: 9 * 60, endMinutes: 9 * 60 + 30);
+    expect(store.inbox, isEmpty); // retiré de l'inbox
+    final ev = store.events.single;
+    expect(ev.title, 'appeler le plombier');
+    expect(ev.date, day);
+    expect(ev.startMinutes, 9 * 60);
+    await store.addInboxItem('x');
+    await store.addInboxItem('y');
+    await store.clearInbox();
+    expect(store.inbox, isEmpty);
+  });
+
+  test('boîte de réception : réordonnancement manuel (poignée)', () async {
+    store = PlannerStore(notifications: null);
+    await store.addInboxItem('premier');
+    await store.addInboxItem('deuxième');
+    await store.addInboxItem('troisième');
+    // la liste est en « pile » : dernier arrivé en premier
+    expect(store.inbox.map((i) => i.text), ['troisième', 'deuxième', 'premier']);
+    // sémantique ReorderableListView : newIndex ajusté si oldIndex < newIndex
+    await store.reorderInbox(0, 2); // « troisième » descend d'une place
+    expect(store.inbox.map((i) => i.text), ['deuxième', 'troisième', 'premier']);
+    await store.reorderInbox(2, 0); // « premier » remonte en tête
+    expect(store.inbox.first.text, 'premier');
+  });
+
+  testWidgets('panneau inbox : bouton appbar ouvre le panneau avec les éléments', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addInboxItem('appeler le plombier');
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle();
+    // le panneau est fermé au départ
+    expect(find.byType(InboxPanel), findsNothing);
+    // clic sur le bouton boîte de réception de l'appbar
+    await tester.tap(find.byTooltip('Boîte de réception (vide-tête → glisser sur l’agenda)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InboxPanel), findsOneWidget);
+    expect(find.text('appeler le plombier'), findsOneWidget);
+    expect(find.text('Boîte de réception'), findsOneWidget);
   });
 }
 

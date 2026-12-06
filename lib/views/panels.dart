@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import 'dart:async';
 
+import '../engine.dart';
 import '../sounds.dart';
 import '../store.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
+import 'widgets.dart' show fmtTime;
 
 /// Panneau « Rappels » (icône cloche), version visuelle : en-tête en dégradé,
 /// rappels groupés par jour avec pastille colorée du jour, cartes arrondies.
@@ -525,4 +527,164 @@ class _FocusTimerState extends State<_FocusTimer> {
       ),
     );
   }
+}
+
+/// Panneau « Maintenant » (inspiré de l'ancien projet Ezenda) :
+/// prochain créneau, temps libre restant, charge de la journée,
+/// et top des tâches ouvertes (★ d'abord).
+void showNowSheet(BuildContext context) {
+  final s = store.settings;
+  final accent = Color(s.accentColor);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final todayEvents = store.eventsOn(today);
+  final next = nextTimedEventAfter(now, store.visibleEvents);
+  final free = freeMinutesUntilNext(now, todayEvents);
+  final load = computeDayLoad(today, store.visibleEvents);
+  final tops = topTasksNow(store.visibleEvents, now, max: 5);
+
+  String fmtMin(int m) => m >= 60 ? '${m ~/ 60} h ${m % 60 > 0 ? '${m % 60} min' : ''}'.trim() : '$m min';
+
+  final bandLabel = switch (load.band) {
+    DayLoadBand.low => 'Légère',
+    DayLoadBand.medium => 'Modérée',
+    DayLoadBand.high => 'Chargée',
+  };
+  final bandColor = switch (load.band) {
+    DayLoadBand.low => const Color(0xFF22C55E),
+    DayLoadBand.medium => const Color(0xFFEAB308),
+    DayLoadBand.high => const Color(0xFFEF4444),
+  };
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).cardColor,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (_) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.62,
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.55)]),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.wb_sunny_outlined, color: Colors.white),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Maintenant', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                        Text(
+                          DateFormat('EEEE d MMMM', 'fr').format(today),
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // prochain créneau + temps libre
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _nowCard(
+                          context,
+                          icon: Icons.next_plan_outlined,
+                          title: 'Prochain créneau',
+                          body: next == null
+                              ? 'Rien de prévu 🎉'
+                              : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24h)}',
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _nowCard(
+                          context,
+                          icon: Icons.hourglass_empty,
+                          title: 'Temps libre restant',
+                          body: fmtMin(free),
+                          color: const Color(0xFF38BDF8),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  // charge de la journée
+                  _nowCard(
+                    context,
+                    icon: Icons.bolt,
+                    title: 'Charge du jour — $bandLabel',
+                    body: '${load.eventCount} créneau(x) · ${fmtMin(load.fixedMinutes)} planifié · '
+                        'plus grand creux ${fmtMin(load.largestGapMinutes)}'
+                        '${load.isFragmented ? ' · journée fragmentée' : ''} · ${load.openTaskCount} tâche(s) ouverte(s)',
+                    color: bandColor,
+                  ),
+                  const SizedBox(height: 14),
+                  Text('À faire maintenant', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  if (tops.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Aucune tâche ouverte ✨', style: TextStyle(color: Colors.grey)),
+                    )
+                  else
+                    for (final e in tops)
+                      CheckboxListTile(
+                        dense: true,
+                        value: e.done,
+                        onChanged: (_) => store.toggleDone(e.id),
+                        secondary: e.priority >= 2
+                            ? const Icon(Icons.star, color: Color(0xFFFFB300), size: 18)
+                            : null,
+                        title: Text(
+                          '${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+                          style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null),
+                        ),
+                        subtitle: Text(e.date == today ? 'aujourd’hui' : DateFormat('d MMM', 'fr').format(e.date)),
+                      ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _nowCard(BuildContext context, {required IconData icon, required String title, required String body, required Color color}) {
+  return Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      border: Border.all(color: color.withValues(alpha: 0.5)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Expanded(child: Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color))),
+        ]),
+        const SizedBox(height: 4),
+        Text(body, style: const TextStyle(fontSize: 13)),
+      ],
+    ),
+  );
 }

@@ -266,6 +266,19 @@ class SettingsView extends StatelessWidget {
             value: s.carryOverTasks,
             onChanged: (v) => store.updateSettings(s.copyWith(carryOverTasks: v)),
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.swipe),
+            title: const Text('Gestes de balayage (swipe ← → pour changer de semaine/jour)'),
+            value: s.swipeGestures,
+            onChanged: (v) => store.updateSettings(s.copyWith(swipeGestures: v)),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.widgets_outlined),
+            title: const Text('Widget d’écran d’accueil Android (agenda du jour)'),
+            subtitle: const Text('données locales uniquement, aucun envoi réseau'),
+            value: s.widgetEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(widgetEnabled: v)),
+          ),
           _section(context, 'Marqueurs temporels (grille)'),
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),

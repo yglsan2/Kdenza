@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 
+import 'home_widget.dart';
 import 'i18n.dart';
 import 'models.dart';
 import 'palette.dart';
@@ -19,6 +20,7 @@ import 'views/settings_view.dart';
 import 'views/event_editor.dart';
 import 'views/lock_view.dart';
 import 'views/panels.dart';
+import 'views/inbox_panel.dart';
 import 'views/week_view.dart' show weekBoundaryKey;
 import 'export.dart';
 
@@ -35,6 +37,15 @@ void main() async {
   }
   store = PlannerStore(notifications: _notifications);
   await store.initNotifications();
+  // Widget d'écran d'accueil Android : rafraîchi à chaque changement du store
+  // (activable/désactivable dans les réglages).
+  store.addListener(() {
+    try {
+      if (store.settings.widgetEnabled) updateHomeWidget();
+    } catch (_) {
+      // le widget ne doit jamais faire planter l'app
+    }
+  });
   runApp(const AgendaLibreApp());
 }
 
@@ -113,6 +124,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   DateTime _focusedDay = DateTime.now();
+  bool _inboxOpen = false; // panneau latéral « boîte de réception »
+
+  /// Bascule la boîte de réception : panneau latéral fixe sur grand écran,
+  /// tiroir (endDrawer) sur écran étroit (téléphone).
+  void _toggleInbox() {
+    final wide = MediaQuery.of(context).size.width >= 860;
+    setState(() => _inboxOpen = !_inboxOpen);
+    if (!wide && _inboxOpen) Scaffold.of(context).openEndDrawer();
+  }
 
   void _goToDay(DateTime d) {
     setState(() {
@@ -206,15 +226,27 @@ class _HomeShellState extends State<HomeShell> {
             tooltip: 'Focus',
             icon: const Icon(Icons.schedule),
             onSelected: (v) {
+              if (v == 'now') showNowSheet(context);
               if (v == 'week') showFocusSheet(context, month: false);
               if (v == 'month') showFocusSheet(context, month: true);
               if (v == 'timer') showFocusTimerSheet(context);
             },
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'now', child: Text('☀️ Maintenant (prochain créneau, charge du jour)')),
               PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', s.locale))),
               PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', s.locale))),
               const PopupMenuItem(value: 'timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
             ],
+          ),
+          // boîte de réception (inbox façon Sunsama / Akiflow)
+          IconButton(
+            tooltip: 'Boîte de réception (vide-tête → glisser sur l’agenda)',
+            icon: Badge(
+              isLabelVisible: store.inbox.isNotEmpty,
+              label: Text('${store.inbox.length}', style: const TextStyle(fontSize: 9)),
+              child: const Icon(Icons.inbox_outlined),
+            ),
+            onPressed: _toggleInbox,
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
@@ -271,32 +303,52 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ]) neon(a)],
       ),
-      body: CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          // raccourcis clavier (desktop / tablette clavier)
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyN): () =>
-              showEventEditor(context, store, initialDay: _focusedDay, onOpenDay: _goToDay),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 5),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.comma): () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsView()),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 860;
+          return Row(
+            children: [
+              Expanded(
+                child: CallbackShortcuts(
+                  bindings: <ShortcutActivator, VoidCallback>{
+                    // raccourcis clavier (desktop / tablette clavier)
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyN): () =>
+                        showEventEditor(context, store, initialDay: _focusedDay, onOpenDay: _goToDay),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 5),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.comma): () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SettingsView()),
+                        ),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => setState(() => _index = 0),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => setState(() => _index = 1),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3), // Année
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4), // Notes
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5), // Recherche
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyI): () => _toggleInbox(), // Ctrl+I = inbox
+                    LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
+                          _focusedDay = _focusedDay.subtract(const Duration(days: 1));
+                          if (_index == 0) _index = 1;
+                        }),
+                    LogicalKeySet(LogicalKeyboardKey.arrowRight): () => setState(() {
+                          _focusedDay = _focusedDay.add(const Duration(days: 1));
+                          if (_index == 0) _index = 1;
+                        }),
+                  },
+                  child: IndexedStack(index: _index, children: pages),
+                ),
               ),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => setState(() => _index = 0),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => setState(() => _index = 1),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3), // Année
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4), // Notes
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5), // Recherche
-          LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
-                _focusedDay = _focusedDay.subtract(const Duration(days: 1));
-                if (_index == 0) _index = 1;
-              }),
-          LogicalKeySet(LogicalKeyboardKey.arrowRight): () => setState(() {
-                _focusedDay = _focusedDay.add(const Duration(days: 1));
-                if (_index == 0) _index = 1;
-              }),
+              // grand écran : panneau latéral rétractable fixe à droite
+              if (wide && _inboxOpen)
+                InboxPanel(onClose: () => setState(() => _inboxOpen = false)),
+            ],
+          );
         },
-        child: IndexedStack(index: _index, children: pages),
       ),
+      // écran étroit (téléphone) : la même boîte de réception s'ouvre en tiroir
+      endDrawer: InboxPanel(onClose: () {
+        setState(() => _inboxOpen = false);
+        Navigator.of(context).pop();
+      }),
       // plus de barre de navigation en bas : tout passe par le bouton de
       // visualisation en haut, pour laisser toute la hauteur à la grille
     );

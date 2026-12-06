@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../quick_add.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'block_week_view.dart';
@@ -87,10 +88,15 @@ class _WeekViewState extends State<WeekView> {
                   switch (v) {
                     case 'layout': store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)); break;
                     case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
+                    case 'w1': _shift(1); break; // semaine prochaine (+7 j)
+                    case 'w2': _shift(2); break; // dans 2 semaines (+14 j)
                   }
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(value: 'w1', child: Text('Semaine prochaine (+7 j)')),
+                  const PopupMenuItem(value: 'w2', child: Text('Dans 2 semaines (+14 j)')),
                   const PopupMenuDivider(),
                   const PopupMenuItem(value: 'sheet', child: Text('Répartition · Tâches · Objectifs')),
                 ],
@@ -105,24 +111,36 @@ class _WeekViewState extends State<WeekView> {
         // les 7 jours en pastilles colorées, pas de double affichage)
         CategoryStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
         const Divider(height: 1),
+        QuickAddBar(onCreated: (_) {}),
+        const Divider(height: 1),
         // les jours (dans un RepaintBoundary pour pouvoir exporter en image)
+        // + swipe horizontal pour changer de semaine (si activé dans les options)
         Expanded(
-          child: RepaintBoundary(
-            key: weekBoundaryKey,
-            child: s.weekBlockMode
-                ? BlockWeekGrid(weekStart: _weekStart, onOpenDay: widget.onOpenDay)
-                : Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final d in days)
-                Expanded(
-                  child: _DayColumn(
-                    day: d,
-                    isToday: d == today,
-                    onOpenDay: widget.onOpenDay,
+          child: GestureDetector(
+            onHorizontalDragEnd: s.swipeGestures
+                ? (details) {
+                    final vx = details.velocity.pixelsPerSecond.dx;
+                    if (vx < -300) _shift(1);
+                    else if (vx > 300) _shift(-1);
+                  }
+                : null,
+            child: RepaintBoundary(
+              key: weekBoundaryKey,
+              child: s.weekBlockMode
+                  ? BlockWeekGrid(weekStart: _weekStart, onOpenDay: widget.onOpenDay)
+                  : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final d in days)
+                  Expanded(
+                    child: _DayColumn(
+                      day: d,
+                      isToday: d == today,
+                      onOpenDay: widget.onOpenDay,
+                    ),
                   ),
-                ),
-            ],
+              ],
+              ),
             ),
           ),
         ),
@@ -146,12 +164,19 @@ class _DayColumn extends StatelessWidget {
     final accent = Color(s.accentColor);
     // la carte prend la couleur du jour (code couleur personnalisable)
     final cardTint = s.weekdayColor(day.weekday);
-    return DragTarget<PlannerEvent>(
+    return DragTarget<DragPayload>(
       onAcceptWithDetails: (details) {
-        if (details.data.date != day) {
-          store.moveEventTo(details.data.id, day);
+        final p = details.data;
+        if (p.inboxId != null) {
+          // élément de la boîte de réception déposé sur un jour = tâche planifiée ce jour
+          store.moveInboxToAgenda(p.inboxId!, day);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${details.data.title} » déplacé au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
+            SnackBar(content: Text('« ${p.event.title} » ajouté au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
+          );
+        } else if (p.event.date != day) {
+          store.moveEventTo(p.event.id, day);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('« ${p.event.title} » déplacé au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
           );
         }
       },
@@ -231,8 +256,8 @@ class _DayColumn extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     children: [
                       for (final e in events)
-                        LongPressDraggable<PlannerEvent>(
-                          data: e,
+                        LongPressDraggable<DragPayload>(
+                          data: DragPayload(e),
                           feedback: Material(
                             elevation: 4,
                             borderRadius: BorderRadius.circular(8),

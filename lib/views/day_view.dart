@@ -56,7 +56,16 @@ class DayView extends StatelessWidget {
         const Divider(height: 1),
         WeekStrip(weekStart: day, onOpenDay: onDayChanged),
         Expanded(
-          child: ListView(
+          // swipe horizontal pour passer au jour précédent/suivant (si activé)
+          child: GestureDetector(
+            onHorizontalDragEnd: store.settings.swipeGestures
+                ? (details) {
+                    final vx = details.velocity.pixelsPerSecond.dx;
+                    if (vx < -300) onDayChanged(day.add(const Duration(days: 1)));
+                    else if (vx > 300) onDayChanged(day.subtract(const Duration(days: 1)));
+                  }
+                : null,
+            child: ListView(
             children: [
               // tâches (sans heure)
               if (tasks.isNotEmpty) ...[
@@ -119,6 +128,7 @@ class DayView extends StatelessWidget {
                 );
               }),
             ],
+          ),
           ),
         ),
       ],

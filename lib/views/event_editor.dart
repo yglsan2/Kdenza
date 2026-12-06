@@ -62,6 +62,7 @@ class _EventEditorState extends State<_EventEditor> {
   int? _reminder;
   bool _done = false;
   String _owner = 'moi';
+  int _priority = 0;
 
   @override
   void initState() {
@@ -85,6 +86,7 @@ class _EventEditorState extends State<_EventEditor> {
     _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
     _done = e?.done ?? false;
     _owner = e?.owner ?? widget.store.settings.profile;
+    _priority = e?.priority ?? 0;
   }
 
   @override
@@ -170,6 +172,7 @@ class _EventEditorState extends State<_EventEditor> {
       emoji: _emoji,
       carried: widget.event?.carried ?? false,
       owner: _owner,
+      priority: _priority,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -223,6 +226,36 @@ class _EventEditorState extends State<_EventEditor> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
             ),
+            // modèles rapides + titres récents (façon Ezenda) : chips sous le titre
+            if (widget.event == null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final tpl in const [
+                    ('Réunion', 30), ('Focus', 120), ('Appel', 15), ('Perso', 60),
+                  ])
+                    ActionChip(
+                      label: Text('${tpl.$1} ${tpl.$2} min'),
+                      avatar: const Icon(Icons.bolt, size: 14),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() {
+                        _title.text = tpl.$1;
+                        _timed = true;
+                        _end = _start + tpl.$2;
+                      }),
+                    ),
+                  for (final rt in widget.store.recentTitles.take(8))
+                    ActionChip(
+                      label: Text(rt, overflow: TextOverflow.ellipsis),
+                      avatar: const Icon(Icons.history, size: 14),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() => _title.text = rt),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 10),
             // tâche ou horaire
             SegmentedButton<bool>(
@@ -252,6 +285,22 @@ class _EventEditorState extends State<_EventEditor> {
                 ],
               ],
             ),
+            // durées rapides depuis l'heure de début (15 / 30 / 60 / 120 min, façon Ezenda)
+            if (_timed) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final d in const [15, 30, 60, 120])
+                    ChoiceChip(
+                      label: Text('+$d min'),
+                      selected: (_end - _start) == d,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _end = _start + d),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             // planning propriétaire (Toi / Invité)
             DropdownButtonFormField<String>(
@@ -341,6 +390,18 @@ class _EventEditorState extends State<_EventEditor> {
               value: _rec,
               onChanged: (r) => setState(() => _rec = r),
               use24h: s.use24h,
+            ),
+            const SizedBox(height: 12),
+            // priorité façon TickTick (étoile)
+            DropdownButtonFormField<int>(
+              initialValue: _priority,
+              decoration: const InputDecoration(labelText: 'Priorité', border: OutlineInputBorder()),
+              items: const [
+                DropdownMenuItem(value: 0, child: Text('Aucune')),
+                DropdownMenuItem(value: 1, child: Text('☆ Basse')),
+                DropdownMenuItem(value: 2, child: Text('★ Haute')),
+              ],
+              onChanged: (v) => setState(() => _priority = v ?? 0),
             ),
             const SizedBox(height: 12),
             // rappel
