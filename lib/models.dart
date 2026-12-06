@@ -314,6 +314,7 @@ class PlannerSettings {
     this.markers = const <TimeMarker>[], // marqueurs temporels colorés sur la grille
     this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
     this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
+    this.appTheme = 'aviniti', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
   });
 
   final int startOfWeek;
@@ -351,6 +352,7 @@ class PlannerSettings {
   final List<TimeMarker> markers;
   final String locale;
   final String profile;
+  final String appTheme;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
@@ -403,6 +405,7 @@ class PlannerSettings {
     List<TimeMarker>? markers,
     String? locale,
     String? profile,
+    String? appTheme,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -440,6 +443,7 @@ class PlannerSettings {
         markers: markers ?? this.markers,
         locale: locale ?? this.locale,
         profile: profile ?? this.profile,
+        appTheme: appTheme ?? this.appTheme,
       );
 
   Map<String, dynamic> toJson() => {
@@ -478,7 +482,8 @@ class PlannerSettings {
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
         'profile': profile,
-        'settingsVersion': 8,
+        'appTheme': appTheme,
+        'settingsVersion': 9,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -520,6 +525,8 @@ class PlannerSettings {
         markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
         locale: (j['locale'] as String?) ?? 'fr',
         profile: (j['profile'] as String?) ?? 'moi',
+        // migration v9 : thème nommé ; on déduit Aviniti (sombre) ou Jour (clair) de l'ancien réglage
+        appTheme: (j['appTheme'] as String?) ?? ((j['darkMode'] as bool? ?? true) ? 'aviniti' : 'jour'),
       );
   }
 }

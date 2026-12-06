@@ -78,3 +78,36 @@ class Palette {
 
   static Color withAlpha(Color c, double a) => c.withValues(alpha: a);
 }
+
+/// Définition d'un thème nommé de l'app (fond + accent + mode sombre + néon).
+class AppThemeDef {
+  const AppThemeDef({required this.name, required this.dark, required this.page, required this.accent, this.neon = false});
+
+  final String name;
+  final bool dark; // mode sombre ou clair
+  final int page; // couleur de fond de page
+  final int accent; // couleur d'accent (contours, boutons, sélection)
+  final bool neon; // boutons/contours en « néon » (bordure transparente sur fond sombre)
+}
+
+/// Thèmes prêts à l'emploi. « perso » = couleurs réglées à la main (page/accent).
+const appThemes = <String, AppThemeDef>{
+  'aviniti': AppThemeDef(name: 'Aviniti — noir profond + néon violet', dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
+  'jour': AppThemeDef(name: 'Jour — clair chaud, violet profond', dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
+  'papier': AppThemeDef(name: 'Papier — crème encre bleue', dark: false, page: 0xFFFBF6EC, accent: 0xFF2563EB),
+  'sunset': AppThemeDef(name: 'Coucher de soleil — pêche clair', dark: false, page: 0xFFFBEFE6, accent: 0xFFE11D48),
+  'ocean': AppThemeDef(name: 'Océan — sombre bleu nuit', dark: true, page: 0xFF060A12, accent: 0xFF38BDF8),
+  'foret': AppThemeDef(name: 'Forêt — sombre vert sapin', dark: true, page: 0xFF070B08, accent: 0xFF4ADE80),
+};
+
+/// Thème effectif : nommé, ou « perso » (couleurs manuelles des réglages).
+AppThemeDef resolveTheme(String appTheme, {required bool darkMode, required int pageColor, required int accentColor}) {
+  if (appTheme != 'perso' && appThemes.containsKey(appTheme)) return appThemes[appTheme]!;
+  return AppThemeDef(
+    name: 'Personnalisé',
+    dark: darkMode,
+    page: Palette.pageColorFor(pageColor, darkMode),
+    accent: accentColor,
+    neon: darkMode,
+  );
+}

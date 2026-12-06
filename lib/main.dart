@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -25,6 +28,10 @@ import 'export.dart';
 final _notifications = FlutterLocalNotificationsPlugin();
 
 void main() async {
+  // --- logs de diagnostic temporaires (écran blanc au démarrage sur Windows) ---
+  stderr.writeln('START');
+  FlutterError.onError = (d) => stderr.writeln('FLUTTER_ERROR: ${d.exceptionAsString()}\n${d.stack}');
+  PlatformDispatcher.instance.onError = (e, s) { stderr.writeln('PLATFORM_ERROR: $e\n$s'); return true; };
   WidgetsFlutterBinding.ensureInitialized();
   // Indispensable : les noms de jours/mois en français (DateFormat 'fr').
   try {
@@ -33,9 +40,13 @@ void main() async {
   } catch (_) {
     Intl.defaultLocale = 'en';
   }
+  stderr.writeln('BEFORE STORE');
   store = PlannerStore(notifications: _notifications);
+  stderr.writeln('BEFORE NOTIF');
   await store.initNotifications();
+  stderr.writeln('BEFORE RUNAPP');
   runApp(const AgendaLibreApp());
+  stderr.writeln('AFTER RUNAPP');
 }
 
 class AgendaLibreApp extends StatelessWidget {
@@ -47,17 +58,21 @@ class AgendaLibreApp extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final s = store.settings;
-        final page = Color(Palette.pageColorFor(s.pageColor, s.darkMode));
+        // thème nommé (Aviniti, Jour, Océan…) ou « perso » (couleurs manuelles)
+        final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
+        final dark = th.dark;
+        final page = Color(th.page);
+        final accent = Color(th.accent);
         return MaterialApp(
           title: 'Agenda Libre',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
-            brightness: s.darkMode ? Brightness.dark : Brightness.light,
+            brightness: dark ? Brightness.dark : Brightness.light,
             scaffoldBackgroundColor: page,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: Color(s.accentColor),
-              brightness: s.darkMode ? Brightness.dark : Brightness.light,
+              seedColor: accent,
+              brightness: dark ? Brightness.dark : Brightness.light,
               surface: page,
             ),
             fontFamily: s.fontFamily.isEmpty ? null : s.fontFamily,
@@ -68,24 +83,26 @@ class AgendaLibreApp extends StatelessWidget {
               titleLarge: TextStyle(fontSize: 20 * s.fontScale, fontWeight: FontWeight.bold),
             ),
             cardTheme: CardThemeData(
-              color: s.darkMode ? const Color(0xFF22242B) : Colors.white.withValues(alpha: 0.75),
-              elevation: 0,
+              // thème Jour clair : cartes blanches légèrement translucides avec ombre douce
+              color: dark ? const Color(0xFF14141A) : Colors.white.withValues(alpha: 0.85),
+              elevation: dark ? 0 : 1,
+              shadowColor: dark ? null : Colors.black.withValues(alpha: 0.08),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             checkboxTheme: CheckboxThemeData(
-              fillColor: WidgetStateProperty.all(Color(s.accentColor)),
+              fillColor: WidgetStateProperty.all(accent),
             ),
             appBarTheme: AppBarTheme(
               backgroundColor: page,
-              foregroundColor: s.darkMode ? Colors.white : const Color(0xFF2B2B2B),
+              foregroundColor: dark ? Colors.white : const Color(0xFF2B2B2B),
               elevation: 0,
             ),
-            // mode sombre « néon » : icônes et contours violets sur fond noir
-            iconTheme: IconThemeData(color: s.darkMode ? Color(s.accentColor) : null),
+            // thème sombre « néon » : icônes violettes sur fond noir
+            iconTheme: IconThemeData(color: dark ? accent : null),
             outlinedButtonTheme: OutlinedButtonThemeData(
               style: OutlinedButton.styleFrom(
-                foregroundColor: Color(s.accentColor),
-                side: BorderSide(color: Color(s.accentColor).withValues(alpha: s.darkMode ? 0.9 : 0.6)),
+                foregroundColor: accent,
+                side: BorderSide(color: accent.withValues(alpha: dark ? 0.9 : 0.6)),
               ),
             ),
           ),
@@ -125,31 +142,47 @@ class _HomeShellState extends State<HomeShell> {
       const NotesView(),
       const SearchView(),
     ];
+    final s = store.settings;
+    final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
+    final accent = Color(th.accent);
+    // Bouton « néon » : contour violet + fond transparent qui laisse voir le noir (thème Aviniti)
+    Widget neon(Widget child) => th.neon
+        ? Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.2),
+              color: accent.withValues(alpha: 0.08), // transparent : le fond noir transparaît
+            ),
+            child: child,
+          )
+        : child;
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('appTitle', store.settings.locale)),
+        title: Text(t('appTitle', s.locale)),
         // contour violet « néon » sous la barre en mode sombre
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: store.settings.darkMode ? Color(store.settings.accentColor).withValues(alpha: 0.4) : Colors.transparent),
+          child: Container(height: 1, color: th.dark ? accent.withValues(alpha: 0.4) : Colors.transparent),
         ),
-        actions: [
+        // chaque bouton est enveloppé dans le « néon » violet si le thème l'exige
+        actions: [for (final a in <Widget>[
           // bouton de visualisation : change de page (Semaine / Jour / Mois / Notes / Recherche / Année)
           PopupMenuButton<int>(
             tooltip: 'Changer de visualisation',
             icon: const Icon(Icons.view_carousel_outlined),
             onSelected: (i) => setState(() => _index = i),
             itemBuilder: (_) {
-              final loc = store.settings.locale;
+              final loc = s.locale;
               final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
               final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
               return List.generate(6, (i) => PopupMenuItem<int>(
                     value: i,
                     child: Row(children: [
-                      Icon(icons[i], size: 20, color: _index == i ? Color(store.settings.accentColor) : null),
+                      Icon(icons[i], size: 20, color: _index == i ? accent : null),
                       const SizedBox(width: 10),
-                      Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? Color(store.settings.accentColor) : null)),
-                      if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: Color(store.settings.accentColor))],
+                      Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? accent : null)),
+                      if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ));
             },
@@ -170,12 +203,12 @@ class _HomeShellState extends State<HomeShell> {
           // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
           IconButton(
             tooltip: 'Langue',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', store.settings.locale)))),
-            icon: Text(supportedLocales[store.settings.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 20)),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))),
+            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 20)),
           ),
           // cloche = rappels
           IconButton(
-            tooltip: t('remindersTitle', store.settings.locale),
+            tooltip: t('remindersTitle', s.locale),
             icon: const Icon(Icons.notifications_active_outlined),
             onPressed: () => showRemindersSheet(context),
           ),
@@ -189,8 +222,8 @@ class _HomeShellState extends State<HomeShell> {
               if (v == 'timer') showFocusTimerSheet(context);
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', store.settings.locale))),
-              PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', store.settings.locale))),
+              PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', s.locale))),
+              PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', s.locale))),
               const PopupMenuItem(value: 'timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
             ],
           ),
@@ -229,7 +262,7 @@ class _HomeShellState extends State<HomeShell> {
               }
             },
             itemBuilder: (_) {
-              final loc = store.settings.locale;
+              final loc = s.locale;
               return [
                 PopupMenuItem(value: 'search', child: Text('🔍 ${t('menuSearch', loc)}')),
                 PopupMenuItem(value: 'month', child: Text('📅 ${t('menuMonthView', loc)}')),
@@ -247,7 +280,7 @@ class _HomeShellState extends State<HomeShell> {
               ];
             },
           ),
-        ],
+        ]) neon(a)],
       ),
       body: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{

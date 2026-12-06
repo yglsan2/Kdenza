@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/i18n.dart';
+import 'package:agenda_libre/palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -347,6 +348,21 @@ group('habitudes, objectifs chiffrés, profils', () {
     await store.updateSettings(store.settings.copyWith(profile: 'invite'));
     expect(store.visibleEvents.map((e) => e.id), ['b']);
     expect(store.eventsOn(today).map((e) => e.id), ['b']);
+  });
+});
+
+group('thèmes nommés', () {
+  test('resolveTheme : Aviniti sombre néon, Jour clair, perso', () {
+    final av = resolveTheme('aviniti', darkMode: false, pageColor: 0, accentColor: 0);
+    expect(av.dark, true);
+    expect(av.neon, true);
+    expect(av.accent, 0xFFA855F7);
+    final jour = resolveTheme('jour', darkMode: true, pageColor: 0, accentColor: 0);
+    expect(jour.dark, false);
+    expect(jour.neon, false);
+    final perso = resolveTheme('perso', darkMode: true, pageColor: 0xFF123456, accentColor: 0xFFABCDEF);
+    expect(perso.dark, true);
+    expect(perso.accent, 0xFFABCDEF);
   });
 });
 }

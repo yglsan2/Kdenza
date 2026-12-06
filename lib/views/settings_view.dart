@@ -28,10 +28,58 @@ class SettingsView extends StatelessWidget {
       body: ListView(
         children: [
           _section(context, 'Apparence'),
+          // sélecteur de thèmes nommés avec aperçu (Aviniti noir+néon, Jour clair, etc.)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final e in [...appThemes.entries, MapEntry('perso', AppThemeDef(name: 'Personnalisé', dark: s.darkMode, page: s.pageColor, accent: s.accentColor))])
+                  Builder(builder: (context) {
+                    final th = e.value;
+                    final selected = s.appTheme == e.key;
+                    final pageCol = e.key == 'perso' ? Color(Palette.pageColorFor(s.pageColor, s.darkMode)) : Color(th.page);
+                    final accCol = Color(th.accent);
+                    return GestureDetector(
+                      onTap: () => store.updateSettings(s.copyWith(appTheme: e.key)),
+                      child: Container(
+                        width: 108,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: pageCol,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: selected ? accCol : accCol.withValues(alpha: 0.25), width: selected ? 2.5 : 1),
+                          boxShadow: selected ? [BoxShadow(color: accCol.withValues(alpha: 0.4), blurRadius: 8)] : null,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // aperçu : barre néon + pastille accent
+                            Container(
+                              height: 26,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(color: accCol.withValues(alpha: th.dark ? 0.9 : 0.6), width: 1.2),
+                                color: th.dark ? accCol.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.5),
+                              ),
+                              child: Center(child: Container(width: 26, height: 8, decoration: BoxDecoration(color: accCol, borderRadius: BorderRadius.circular(4)))),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(th.name.split(' — ').first, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: th.dark ? Colors.white : const Color(0xFF2B2B2B))),
+                            Text(th.name.contains('—') ? th.name.split(' — ').last : '', style: TextStyle(fontSize: 9, color: th.dark ? Colors.white60 : Colors.black54), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.wb_sunny_outlined),
-            title: const Text('Mode sombre'),
-            trailing: Switch(value: s.darkMode, onChanged: (v) => store.updateSettings(s.copyWith(darkMode: v))),
+            title: const Text('Mode sombre (thème personnalisé)'),
+            trailing: Switch(value: s.darkMode, onChanged: (v) => store.updateSettings(s.copyWith(darkMode: v, appTheme: 'perso'))),
           ),
           ListTile(
             leading: const Icon(Icons.format_color_fill_outlined),
