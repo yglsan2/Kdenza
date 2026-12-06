@@ -121,9 +121,9 @@ class _HomeShellState extends State<HomeShell> {
       WeekView(onOpenDay: _goToDay),
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(onOpenDay: _goToDay),
+      YearView(onOpenDay: _goToDay), // Année juste après Mois : regroupement logique
       const NotesView(),
       const SearchView(),
-      YearView(onOpenDay: _goToDay),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -141,8 +141,8 @@ class _HomeShellState extends State<HomeShell> {
             onSelected: (i) => setState(() => _index = i),
             itemBuilder: (_) {
               final loc = store.settings.locale;
-              final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabNotes', loc), t('tabSearch', loc), t('tabYear', loc)];
-              final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.sticky_note_2, Icons.search, Icons.grid_view];
+              final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
+              final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
               return List.generate(6, (i) => PopupMenuItem<int>(
                     value: i,
                     child: Row(children: [
@@ -206,7 +206,7 @@ class _HomeShellState extends State<HomeShell> {
                     final f = await exportWeekPdf(now);
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF : ${f.path}')));
                     break;
-                  case 'search': setState(() => _index = 4); break;
+                  case 'search': setState(() => _index = 5); break;
                   case 'month': setState(() => _index = 2); break;
                   case 'stats': showStatsSheet(context); break;
                   case 'lock':
@@ -252,16 +252,16 @@ class _HomeShellState extends State<HomeShell> {
           // raccourcis clavier (desktop / tablette clavier)
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyN): () =>
               showEventEditor(context, store, initialDay: _focusedDay, onOpenDay: _goToDay),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 4),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 5),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.comma): () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsView()),
               ),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => setState(() => _index = 0),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => setState(() => _index = 1),
           LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4),
-          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5),
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3), // Année
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4), // Notes
+          LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5), // Recherche
           LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
                 _focusedDay = _focusedDay.subtract(const Duration(days: 1));
                 if (_index == 0) _index = 1;
