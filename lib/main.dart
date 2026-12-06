@@ -1,6 +1,3 @@
-import 'dart:io';
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -28,10 +25,6 @@ import 'export.dart';
 final _notifications = FlutterLocalNotificationsPlugin();
 
 void main() async {
-  // --- logs de diagnostic temporaires (écran blanc au démarrage sur Windows) ---
-  stderr.writeln('START');
-  FlutterError.onError = (d) => stderr.writeln('FLUTTER_ERROR: ${d.exceptionAsString()}\n${d.stack}');
-  PlatformDispatcher.instance.onError = (e, s) { stderr.writeln('PLATFORM_ERROR: $e\n$s'); return true; };
   WidgetsFlutterBinding.ensureInitialized();
   // Indispensable : les noms de jours/mois en français (DateFormat 'fr').
   try {
@@ -40,13 +33,9 @@ void main() async {
   } catch (_) {
     Intl.defaultLocale = 'en';
   }
-  stderr.writeln('BEFORE STORE');
   store = PlannerStore(notifications: _notifications);
-  stderr.writeln('BEFORE NOTIF');
   await store.initNotifications();
-  stderr.writeln('BEFORE RUNAPP');
   runApp(const AgendaLibreApp());
-  stderr.writeln('AFTER RUNAPP');
 }
 
 class AgendaLibreApp extends StatelessWidget {
