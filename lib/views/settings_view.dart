@@ -13,6 +13,7 @@ import '../sounds.dart';
 import 'color_picker.dart';
 import 'lock_view.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
+import '../assistant/ai_client.dart';
 import '../store.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
@@ -485,9 +486,16 @@ class SettingsView extends StatelessWidget {
           SwitchListTile(
             secondary: const Icon(Icons.auto_awesome_outlined),
             title: const Text('Assistant IA pour les saisies floues'),
-            subtitle: const Text('hors ligne par défaut ; l’IA (Mistral, Europe, tier gratuit) n’est appelée que si la saisie locale échoue'),
+            subtitle: const Text('hors ligne par défaut ; l’IA (tier gratuit) n’est appelée que si la saisie locale échoue'),
             value: s.aiEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(aiEnabled: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.data_usage_outlined),
+            title: const Text('Quota IA restant aujourd’hui'),
+            subtitle: Text(aiAvailableNow()
+                ? '${aiCallsLeftToday()} appel(s) restant(s) sur 25 — 100 % gratuit, l’appli fonctionne sans l’IA de toute façon'
+                : aiUnavailableMessage()),
           ),
           // fournisseur IA au choix
           ListTile(

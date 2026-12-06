@@ -1,25 +1,16 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import '../engine.dart';
+import '../models.dart';
+import '../store.dart';
 
-import 'ai.dart';
-import 'engine.dart';
-import 'models.dart';
-import 'store.dart';
-
-/// Saisie rapide façon Todoist : on tape « dentiste jeu 14h » ou
-/// « sport lun 18h30 » et l'événement est créé au bon jour, à la bonne
-/// heure, avec la bonne catégorie si son nom apparaît dans la phrase.
+/// ============================================================================
+/// COUCHE ASSISTANT — niveau 1 : parseur LOCAL (100 % hors ligne, instantané).
 ///
-/// Règles reconnues (insensibles à la casse, accents ignorés) :
-/// - jour : lun, mardi, mer, jeu, ven, sam, dim, aujourd'hui, demain
-/// - heure : 14h, 14h30, 9h05, ou "14:30"
-/// - catégorie : si un nom de catégorie apparaît dans le texte, il est
-///   retiré du titre et associé à l'événement
-/// - priorité : le mot « urgent » ou « !! » donne priorité haute (2)
-/// - le reste du texte devient le titre de l'événement
+/// Rôle strict : transformer du texte en PlannerEvent structuré.
+/// Ne décide JAMAIS de créneau : c'est `engine.dart` (findFreeSlots, etc.).
+/// ============================================================================
 
 /// Normalise une chaîne : minuscules, sans accents.
-String _norm(String s) => s
+String normText(String s) => s
     .toLowerCase()
     .replaceAll(RegExp(r'[àâä]'), 'a')
     .replaceAll(RegExp(r'[éèêë]'), 'e')
@@ -36,16 +27,20 @@ DateTime nextDateForWeekday(int weekday, DateTime from) {
   return today.add(Duration(days: diff));
 }
 
-/// Analyse le texte et crée l'événement. Retourne l'événement créé, ou null
-/// si aucun titre exploitable n'a été trouvé.
-Future<PlannerEvent?> quickAdd(String input) async {
+/// Parse LOCALEMENT une saisie en langage naturel → PlannerEvent (non encore
+/// enregistré). Retourne null si rien d'exploitable.
+/// Règles : jours (lun…dim, aujourd'hui, demain), heures (14h, 9h30, 14:30),
+/// moments (matin=9h, midi, après-midi=15h, soir=19h, nuit=22h), durées
+/// (« pendant 2 h », « 45 min »), plage (« 14h-16h30 »), priorité (urgent/!!),
+/// catégorie (nom de catégorie ou mots-clés), intention « créneau pour X ».
+PlannerEvent? parseLocal(String input) {
   try {
     var text = input.trim();
     if (text.isEmpty) return null;
     final now = DateTime.now();
 
     var date = DateTime(now.year, now.month, now.day);
-    final lower = _norm(text);
+    final lower = normText(text);
 
     // --- jour ---
     final dayWords = <String, int>{
@@ -144,8 +139,8 @@ Future<PlannerEvent?> quickAdd(String input) async {
     // --- catégorie ---
     String? categoryId;
     for (final c in store.categories) {
-      final cn = _norm(c.name);
-      if (cn.isNotEmpty && RegExp('\\b${RegExp.escape(cn)}\\b').hasMatch(_norm(text))) {
+      final cn = normText(c.name);
+      if (cn.isNotEmpty && RegExp('\\b${RegExp.escape(cn)}\\b').hasMatch(normText(text))) {
         categoryId = c.id;
         text = text.replaceFirst(RegExp(RegExp.escape(c.name), caseSensitive: false), '');
         break;
@@ -188,16 +183,8 @@ Future<PlannerEvent?> quickAdd(String input) async {
           categoryId: categoryId,
           owner: store.settings.profile,
         );
-        store.addEvent(ev);
-        return ev;
+        return sanitizeEvent(ev, categories: store.categories);
       }
-    }
-
-    // si rien n'a été compris (ni jour ni heure) et l'IA optionnelle est activée,
-    // on tente un parse distant (Mistral, européen) — voir lib/ai.dart
-    if (start == null && categoryId == null && store.settings.aiEnabled && !kIsWeb) {
-      final aiEv = await aiQuickAdd(input);
-      if (aiEv != null) return aiEv;
     }
 
     // --- nettoyage du titre ---
@@ -227,83 +214,17 @@ Future<PlannerEvent?> quickAdd(String input) async {
       priority: priority,
       owner: store.settings.profile,
     );
-    store.addEvent(ev);
-    return ev;
+    // le moteur Dart normalise toujours (aimantation, bornes, catégorie) — jamais le modèle
+    return sanitizeEvent(ev, categories: store.categories);
   } catch (_) {
     return null;
   }
 }
 
-/// Champ de saisie rapide affiché au-dessus de la grille semaine.
-class QuickAddBar extends StatefulWidget {
-  const QuickAddBar({super.key, this.onCreated});
-  final void Function(PlannerEvent)? onCreated;
-
-  @override
-  State<QuickAddBar> createState() => _QuickAddBarState();
-}
-
-class _QuickAddBarState extends State<QuickAddBar> {
-  final _ctrl = TextEditingController();
-  final _focus = FocusNode();
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    final ev = await quickAdd(_ctrl.text);
-    if (ev != null && mounted) {
-      setState(() => _busy = true);
-      _ctrl.clear();
-      _focus.unfocus();
-      widget.onCreated?.call(ev);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(ev.startMinutes != null
-              ? 'Ajouté : ${ev.title} — ${ev.startMinutes! ~/ 60}h${(ev.startMinutes! % 60).toString().padLeft(2, '0')}'
-              : 'Ajouté : ${ev.title}'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-      Future.delayed(const Duration(milliseconds: 250), () {
-        if (mounted) setState(() => _busy = false);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
-      child: TextField(
-        controller: _ctrl,
-        focusNode: _focus,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-        style: const TextStyle(fontSize: 13),
-        decoration: InputDecoration(
-          isDense: true,
-          // ✨ quand l'assistant IA est activé, ⚡ sinon (100 % local)
-          prefixIcon: store.settings.aiEnabled
-              ? const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFFFB300))
-              : const Icon(Icons.bolt, size: 16),
-          hintText: store.settings.aiEnabled
-              ? 'Ajout rapide (IA activée) : « réviser le dossier demain matin pendant 2h »…'
-              : 'Ajout rapide : « dentiste jeu 14h »…',
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Theme.of(context).dividerColor),
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// Découpe une saisie multi-tâches (« courses, médecin 15 h et projet 2 h »)
+/// en plusieurs entrées parsables individuellement (séparateurs : et, puis, , ;).
+List<String> splitMulti(String input) => input
+    .split(RegExp(r'\s+(?:et|puis)\s+|[,;]\s*', caseSensitive: false))
+    .map((p) => p.trim())
+    .where((p) => p.isNotEmpty && p.length > 1)
+    .toList();

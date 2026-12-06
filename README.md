@@ -39,3 +39,20 @@ flutter test --no-pub
 - **Découpage en sous-blocs** : appui long sur une tâche → « Découper en sous-blocs… » (ex. 3 × 45 min répartis sur les prochains jours, sans chevauchement).
 - **Réorganisation intelligente** : vue Jour, bouton baguette magique → compacte les blocs restants de la journée après l'imprévu (durées conservées, jamais dans le passé).
 - **Assistant IA optionnel** (désactivé par défaut) : si la saisie locale ne comprend rien, appel à **Mistral (Paris, UE)**, modèle `mistral-small-latest`, uniquement si activé dans Réglages avec ta clé API (stockée localement). Aucune donnée ne sort de l'appareil sinon.
+
+## Architecture en couches (côté assistant IA)
+
+```
+lib/assistant/
+  parser.dart     — niveau 1 : parseur 100 % LOCAL (jours, heures, durées, catégories, multi-tâches)
+  assistant.dart  — niveau 2 : orchestrateur (local d'abord, IA en secours, enregistre)
+  ai_client.dart  — niveau 3 : client API Gemini/Mistral + garde-fous "jamais payant"
+lib/engine.dart   — moteur de planification (créneaux libres, charge du jour, sanitizer) : SEUL décideur
+lib/store.dart    — persistance + actions (découper, réorganiser, planifier auto)
+lib/views/        — UI (quick_add_bar, éditeur, inbox, vues semaine/jour/mois…)
+```
+
+**Rôle strict de l'IA** : transformer du texte flou en JSON structuré. Elle ne choisit
+jamais de créneau. Garde-fous : allowlist de modèles gratuits uniquement (jamais payant),
+quota 25 appels/jour, rate-limit 3 s, gestion propre des 429 (Retry-After), timeout 8 s,
+et **l'app fonctionne intégralement hors ligne** même si l'IA est indisponible.

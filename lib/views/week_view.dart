@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
-import '../quick_add.dart';
+import 'quick_add_bar.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'block_week_view.dart';

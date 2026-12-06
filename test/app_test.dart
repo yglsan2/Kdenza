@@ -8,7 +8,9 @@ import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
-import 'package:agenda_libre/quick_add.dart';
+import 'package:agenda_libre/assistant/parser.dart';
+import 'package:agenda_libre/assistant/ai_client.dart';
+import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
@@ -383,7 +385,7 @@ group('thèmes nommés', () {
 
   test('saisie rapide naturelle : jour + heure + priorité + durée', () async {
     store = PlannerStore(notifications: null);
-    final ev = await quickAdd('dentiste jeu 14h urgent');
+    final ev = (await parseAndAdd('dentiste jeu 14h urgent')).firstOrNull;
     expect(ev, isNotNull);
     expect(ev!.title.toLowerCase(), contains('dentiste'));
     expect(ev.startMinutes, 14 * 60);
@@ -391,13 +393,13 @@ group('thèmes nommés', () {
     expect(ev.date.weekday, 4); // un jeudi
     expect(store.events, contains(ev));
     // durée implicite « 14h-16h30 »
-    final ev2 = await quickAdd('réunion ven 14h-16h30');
+    final ev2 = (await parseAndAdd('réunion ven 14h-16h30')).firstOrNull;
     expect(ev2, isNotNull);
     expect(ev2!.startMinutes, 14 * 60);
     expect(ev2.endMinutes, 16 * 60 + 30);
     expect(ev2.date.weekday, 5); // un vendredi
     // sans heure = tâche, « demain » = jour suivant
-    final ev3 = await quickAdd('acheter du pain demain');
+    final ev3 = (await parseAndAdd('acheter du pain demain')).firstOrNull;
     expect(ev3, isNotNull);
     expect(ev3!.isTask, true);
     final now = DateTime.now();
@@ -408,7 +410,7 @@ group('thèmes nommés', () {
     store = PlannerStore(notifications: null);
     store.categories.addAll(defaultCategories());
     // « demain matin » = 9 h, « pendant 2h » = durée 120 min
-    final ev = await quickAdd('réviser le dossier client demain matin pendant 2h');
+    final ev = (await parseAndAdd('réviser le dossier client demain matin pendant 2h')).firstOrNull;
     expect(ev, isNotNull);
     expect(ev!.startMinutes, 9 * 60);
     expect(ev.endMinutes, 11 * 60);
@@ -418,13 +420,13 @@ group('thèmes nommés', () {
     expect(ev.categoryId, 'pro');
     expect(ev.title.toLowerCase(), contains('réviser'));
     // « ce soir » = 19 h, « 45 minutes »
-    final ev2 = await quickAdd('appel ce soir pendant 45 minutes');
+    final ev2 = (await parseAndAdd('appel ce soir pendant 45 minutes')).firstOrNull;
     expect(ev2, isNotNull);
     expect(ev2!.startMinutes, 19 * 60);
     expect(ev2.endMinutes, 19 * 60 + 45);
     expect(ev2.date, DateTime(now.year, now.month, now.day));
     // « dentiste » → Santé
-    final ev3 = await quickAdd('dentiste jeudi');
+    final ev3 = (await parseAndAdd('dentiste jeudi')).firstOrNull;
     expect(ev3!.categoryId, 'sante');
   });
 
@@ -462,7 +464,7 @@ group('thèmes nommés', () {
     expect(slots, isNotEmpty);
     expect(slots.first.startMinutes, 8 * 60); // premier trou d'1 h = 8 h (avant le bloc de 9 h)
     // intention « créneau pour sport 1h »
-    final ev = await quickAdd('créneau pour sport 1h');
+    final ev = (await parseAndAdd('créneau pour sport 1h')).firstOrNull;
     expect(ev, isNotNull);
     expect(ev!.startMinutes, isNotNull);
     expect(ev.endMinutes! - ev.startMinutes!, 60);
@@ -477,6 +479,29 @@ group('thèmes nommés', () {
     // catégorie auto via engine
     expect(guessCategoryId('réviser le rapport client', store.categories), 'pro');
     expect(guessCategoryId('aller chez le dentiste', store.categories), 'sante');
+  });
+
+  test('garde-fous IA : modèles gratuits seuls, quota journalier, 429', () async {
+    store = PlannerStore(notifications: null);
+    // allowlist : gratuits acceptés, payants refusés (jamais payant)
+    expect(isFreeModel('gemini', 'gemini-3.1-flash-lite'), true);
+    expect(isFreeModel('gemini', 'gemini-2.5-flash'), true);
+    expect(isFreeModel('gemini', 'gemini-3-pro'), false);
+    expect(isFreeModel('mistral', 'mistral-small-latest'), true);
+    expect(isFreeModel('mistral', 'mistral-large-latest'), false);
+    // quota : 25/jour au départ
+    expect(aiCallsLeftToday(), 25);
+    // IA désactivée par défaut → indisponible, mais message clair
+    expect(aiAvailableNow(), false);
+    expect(aiUnavailableMessage(), contains('100 % en local'));
+    // activation + clé locale → dispo
+    await store.updateSettings(store.settings.copyWith(aiEnabled: true, aiApiKey: 'test'));
+    expect(aiAvailableNow(), true);
+    // 429 simulé : blocage jusqu'à une heure future → indisponible + message avec heure
+    final until = DateTime.now().add(const Duration(hours: 1));
+    await store.updateSettings(store.settings.copyWith(aiRetryAfterUntil: until.toIso8601String()));
+    expect(aiAvailableNow(), false);
+    expect(aiUnavailableMessage(), contains('dispo à'));
   });
 
   test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {

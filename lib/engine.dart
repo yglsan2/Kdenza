@@ -248,3 +248,33 @@ String? guessCategoryId(String text, List<Category> categories) {
   }
   return bestId;
 }
+
+/// Sanitizer : normalise un événement (venant du parseur local OU de l'IA)
+/// pour qu'il soit toujours cohérent avec la grille : heure aimantée, dans les
+/// bornes de la journée, fin > début, catégorie devinée si manquante.
+/// C'est le moteur Dart qui décide — jamais le modèle.
+PlannerEvent sanitizeEvent(PlannerEvent e, {required List<Category> categories, int snapMinutes = 15, int gridStartHour = 8, int gridEndHour = 24}) {
+  try {
+    var title = e.title.trim();
+    if (title.isEmpty) title = 'Nouvelle entrée';
+    var start = e.startMinutes;
+    var end = e.endMinutes;
+    if (start != null) {
+      // aimantation sur la grille
+      start = snapMinutesOf(start, snapMinutes);
+      final maxStart = (gridEndHour * 60) - snapMinutes;
+      if (start > maxStart) start = maxStart;
+      if (start < gridStartHour * 60) start = gridStartHour * 60;
+      if (end == null || end <= start) end = start + snapMinutes; // durée min = un cran
+      end = end.clamp(start + snapMinutes, gridEndHour * 60);
+    }
+    return e.copyWith(
+      title: title,
+      startMinutes: start,
+      endMinutes: start != null ? end : null,
+      categoryId: e.categoryId ?? guessCategoryId(title, categories),
+    );
+  } catch (_) {
+    return e;
+  }
+}

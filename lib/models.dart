@@ -393,6 +393,9 @@ class PlannerSettings {
     this.aiEnabled = false, // assistant IA optionnel — désactivé par défaut, 100 % local sinon
     this.aiProvider = 'gemini', // fournisseur IA : 'gemini' (Google, tier gratuit) ou 'mistral' (Paris, UE)
     this.aiModel = '', // modèle ; vide = défaut du fournisseur (gemini-3.1-flash-lite / mistral-small-latest)
+    this.aiCallsToday = 0, // appels IA faits aujourd'hui (quota gratuit)
+    this.aiCallsDate = '', // date du compteur (yyyy-mm-dd)
+    this.aiRetryAfterUntil = '', // ISO : indisponible jusqu'à cette heure (429 / quota)
     this.aiApiKey = '', // clé API Mistral, saisie localement, jamais envoyée ailleurs qu'à api.mistral.ai
   });
 
@@ -436,6 +439,9 @@ class PlannerSettings {
   final bool aiEnabled;
   final String aiProvider; // 'gemini' | 'mistral'
   final String aiModel; // vide = défaut du fournisseur
+  final int aiCallsToday;
+  final String aiCallsDate;
+  final String aiRetryAfterUntil; // ISO 8601 : l'IA est indisponible jusqu'à cette heure (429)
   final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
   final bool widgetEnabled;
   final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
@@ -494,6 +500,9 @@ class PlannerSettings {
     bool? aiEnabled,
     String? aiProvider,
     String? aiModel,
+    int? aiCallsToday,
+    String? aiCallsDate,
+    String? aiRetryAfterUntil,
     String? aiApiKey,
     String? appTheme,
     bool? swipeGestures,
@@ -537,6 +546,9 @@ class PlannerSettings {
         aiEnabled: aiEnabled ?? this.aiEnabled,
         aiProvider: aiProvider ?? this.aiProvider,
         aiModel: aiModel ?? this.aiModel,
+        aiCallsToday: aiCallsToday ?? this.aiCallsToday,
+        aiCallsDate: aiCallsDate ?? this.aiCallsDate,
+        aiRetryAfterUntil: aiRetryAfterUntil ?? this.aiRetryAfterUntil,
         aiApiKey: aiApiKey ?? this.aiApiKey,
         locale: locale ?? this.locale,
         profile: profile ?? this.profile,
@@ -581,6 +593,9 @@ class PlannerSettings {
         'aiEnabled': aiEnabled,
         'aiProvider': aiProvider,
         'aiModel': aiModel,
+        'aiCallsToday': aiCallsToday,
+        'aiCallsDate': aiCallsDate,
+        'aiRetryAfterUntil': aiRetryAfterUntil,
         'aiApiKey': aiApiKey,
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
@@ -634,6 +649,9 @@ class PlannerSettings {
         aiEnabled: j['aiEnabled'] as bool? ?? false,
         aiProvider: (j['aiProvider'] as String?) ?? 'gemini',
         aiModel: (j['aiModel'] as String?) ?? '',
+        aiCallsToday: (j['aiCallsToday'] as num?)?.toInt() ?? 0,
+        aiCallsDate: (j['aiCallsDate'] as String?) ?? '',
+        aiRetryAfterUntil: (j['aiRetryAfterUntil'] as String?) ?? '',
         aiApiKey: (j['aiApiKey'] as String?) ?? '',
         profile: (j['profile'] as String?) ?? 'moi',
         // migrations v9/v10 : thème nommé ; v10 renomme 'aviniti' en 'purple_neon' (nom original)
