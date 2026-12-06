@@ -279,15 +279,40 @@ class _TasksTab extends StatelessWidget {
   }
 
   Widget _chipBody(PlannerEvent e, Color color, {bool dragging = false}) {
+    // chip-tâche soignée : pilule colorée, liseré clair, pastille coche à gauche
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: dragging ? 0.95 : 0.9),
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [color.withValues(alpha: dragging ? 1 : 0.95), color.withValues(alpha: dragging ? 0.85 : 0.8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 0.8),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 2))],
       ),
-      child: Text(
-        '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 1.6),
+              color: Colors.transparent,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+            ),
+          ),
+        ],
       ),
     );
   }

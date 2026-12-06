@@ -33,10 +33,15 @@ class EventTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1.5),
       child: Material(
-        color: base.withValues(alpha: event.done ? 0.35 : (dark ? 0.32 : 0.22)),
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+        color: base.withValues(alpha: event.done ? 0.30 : (dark ? 0.22 : 0.14)),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: base.withValues(alpha: dark ? 0.55 : 0.45), width: 0.8),
+          ),
+          child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 3 : 5),
@@ -49,6 +54,8 @@ class EventTile extends StatelessWidget {
                     height: 18,
                     child: Checkbox(
                       value: event.done,
+                      fillColor: WidgetStateProperty.all(base),
+                      checkColor: Colors.white,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: (_) => store.toggleDone(event.id),
                     ),
@@ -89,6 +96,7 @@ class EventTile extends StatelessWidget {
                   const Icon(Icons.notifications_active_outlined, size: 11, color: Colors.black45),
               ],
             ),
+          ),
           ),
         ),
       ),

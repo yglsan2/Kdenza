@@ -191,6 +191,13 @@ class _BlockColumnState extends State<_BlockColumn> {
     final events = store.eventsOn(widget.day).where((e) => !e.isTask && e.startMinutes != null).toList();
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dayColor = Color(s.weekdayColor(widget.day.weekday));
+    // Teinte ÉCLAIRCIE de la couleur du jour, calculée de façon relative :
+    // tous les jours ont le même poids visuel (le dimanche ne ressort plus).
+    final hsv = HSVColor.fromColor(dayColor);
+    final cellColor = hsv
+        .withValue((hsv.value + 0.38).clamp(0.0, 1.0))
+        .withSaturation((hsv.saturation * 0.8).clamp(0.0, 1.0))
+        .toColor();
     final hours = widget.endHour - widget.startHour;
 
     return DragTarget<PlannerEvent>(
@@ -224,8 +231,8 @@ class _BlockColumnState extends State<_BlockColumn> {
             height: widget.totalHeight,
             decoration: BoxDecoration(
               color: widget.isToday
-                  ? dayColor.withValues(alpha: dark ? 0.13 : 0.08)
-                  : (hovering ? dayColor.withValues(alpha: 0.10) : null),
+                  ? cellColor.withValues(alpha: dark ? 0.10 : 0.12)
+                  : (hovering ? cellColor.withValues(alpha: 0.08) : null),
             ),
             child: Stack(
               children: [
@@ -238,12 +245,13 @@ class _BlockColumnState extends State<_BlockColumn> {
                     height: widget.hourH - 2,
                     child: Container(
                       decoration: BoxDecoration(
-                        // rectangle de créneau bien visible, teinté de la couleur du jour
-                        color: dayColor.withValues(alpha: widget.isToday ? (dark ? 0.12 : 0.14) : (dark ? 0.06 : 0.08)),
+                        // case horaire SUBTILE : teinte éclaircie du jour, faible alpha,
+                        // identique en intensité pour tous les jours de la semaine
+                        color: cellColor.withValues(alpha: widget.isToday ? (dark ? 0.16 : 0.18) : (dark ? 0.09 : 0.11)),
                         borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
                           // trait très fin, discret, façon filigrane coloré
-                          color: dayColor.withValues(alpha: dark ? 0.38 : 0.5),
+                          color: cellColor.withValues(alpha: dark ? 0.45 : 0.6),
                           width: 0.5,
                         ),
                       ),
