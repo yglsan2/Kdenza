@@ -136,6 +136,7 @@ class _EventEditorState extends State<_EventEditor> {
       note: _note.text.trim(),
       customColor: _customColor,
       emoji: _emoji,
+      carried: widget.event?.carried ?? false,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -214,8 +215,16 @@ class _EventEditorState extends State<_EventEditor> {
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.access_time, size: 18),
-                      label: Text('${fmtTime(context, _start, s.use24h)} – ${fmtTime(context, _end, s.use24h)}'),
+                      label: Text('Début ${fmtTime(context, _start, s.use24h)}'),
                       onPressed: () => _pickTime(true),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.access_time_filled, size: 18),
+                      label: Text('Fin ${fmtTime(context, _end, s.use24h)}'),
+                      onPressed: () => _pickTime(false),
                     ),
                   ),
                 ],

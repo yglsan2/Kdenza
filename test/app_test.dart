@@ -1,5 +1,7 @@
 import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/views/color_picker.dart';
+import 'package:agenda_libre/views/block_week_view.dart';
+import 'package:agenda_libre/views/week_strip.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
@@ -185,6 +187,20 @@ void main() {
         expect(find.text(j), findsWidgets, reason: 'jour $j manquant');
       }
       expect(find.textContaining('Semaine'), findsWidgets);
+    });
+
+    testWidgets('la grille time-blocking rend les cases horaires et le bandeau de jours', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      // la grille time-blocking est bien la vue par défaut
+      expect(find.byType(BlockWeekGrid), findsOneWidget);
+      // bandeau Wickely : 7 rectangles de jours
+      expect(find.byType(WeekStrip), findsOneWidget);
+      // gouttière des heures (8 h → 0 h par défaut)
+      expect(find.text('08h'), findsOneWidget);
+      expect(find.text('23h'), findsOneWidget);
     });
   });
 

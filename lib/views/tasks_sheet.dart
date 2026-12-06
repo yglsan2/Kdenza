@@ -22,7 +22,11 @@ void showTasksSheet(
     isScrollControlled: true,
     backgroundColor: Theme.of(context).cardColor,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-    builder: (_) => _TasksSheet(weekStart: weekStart, onOpenDay: onOpenDay, initialTab: initialTab),
+    // ListenableBuilder : le panneau se rafraîchit dès qu'une tâche est éditée/cochée
+    builder: (_) => ListenableBuilder(
+      listenable: store,
+      builder: (_, __) => _TasksSheet(weekStart: weekStart, onOpenDay: onOpenDay, initialTab: initialTab),
+    ),
   );
 }
 

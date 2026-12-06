@@ -445,7 +445,7 @@ class PlannerSettings {
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
-        'settingsVersion': 4,
+        'settingsVersion': 5,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -464,9 +464,9 @@ class PlannerSettings {
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
-        weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 2
+        weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 5
             ? (j['weekBlockMode'] as bool? ?? true)
-            : true, // migration v2 : la grille time-blocking devient la vue par défaut
+            : true, // migrations v2/v4/v5 : la grille time-blocking (façon Aviniti) est la vue par défaut
         gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h façon Aviniti
         gridEndHour: (j['gridEndHour'] as int?) ?? 24,
         endOfWeek: (j['endOfWeek'] as int?) ?? 7,
