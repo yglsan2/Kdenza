@@ -445,7 +445,7 @@ class PlannerSettings {
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
-        'settingsVersion': 6,
+        'settingsVersion': 7,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -458,16 +458,15 @@ class PlannerSettings {
         showWeekNumber: j['showWeekNumber'] as bool? ?? true,
         use24h: j['use24h'] as bool? ?? true,
         defaultReminderMinutes: (j['defaultReminderMinutes'] as int?) ?? 15,
-        daySpan: (j['settingsVersion'] as int? ?? 1) >= 6 ? ((j['daySpan'] as int?) ?? 7) : 7, // migration v6 : 7 jours par défaut
+        daySpan: (j['settingsVersion'] as int? ?? 1) >= 7 ? ((j['daySpan'] as int?) ?? 7) : 7, // migration v7 : 7 jours par défaut
         weekdayColors: ((j['weekdayColors'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const []),
         fontFamily: (j['fontFamily'] as String?) ?? '',
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
-        weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 5
+        weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 7
             ? (j['weekBlockMode'] as bool? ?? true)
-            : true, // migrations v2/v4/v5 : la grille time-blocking (façon Aviniti) est la vue par défaut
-        // (daySpan géré ci-dessus : migration v6 remet 7 jours)
+            : true, // migrations v2/v4/v5/v7 : la grille time-blocking (façon Aviniti) est la vue par défaut
         gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h façon Aviniti
         gridEndHour: (j['gridEndHour'] as int?) ?? 24,
         endOfWeek: (j['endOfWeek'] as int?) ?? 7,
