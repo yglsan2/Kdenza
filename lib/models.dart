@@ -120,6 +120,28 @@ class Category {
   }
 }
 
+/// Habitude quotidienne (ex. « Boire 2 L d'eau ») avec couleur et emoji.
+class Habit {
+  const Habit({required this.id, required this.name, this.color = 0xFFFB8C00, this.emoji});
+
+  final String id;
+  final String name;
+  final int color;
+  final String? emoji;
+
+  Habit copyWith({String? name, int? color, String? emoji}) =>
+      Habit(id: id, name: name ?? this.name, color: color ?? this.color, emoji: emoji ?? this.emoji);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color, 'emoji': emoji};
+
+  factory Habit.fromJson(Map<String, dynamic> j) => Habit(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        color: (j['color'] as num?)?.toInt() ?? 0xFFFB8C00,
+        emoji: j['emoji'] as String?,
+      );
+}
+
 /// Événement / tâche planifié. `done` = case cochée (tâche accomplie).
 class PlannerEvent {
   const PlannerEvent({
@@ -136,6 +158,7 @@ class PlannerEvent {
     this.customColor, // couleur propre à l'événement (null = couleur de la catégorie)
     this.emoji, // emoji facultatif affiché devant le titre (tâches façon planner)
     this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
+    this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
   });
 
   final String id;
@@ -151,6 +174,7 @@ class PlannerEvent {
   final int? customColor;
   final String? emoji;
   final bool carried;
+  final String owner;
 
   bool get isTask => startMinutes == null;
 
@@ -167,6 +191,7 @@ class PlannerEvent {
     int? customColor,
     String? emoji,
     bool? carried,
+    String? owner,
   }) =>
       PlannerEvent(
         id: id,
@@ -182,6 +207,7 @@ class PlannerEvent {
         customColor: customColor ?? this.customColor,
         emoji: emoji ?? this.emoji,
         carried: carried ?? this.carried,
+        owner: owner ?? this.owner,
       );
 
   Map<String, dynamic> toJson() => {
@@ -198,6 +224,7 @@ class PlannerEvent {
         'customColor': customColor,
         'emoji': emoji,
         'carried': carried,
+        'owner': owner,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -215,6 +242,7 @@ class PlannerEvent {
         customColor: (j['customColor'] as num?)?.toInt(),
         emoji: j['emoji'] as String?,
         carried: j['carried'] as bool? ?? false,
+        owner: (j['owner'] as String?) ?? 'moi',
       );
   }
 }
@@ -285,6 +313,7 @@ class PlannerSettings {
     this.notifStyle = 'ligne', // 'ligne' | 'neon' | 'cadran'
     this.markers = const <TimeMarker>[], // marqueurs temporels colorés sur la grille
     this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
+    this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
   });
 
   final int startOfWeek;
@@ -321,6 +350,7 @@ class PlannerSettings {
   final String notifStyle; // 'ligne' | 'neon' | 'cadran'
   final List<TimeMarker> markers;
   final String locale;
+  final String profile;
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
@@ -372,6 +402,7 @@ class PlannerSettings {
     String? notifStyle,
     List<TimeMarker>? markers,
     String? locale,
+    String? profile,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -408,6 +439,7 @@ class PlannerSettings {
         notifStyle: notifStyle ?? this.notifStyle,
         markers: markers ?? this.markers,
         locale: locale ?? this.locale,
+        profile: profile ?? this.profile,
       );
 
   Map<String, dynamic> toJson() => {
@@ -445,7 +477,8 @@ class PlannerSettings {
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
-        'settingsVersion': 7,
+        'profile': profile,
+        'settingsVersion': 8,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -486,6 +519,7 @@ class PlannerSettings {
         notifStyle: (j['notifStyle'] as String?) ?? 'ligne',
         markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
         locale: (j['locale'] as String?) ?? 'fr',
+        profile: (j['profile'] as String?) ?? 'moi',
       );
   }
 }

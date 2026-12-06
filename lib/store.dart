@@ -39,8 +39,16 @@ class PlannerStore extends ChangeNotifier {
   final List<PlannerEvent> events = [];
   final List<NoteItem> notes = [];
   final List<Category> categories = [];
+  final List<Habit> habits = []; // habitudes quotidiennes
+  final Map<String, List<String>> habitDone = {}; // habitId -> dates (yyyy-M-d) faites
+  final Map<String, Map<String, int>> weekCatGoals = {}; // semaine -> {categoryId: cible en minutes}
   final Map<String, String> weekGoals = {}; // clé = lundi de la semaine (ISO)
   final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
+
+  /// Événements du planning actif (profil « moi » ou « invité »).
+  List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
   bool lockRequested = false; // « Verrouiller maintenant » depuis le menu
@@ -77,6 +85,19 @@ class PlannerStore extends ChangeNotifier {
         weekGoals
           ..clear()
           ..addAll((j['weekGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
+        habits
+          ..clear()
+          ..addAll(((j['habits'] as List?) ?? const []).map((e) => Habit.fromJson(e as Map<String, dynamic>)));
+        habitDone
+          ..clear()
+          ..addAll((j['habitDone'] as Map<String, dynamic>? ?? const {}).map(
+                (k, v) => MapEntry(k, (v as List).map((e) => e as String).toList()),
+              ));
+        weekCatGoals
+          ..clear()
+          ..addAll((j['weekCatGoals'] as Map<String, dynamic>? ?? const {}).map(
+                (k, v) => MapEntry(k, (v as Map<String, dynamic>).map((a, b) => MapEntry(a, (b as num).toInt()))),
+              ));
         recentColors
           ..clear()
           ..addAll(((j['recentColors'] as List?) ?? const []).map((e) => (e as num).toInt()));
@@ -103,6 +124,9 @@ class PlannerStore extends ChangeNotifier {
           'events': events.map((e) => e.toJson()).toList(),
           'notes': notes.map((n) => n.toJson()).toList(),
           'weekGoals': weekGoals,
+          'habits': habits.map((h) => h.toJson()).toList(),
+          'habitDone': habitDone,
+          'weekCatGoals': weekCatGoals,
           'recentColors': recentColors,
         }),
       );
@@ -125,7 +149,7 @@ class PlannerStore extends ChangeNotifier {
   List<PlannerEvent> eventsOn(DateTime day) {
     final d = DateTime(day.year, day.month, day.day);
     final out = <PlannerEvent>[];
-    for (final e in events) {
+    for (final e in visibleEvents) {
       if (occurrencesInRange(e, d, d).isNotEmpty) out.add(e);
     }
     out.sort((a, b) {
@@ -140,7 +164,7 @@ class PlannerStore extends ChangeNotifier {
 
   List<PlannerEvent> eventsBetween(DateTime a, DateTime b) {
     final out = <PlannerEvent>[];
-    for (final e in events) {
+    for (final e in visibleEvents) {
       for (final occ in occurrencesInRange(e, a, b)) {
         out.add(e.copyWith(date: occ));
       }
@@ -156,7 +180,7 @@ class PlannerStore extends ChangeNotifier {
   List<PlannerEvent> search(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return [];
-    return events
+    return visibleEvents
         .where((e) => e.title.toLowerCase().contains(q) || e.note.toLowerCase().contains(q))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
@@ -579,6 +603,98 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------------------------------------------------------------- habitudes
+
+  Future<void> addHabit(Habit h) async {
+    habits.add(h);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> removeHabit(String id) async {
+    habits.removeWhere((h) => h.id == id);
+    habitDone.remove(id);
+    await _save();
+    notifyListeners();
+  }
+
+  bool habitDoneOn(String id, DateTime day) =>
+      (habitDone[id] ?? const []).contains(_dayKey(DateTime(day.year, day.month, day.day)));
+
+  bool habitDoneToday(String id) => habitDoneOn(id, DateTime.now());
+
+  Future<void> toggleHabitToday(String id) async {
+    final key = _dayKey(DateTime.now());
+    final list = List<String>.from(habitDone[id] ?? const []);
+    if (list.contains(key)) {
+      list.remove(key);
+    } else {
+      list.add(key);
+      SoundService.instance.play('cloche');
+    }
+    habitDone[id] = list;
+    await _save();
+    notifyListeners();
+  }
+
+  /// Série en cours (jours consécutifs, aujourd'hui inclus si fait, sinon hier).
+  int habitStreak(String id) {
+    final done = (habitDone[id] ?? const []).toSet();
+    var streak = 0;
+    var d = DateTime.now();
+    if (!done.contains(_dayKey(d))) d = d.subtract(const Duration(days: 1)); // aujourd'hui pas encore cochée
+    while (done.contains(_dayKey(d))) {
+      streak++;
+      d = d.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
+  /// Record historique (plus longue série jamais atteinte).
+  int habitRecord(String id) {
+    final days = (habitDone[id] ?? const []).map((k) {
+      final p = k.split('-');
+      return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+    }).toList()
+      ..sort();
+    var best = 0, cur = 0;
+    DateTime? prev;
+    for (final d in days) {
+      if (prev != null && d.difference(prev).inDays == 1) {
+        cur++;
+      } else {
+        cur = 1;
+      }
+      if (cur > best) best = cur;
+      prev = d;
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------- objectifs chiffrés / catégorie
+
+  Map<String, int> weekCatGoalsFor(DateTime weekStart) {
+    final key = DateTime(weekStart.year, weekStart.month, weekStart.day).toIso8601String();
+    return Map.of(weekCatGoals[key] ?? const {});
+  }
+
+  Future<void> setWeekCatGoal(DateTime weekStart, String categoryId, int targetMinutes) async {
+    final key = DateTime(weekStart.year, weekStart.month, weekStart.day).toIso8601String();
+    final m = Map<String, int>.of(weekCatGoals[key] ?? const {});
+    if (targetMinutes <= 0) {
+      m.remove(categoryId);
+    } else {
+      m[categoryId] = targetMinutes;
+    }
+    if (m.isEmpty) {
+      weekCatGoals.remove(key);
+    } else {
+      weekCatGoals[key] = m;
+    }
+    await _save();
+    notifyListeners();
+  }
+
   // ---------------------------------------------------------------- backup JSON
 
   /// Sauvegarde complète (événements, notes, catégories, réglages, objectifs).
@@ -592,6 +708,9 @@ class PlannerStore extends ChangeNotifier {
       'events': events.map((e) => e.toJson()).toList(),
       'notes': notes.map((n) => n.toJson()).toList(),
       'weekGoals': weekGoals,
+      'habits': habits.map((h) => h.toJson()).toList(),
+      'habitDone': habitDone,
+      'weekCatGoals': weekCatGoals,
     });
   }
 
@@ -612,6 +731,19 @@ class PlannerStore extends ChangeNotifier {
       weekGoals
         ..clear()
         ..addAll((j['weekGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
+      habits
+        ..clear()
+        ..addAll(((j['habits'] as List?) ?? const []).map((e) => Habit.fromJson(e as Map<String, dynamic>)));
+      habitDone
+        ..clear()
+        ..addAll((j['habitDone'] as Map<String, dynamic>? ?? const {}).map(
+              (k, v) => MapEntry(k, (v as List).map((e) => e as String).toList()),
+            ));
+      weekCatGoals
+        ..clear()
+        ..addAll((j['weekCatGoals'] as Map<String, dynamic>? ?? const {}).map(
+              (k, v) => MapEntry(k, (v as Map<String, dynamic>).map((a, b) => MapEntry(a, (b as num).toInt()))),
+            ));
       await _save();
       notifyListeners();
       return true;

@@ -61,6 +61,7 @@ class _EventEditorState extends State<_EventEditor> {
   Recurrence _rec = const Recurrence();
   int? _reminder;
   bool _done = false;
+  String _owner = 'moi';
 
   @override
   void initState() {
@@ -83,6 +84,7 @@ class _EventEditorState extends State<_EventEditor> {
     _rec = e?.recurrence ?? const Recurrence();
     _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
     _done = e?.done ?? false;
+    _owner = e?.owner ?? widget.store.settings.profile;
   }
 
   @override
@@ -167,6 +169,7 @@ class _EventEditorState extends State<_EventEditor> {
       customColor: _customColor,
       emoji: _emoji,
       carried: widget.event?.carried ?? false,
+      owner: _owner,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -248,6 +251,17 @@ class _EventEditorState extends State<_EventEditor> {
                   Expanded(child: _timeDropdown(false, s)),
                 ],
               ],
+            ),
+            const SizedBox(height: 12),
+            // planning propriétaire (Toi / Invité)
+            DropdownButtonFormField<String>(
+              initialValue: _owner,
+              decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
+              items: const [
+                DropdownMenuItem(value: 'moi', child: Text('Toi')),
+                DropdownMenuItem(value: 'invite', child: Text('Invité')),
+              ],
+              onChanged: (v) => setState(() => _owner = v ?? 'moi'),
             ),
             const SizedBox(height: 12),
             // code couleur : catégories
@@ -501,7 +515,14 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
-            children: List.generate(7, (i) {
+            children: [
+              // preset « Jours ouvrés (lun–ven) » façon Aviniti, gratuit
+              FilterChip(
+                label: const Text('Jours ouvrés (lun–ven)'),
+                selected: value.weekdays.length == 5 && value.weekdays.every((w) => w <= 5),
+                onSelected: (_) => onChanged(value.copyWith(weekdays: [1, 2, 3, 4, 5])),
+              ),
+              ...List.generate(7, (i) {
               final wd = i + 1;
               final sel = value.weekdays.contains(wd);
               return FilterChip(
@@ -518,6 +539,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                 },
               );
             }),
+            ],
           ),
         ],
         if (value.freq == RecurrenceFreq.monthly) ...[

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import 'dart:async';
+
+import '../sounds.dart';
 import '../store.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 
@@ -221,5 +224,167 @@ Future<void> confirmResetAll(BuildContext context) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Application réinitialisée')));
     }
+  }
+}
+
+// ------------------------------------------------------------------ MINUTEUR FOCUS
+
+/// Minuteur « focus » façon Aviniti (gratuit) : on choisit une tâche du jour,
+/// compte à rebours (25 min par défaut) avec anneau de progression,
+/// liste des tâches du jour cochable. Son à la fin.
+void showFocusTimerSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).cardColor,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (_) => const _FocusTimer(),
+  );
+}
+
+class _FocusTimer extends StatefulWidget {
+  const _FocusTimer();
+
+  @override
+  State<_FocusTimer> createState() => _FocusTimerState();
+}
+
+class _FocusTimerState extends State<_FocusTimer> {
+  String? _taskId;
+  int _total = 25 * 60;
+  int _remaining = 25 * 60;
+  bool _running = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startPause() {
+    setState(() => _running = !_running);
+    if (_running) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (_remaining <= 1) {
+          _timer?.cancel();
+          SoundService.instance.play('carillon');
+          setState(() {
+            _running = false;
+            _remaining = 0;
+          });
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('⏰ Temps écoulé !')));
+        } else {
+          setState(() => _remaining--);
+        }
+      });
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  void _reset() {
+    _timer?.cancel();
+    setState(() {
+      _running = false;
+      _remaining = _total;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+    final evs = store.eventsOn(day).where((e) => !e.done).toList();
+    final tasks = evs.where((e) => e.isTask).toList();
+    final timed = evs.where((e) => !e.isTask).toList();
+    final accent = Color(store.settings.accentColor);
+    final mm = (_remaining / 60).floor().toString().padLeft(2, '0');
+    final ss = (_remaining % 60).toString().padLeft(2, '0');
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 10),
+            const Text('MINUTEUR FOCUS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            const SizedBox(height: 12),
+            // sélection de la tâche
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final e in [...timed, ...tasks])
+                  ChoiceChip(
+                    label: Text('${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'),
+                    selected: _taskId == e.id,
+                    onSelected: (_) => setState(() => _taskId = e.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // grosse horloge + anneau
+            SizedBox(
+              width: 190,
+              height: 190,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    value: _total > 0 ? _remaining / _total : 0,
+                    strokeWidth: 10,
+                    color: accent,
+                    backgroundColor: accent.withValues(alpha: 0.15),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$mm:$ss', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [1, 5, 15, 25, 45].map((m) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: ChoiceChip(label: Text('${m}m'), selected: _total == m * 60, onSelected: (_) => setState(() { _total = m * 60; _remaining = m * 60; })),
+                        )).toList(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.icon(icon: Icon(_running ? Icons.pause : Icons.play_arrow), label: Text(_running ? 'Pause' : 'Démarrer'), onPressed: _startPause),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(icon: const Icon(Icons.restart_alt), label: const Text('Reset'), onPressed: _reset),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // to-do list du jour cochable
+            if (evs.isNotEmpty) ...[
+              const Divider(),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final e in evs)
+                      CheckboxListTile(
+                        dense: true,
+                        value: e.done,
+                        onChanged: (_) => store.toggleDone(e.id),
+                        title: Text('${e.emoji != null ? '${e.emoji} ' : ''}${e.title}', style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
+                        subtitle: e.isTask ? null : Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : ''),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

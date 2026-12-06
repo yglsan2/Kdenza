@@ -186,10 +186,12 @@ class _HomeShellState extends State<HomeShell> {
             onSelected: (v) {
               if (v == 'week') showFocusSheet(context, month: false);
               if (v == 'month') showFocusSheet(context, month: true);
+              if (v == 'timer') showFocusTimerSheet(context);
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', store.settings.locale))),
               PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', store.settings.locale))),
+              const PopupMenuItem(value: 'timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
             ],
           ),
           PopupMenuButton<String>(

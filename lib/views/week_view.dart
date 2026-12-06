@@ -70,6 +70,15 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
+              // deux plannings locaux façon Aviniti (« Toi / Sarah ») : bascule Toi / Invité
+              ActionChip(
+                avatar: Icon(Icons.person_outline, size: 16, color: Color(s.accentColor)),
+                label: Text(s.profile == 'moi' ? 'Toi' : 'Invité', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                backgroundColor: Color(s.accentColor).withValues(alpha: 0.12),
+                side: BorderSide(color: Color(s.accentColor).withValues(alpha: 0.6)),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => store.updateSettings(s.copyWith(profile: s.profile == 'moi' ? 'invite' : 'moi')),
+              ),
               // menu compact (responsif) : jours affichés, vue, panneau tâches
               PopupMenuButton<String>(
                 tooltip: 'Options de la vue semaine',
@@ -284,11 +293,15 @@ class CategoryStrip extends StatelessWidget {
               Builder(builder: (context) {
                 final cat = store.categories.where((c) => c.id == e.key).firstOrNull;
                 final color = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
+                final target = store.weekCatGoalsFor(weekStart)[e.key] ?? 0;
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 0),
+                    // tap sur la pastille = jauge circulaire façon Aviniti, sinon panneau Répartition
+                    onTap: target > 0
+                        ? () => showCategoryRing(context, e.key, weekStart)
+                        : () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 0),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
@@ -296,7 +309,7 @@ class CategoryStrip extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        '${cat?.name ?? 'Sans catégorie'} · ${fmtDur(e.value)}',
+                        '${cat?.name ?? 'Sans catégorie'} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}',
                         style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
                       ),
                     ),

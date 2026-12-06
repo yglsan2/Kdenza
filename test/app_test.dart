@@ -312,6 +312,43 @@ group('édition des horaires', () {
     expect(PlannerEvent.fromJson(store.events.first.toJson()).endMinutes, 12 * 60);
   });
 });
+
+group('habitudes, objectifs chiffrés, profils', () {
+  test('série et record d’une habitude', () async {
+    store = PlannerStore(notifications: null);
+    await store.addHabit(const Habit(id: 'h1', name: 'Boire 2 L d’eau'));
+    final now = DateTime.now();
+    // cochée aujourd’hui, hier et avant-hier → série 3
+    for (var i = 0; i < 3; i++) {
+      final d = now.subtract(Duration(days: i));
+      store.habitDone['h1'] = [...(store.habitDone['h1'] ?? const []), '${d.year}-${d.month}-${d.day}'];
+    }
+    expect(store.habitStreak('h1'), 3);
+    expect(store.habitRecord('h1'), 3);
+    expect(store.habitDoneToday('h1'), true);
+  });
+
+  test('objectifs chiffrés par catégorie', () async {
+    store = PlannerStore(notifications: null);
+    final monday = startOfWeekFor(DateTime.now(), 1);
+    await store.setWeekCatGoal(monday, 'pro', 480);
+    expect(store.weekCatGoalsFor(monday)['pro'], 480);
+    await store.setWeekCatGoal(monday, 'pro', 0); // 0 = sans cible → supprimé
+    expect(store.weekCatGoalsFor(monday).containsKey('pro'), false);
+  });
+
+  test('filtre par profil : Toi / Invité', () async {
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 'a', title: 'Moi', date: today, owner: 'moi'));
+    await store.addEvent(PlannerEvent(id: 'b', title: 'Invité', date: today, owner: 'invite'));
+    await store.updateSettings(store.settings.copyWith(profile: 'moi'));
+    expect(store.visibleEvents.map((e) => e.id), ['a']);
+    await store.updateSettings(store.settings.copyWith(profile: 'invite'));
+    expect(store.visibleEvents.map((e) => e.id), ['b']);
+    expect(store.eventsOn(today).map((e) => e.id), ['b']);
+  });
+});
 }
 
 class _ShellProbe extends StatelessWidget {
