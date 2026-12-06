@@ -129,12 +129,15 @@ class _MiniMonth extends StatelessWidget {
                 borderRadius: BorderRadius.circular(3),
                 child: Container(
                   decoration: BoxDecoration(
-                    // mini rectangle : couleur du jour, plein si événements
+                    // mini case-bloc : remplissage couleur du jour + bordure de la même couleur
                     color: count > 0
                         ? color.withValues(alpha: dark ? 0.85 : 0.95)
                         : color.withValues(alpha: dark ? 0.18 : 0.30),
-                    borderRadius: BorderRadius.circular(3),
-                    border: isToday ? Border.all(color: color, width: 1.5) : null,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: isToday ? Color(s.accentColor) : color.withValues(alpha: 0.65),
+                      width: isToday ? 2 : 0.8,
+                    ),
                   ),
                   child: Center(
                     child: Text(

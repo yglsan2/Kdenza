@@ -204,11 +204,24 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  PlannerEvent? _lastRemoved; // pour « Annuler » après suppression
+
   Future<void> removeEvent(String id) async {
+    final i = events.indexWhere((x) => x.id == id);
+    if (i >= 0) _lastRemoved = events[i];
     events.removeWhere((x) => x.id == id);
     await _cancelReminder(id);
     await _save();
     notifyListeners();
+  }
+
+  /// Annule la dernière suppression (bouton « Annuler » de la snackbar).
+  Future<bool> undoRemove() async {
+    final e = _lastRemoved;
+    if (e == null) return false;
+    _lastRemoved = null;
+    await addEvent(e);
+    return true;
   }
 
   Future<void> toggleDone(String id) async {

@@ -167,11 +167,37 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 ],
               ),
               const SizedBox(height: 10),
+              // pastilles rapides : les couleurs vives en un tap
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in const [0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047, 0xFF00ACC1, 0xFF1E88E5, 0xFF8E24AA, 0xFFA855F7, 0xFFEC407A, 0xFF795548, 0xFF607D8B, 0xFF212121])
+                    GestureDetector(
+                      onTap: () {
+                        store.addRecentColor(0xFF000000 | c);
+                        _setHsv(HSVColor.fromColor(Color(0xFF000000 | c)));
+                      },
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Color(0xFF000000 | c),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _argb == (0xFF000000 | c) ? Colors.black : Colors.grey.shade400, width: _argb == (0xFF000000 | c) ? 3 : 1.5),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 3, offset: const Offset(0, 1))],
+                        ),
+                        child: _argb == (0xFF000000 | c) ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
               // zone SV
               LayoutBuilder(
                 builder: (context, box) {
                   final w = box.maxWidth - 0;
-                  const h = 170.0;
+                  const h = 190.0;
                   return GestureDetector(
                     onPanDown: (d) => _setSv(d.localPosition, w, h),
                     onPanUpdate: (d) => _setSv(d.localPosition, w, h),
@@ -205,12 +231,25 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 },
               ),
               const SizedBox(height: 8),
-              // slider teinte
-              Slider(
-                value: _hsv.hue,
-                min: 0,
-                max: 360,
-                onChanged: (v) => _setHsv(_hsv.withHue(v)),
+              // slider teinte avec piste arc-en-ciel
+              SliderTheme(
+                data: SliderThemeData(
+                  trackHeight: 14,
+                  trackShape: const RoundedRectSliderTrackShape(),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10),
+                ),
+                child: ShaderMask(
+                  shaderCallback: (bounds) => LinearGradient(
+                    colors: List.generate(7, (i) => HSVColor.fromAHSV(1, i * 60.0, 1, 1).toColor()),
+                  ).createShader(bounds),
+                  child: Slider(
+                    value: _hsv.hue,
+                    min: 0,
+                    max: 360,
+                    onChanged: (v) => _setHsv(_hsv.withHue(v)),
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
               // champs numériques façon GIMP : H S L puis R V B puis hex

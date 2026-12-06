@@ -373,8 +373,21 @@ class _EventEditorState extends State<_EventEditor> {
                       icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                       label: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
                       onPressed: () async {
-                        await widget.store.removeEvent(widget.event!.id);
-                        if (mounted) Navigator.of(context).pop();
+                        final removed = widget.event!;
+                        await widget.store.removeEvent(removed.id);
+                        if (mounted) {
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('« ${removed.title} » supprimé'),
+                              action: SnackBarAction(
+                                label: 'Annuler',
+                                onPressed: () => widget.store.undoRemove(),
+                              ),
+                              duration: const Duration(seconds: 5),
+                            ),
+                          );
+                        }
                       },
                     ),
                   ),

@@ -353,7 +353,7 @@ group('habitudes, objectifs chiffrés, profils', () {
 
 group('thèmes nommés', () {
   test('resolveTheme : Aviniti sombre néon, Jour clair, perso', () {
-    final av = resolveTheme('aviniti', darkMode: false, pageColor: 0, accentColor: 0);
+    final av = resolveTheme('purple_neon', darkMode: false, pageColor: 0, accentColor: 0);
     expect(av.dark, true);
     expect(av.neon, true);
     expect(av.accent, 0xFFA855F7);
@@ -365,6 +365,17 @@ group('thèmes nommés', () {
     expect(perso.accent, 0xFFABCDEF);
   });
 });
+
+  test('undoRemove restaure le dernier événement supprimé', () async {
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 'x', title: 'X', date: today));
+    await store.removeEvent('x');
+    expect(store.events, isEmpty);
+    expect(await store.undoRemove(), true);
+    expect(store.events.single.id, 'x');
+    expect(await store.undoRemove(), false); // plus rien à annuler
+  });
 }
 
 class _ShellProbe extends StatelessWidget {

@@ -8,49 +8,112 @@ import '../sounds.dart';
 import '../store.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 
-/// Panneau « Rappels » (icône cloche) : liste de tous les rappels actifs.
+/// Panneau « Rappels » (icône cloche), version visuelle : en-tête en dégradé,
+/// rappels groupés par jour avec pastille colorée du jour, cartes arrondies.
 void showRemindersSheet(BuildContext context) {
+  final s = store.settings;
+  final accent = Color(s.accentColor);
   final reminders = store.events
       .where((e) => e.reminderMinutes != null && e.startMinutes != null && !e.done)
       .toList()
     ..sort((a, b) => a.date.compareTo(b.date));
+  final byDay = <DateTime, List<PlannerEvent>>{};
+  for (final e in reminders) {
+    final d = DateTime(e.date.year, e.date.month, e.date.day);
+    byDay.putIfAbsent(d, () => []).add(e);
+  }
+  final days = byDay.keys.toList()..sort();
   showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Theme.of(context).cardColor,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.6,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              const Icon(Icons.notifications_active_outlined),
-              const SizedBox(width: 8),
-              const Text('Rappels', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              const Spacer(),
-              if (!store.settings.notificationsEnabled)
-                const Chip(label: Text('Notifications désactivées', style: TextStyle(fontSize: 10))),
-            ]),
-            const SizedBox(height: 8),
-            if (reminders.isEmpty)
-              const Text('Aucun rappel actif. Ajoutez-en un dans la fiche d’un événement (icône cloche).', style: TextStyle(color: Colors.grey))
-            else
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final e in reminders)
-                      ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.alarm, size: 18),
-                        title: Text(e.title),
-                        subtitle: Text('${DateFormat('E d MMM', 'fr').format(e.date)} · ${e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : ''} · rappel ${e.reminderMinutes} min avant'),
-                      ),
-                  ],
-                ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.55)]),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               ),
+              child: Row(
+                children: [
+                  const CircleAvatar(radius: 20, backgroundColor: Colors.white24, child: Icon(Icons.notifications_active, color: Colors.white)),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Rappels', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                      Text('${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : ' — notifications désactivées'}',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: days.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('Aucun rappel actif.\nAjoutez-en un dans la fiche d’un événement (champ « Rappel »).',
+                            textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: days.length,
+                      itemBuilder: (context, i) {
+                        final d = days[i];
+                        final dayColor = Color(s.weekdayColor(d.weekday));
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(color: dayColor, borderRadius: BorderRadius.circular(10)),
+                                child: Text(DateFormat('E d MMM', 'fr').format(d).toUpperCase(),
+                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                              ),
+                            ),
+                            for (final e in byDay[d]!)
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: dayColor.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: dayColor.withValues(alpha: 0.45)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(radius: 16, backgroundColor: dayColor, child: const Icon(Icons.alarm, size: 16, color: Colors.white)),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700))),
+                                    Chip(
+                                      label: Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : '—'),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Chip(
+                                      label: Text('-${e.reminderMinutes} min', style: const TextStyle(fontSize: 10)),
+                                      visualDensity: VisualDensity.compact,
+                                      backgroundColor: accent.withValues(alpha: 0.15),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+            ),
           ],
         ),
       ),
@@ -58,59 +121,123 @@ void showRemindersSheet(BuildContext context) {
   );
 }
 
-/// Panneau « Focus » (icône horloge) : la semaine ou le mois hors de la grille —
-/// anniversaires, factures, tâches à faire… tout ce qui a une échéance.
+/// Panneau « Focus » (icône horloge), version visuelle : en-tête dégradé,
+/// compteurs en pastilles, activités groupées par jour avec pastille colorée.
 void showFocusSheet(BuildContext context, {required bool month}) {
+  final s = store.settings;
+  final accent = Color(s.accentColor);
   final now = DateTime.now();
-  final weekStart = startOfWeekFor(now, store.settings.startOfWeek);
+  final weekStart = startOfWeekFor(now, s.startOfWeek);
   final range = month
       ? [DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1)]
       : [weekStart, weekStart.add(const Duration(days: 7))];
   final evs = store.eventsBetween(range[0], range[1]);
   final tasks = evs.where((e) => e.isTask && !e.done).toList();
   final timed = evs.where((e) => !e.isTask).toList();
+  final totalMin = timed.fold(0, (s2, e) => s2 + ((e.endMinutes ?? (e.startMinutes ?? 0) + 60) - (e.startMinutes ?? 0)));
+  final byDay = <DateTime, List<PlannerEvent>>{};
+  for (final e in timed) {
+    final d = DateTime(e.date.year, e.date.month, e.date.day);
+    byDay.putIfAbsent(d, () => []).add(e);
+  }
+  final days = byDay.keys.toList()..sort();
   showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Theme.of(context).cardColor,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.68,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              const Icon(Icons.schedule),
-              const SizedBox(width: 8),
-              Text(month ? 'Focus — ${DateFormat('MMMM yyyy', 'fr').format(now)}' : 'Focus — semaine du ${DateFormat('d MMM', 'fr').format(weekStart)}',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            ]),
-            const SizedBox(height: 10),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.55)]),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('À FAIRE (${tasks.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                  if (tasks.isEmpty) const Text('  rien ✔', style: TextStyle(color: Colors.grey)) else
+                  Row(children: [
+                    const CircleAvatar(radius: 20, backgroundColor: Colors.white24, child: Icon(Icons.schedule, color: Colors.white)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(month ? 'Focus mois — ${DateFormat('MMMM yyyy', 'fr').format(now)}' : 'Focus semaine — ${DateFormat('d MMM', 'fr').format(weekStart)}',
+                          style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _statChip('${timed.length} activités'),
+                      _statChip('${fmtDur(totalMin)} planifiées'),
+                      _statChip('${tasks.length} à faire'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  if (tasks.isNotEmpty) ...[
+                    _miniTitle('À FAIRE'),
                     for (final e in tasks.take(30))
                       CheckboxListTile(
                         dense: true,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        tileColor: accent.withValues(alpha: 0.07),
                         value: false,
                         onChanged: (_) => store.toggleDone(e.id),
                         title: Text('${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'),
                         secondary: Text(DateFormat('d MMM', 'fr').format(e.date), style: const TextStyle(fontSize: 10)),
                       ),
-                  const SizedBox(height: 8),
-                  Text('ACTIVITÉS (${timed.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                  if (timed.isEmpty) const Text('  aucune', style: TextStyle(color: Colors.grey)) else
-                    for (final e in timed.take(40))
-                      ListTile(
-                        dense: true,
-                        leading: Icon(Icons.event, size: 18, color: e.customColor != null ? Color(e.customColor!) : (store.categoryOf(e)?.color != null ? Color(store.categoryOf(e)!.color) : Colors.grey)),
-                        title: Text(e.title),
-                        subtitle: Text('${DateFormat('E d MMM', 'fr').format(e.date)} · ${e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : 'toute la journée'}'),
+                    const SizedBox(height: 8),
+                  ],
+                  _miniTitle('ACTIVITÉS'),
+                  if (days.isEmpty)
+                    const Padding(padding: EdgeInsets.all(12), child: Text('Aucune activité sur la période.', style: TextStyle(color: Colors.grey)))
+                  else
+                    for (final d in days) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: Color(s.weekdayColor(d.weekday)), borderRadius: BorderRadius.circular(10)),
+                          child: Text(DateFormat('E d MMM', 'fr').format(d).toUpperCase(),
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                        ),
                       ),
+                      for (final e in byDay[d]!)
+                        Builder(builder: (context) {
+                          final cat = store.categoryOf(e);
+                          final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : const Color(0xFF90A4AE));
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: color.withValues(alpha: 0.5)),
+                            ),
+                            child: Row(children: [
+                              Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600))),
+                              if (e.startMinutes != null)
+                                Chip(
+                                  label: Text('${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}${e.endMinutes != null ? '–${(e.endMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.endMinutes! % 60).toString().padLeft(2, '0')}' : ''}', style: const TextStyle(fontSize: 10)),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                            ]),
+                          );
+                        }),
+                    ],
                 ],
               ),
             ),
@@ -120,6 +247,17 @@ void showFocusSheet(BuildContext context, {required bool month}) {
     ),
   );
 }
+
+Widget _statChip(String label) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(20)),
+      child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+    );
+
+Widget _miniTitle(String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Colors.grey)),
+    );
 
 /// Statistiques avancées : répartition par catégorie et par jour.
 void showStatsSheet(BuildContext context) {

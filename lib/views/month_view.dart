@@ -93,34 +93,35 @@ class _MonthViewState extends State<MonthView> {
                 child: Container(
                   margin: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    // brique du jour teintée de sa couleur, coins arrondis (UX bloc)
+                    // case-bloc du jour : fond teinté + bordure pleine couleur du jour, coins arrondis
                     color: dayColor.withValues(alpha: isToday ? (dark ? 0.35 : 0.30) : (dark ? 0.12 : 0.16)),
                     border: Border.all(
-                      color: dayColor.withValues(alpha: isToday ? 1 : 0.55),
-                      width: isToday ? 2 : 0.8,
+                      color: dayColor.withValues(alpha: isToday ? 1 : 0.8),
+                      width: isToday ? 2 : 1.2,
                     ),
                     borderRadius: BorderRadius.circular(10),
+                    boxShadow: isToday ? [BoxShadow(color: dayColor.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 2))] : null,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text('${day.day}', style: TextStyle(fontSize: 13 * s.fontScale, fontWeight: isToday ? FontWeight.w900 : FontWeight.w700, color: isToday ? dayColor : null)),
                       const SizedBox(height: 3),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // mini-blocs d'événements façon grille time-blocking (barres colorées)
+                      Column(
                         children: [
-                          for (final e in evts.take(4))
+                          for (final e in evts.take(2))
                             Container(
-                              width: 6,
-                              height: 6,
-                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              width: double.infinity,
+                              height: 5,
+                              margin: const EdgeInsets.fromLTRB(6, 0, 6, 2),
                               decoration: BoxDecoration(
                                 color: e.customColor != null ? Color(e.customColor!) : Color(store.categoryOf(e)?.color ?? 0xFF90A4AE),
-                                shape: BoxShape.circle,
+                                borderRadius: BorderRadius.circular(3),
                               ),
                             ),
-                          if (evts.length > 4)
-                            Text('+${evts.length - 4}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                          if (evts.length > 2)
+                            Text('+${evts.length - 2}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
                         ],
                       ),
                     ],

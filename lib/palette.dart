@@ -92,7 +92,7 @@ class AppThemeDef {
 
 /// Thèmes prêts à l'emploi. « perso » = couleurs réglées à la main (page/accent).
 const appThemes = <String, AppThemeDef>{
-  'aviniti': AppThemeDef(name: 'Aviniti — noir profond + néon violet', dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
+  'purple_neon': AppThemeDef(name: 'PurpleNeon — noir profond + néon violet', dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
   'jour': AppThemeDef(name: 'Jour — clair chaud, violet profond', dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
   'papier': AppThemeDef(name: 'Papier — crème encre bleue', dark: false, page: 0xFFFBF6EC, accent: 0xFF2563EB),
   'sunset': AppThemeDef(name: 'Coucher de soleil — pêche clair', dark: false, page: 0xFFFBEFE6, accent: 0xFFE11D48),
