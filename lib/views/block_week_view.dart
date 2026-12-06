@@ -242,8 +242,9 @@ class _BlockColumnState extends State<_BlockColumn> {
                         color: dayColor.withValues(alpha: widget.isToday ? (dark ? 0.12 : 0.14) : (dark ? 0.06 : 0.08)),
                         borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
-                          color: dayColor.withValues(alpha: dark ? 0.65 : 0.75),
-                          width: 1.0,
+                          // trait très fin, discret, façon filigrane coloré
+                          color: dayColor.withValues(alpha: dark ? 0.38 : 0.5),
+                          width: 0.5,
                         ),
                       ),
                       child: Align(

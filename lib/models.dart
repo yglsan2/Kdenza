@@ -359,7 +359,7 @@ class PlannerSettings {
     if (weekdayColors.length == 7) return weekdayColors[weekday - 1];
     const def = <int>[
       0xFF7C3AED, // lundi - violet profond
-      0xFF1D4ED8, // mardi - bleu profond
+      0xFF1E40AF, // mardi - bleu nuit profond
       0xFF0D9488, // mercredi - teal
       0xFF16A34A, // jeudi - vert vif
       0xFFCA8A04, // vendredi - ambre doré

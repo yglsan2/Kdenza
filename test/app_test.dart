@@ -142,7 +142,7 @@ void main() {
     test('défauts vifs façon Aviniti + personnalisation persistée', () {
       const def = PlannerSettings();
       expect(def.weekdayColor(1), 0xFF7C3AED); // lundi violet profond
-      expect(def.weekdayColor(2), 0xFF1D4ED8); // mardi bleu profond
+      expect(def.weekdayColor(2), 0xFF1E40AF); // mardi bleu nuit profond
       expect(def.weekdayColor(3), 0xFF0D9488); // mercredi teal
       expect(def.weekdayColor(4), 0xFF16A34A); // jeudi vert vif
       expect(def.weekdayColor(5), 0xFFCA8A04); // vendredi ambre doré
