@@ -18,11 +18,11 @@ late PlannerStore store; // réassignable dans les tests
 
 /// Catégories par défaut, façon code couleur papier.
 List<Category> defaultCategories() => const [
-      Category(id: 'perso', name: 'Perso', color: 0xFF1E88E5),
-      Category(id: 'pro', name: 'Pro', color: 0xFFFB8C00),
-      Category(id: 'famille', name: 'Famille', color: 0xFF43A047),
-      Category(id: 'sante', name: 'Santé', color: 0xFFE53935),
-      Category(id: 'loisirs', name: 'Loisirs', color: 0xFF8E24AA),
+      Category(id: 'perso', name: 'Perso', color: 0xFF2563EB),
+      Category(id: 'pro', name: 'Pro', color: 0xFFEA580C),
+      Category(id: 'famille', name: 'Famille', color: 0xFF16A34A),
+      Category(id: 'sante', name: 'Santé', color: 0xFFE11D48),
+      Category(id: 'loisirs', name: 'Loisirs', color: 0xFF7C3AED),
       Category(id: 'divers', name: 'Divers', color: 0xFF90A4AE),
     ];
 

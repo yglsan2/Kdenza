@@ -358,13 +358,13 @@ class PlannerSettings {
   int weekdayColor(int weekday) {
     if (weekdayColors.length == 7) return weekdayColors[weekday - 1];
     const def = <int>[
-      0xFFE53935, // lundi - rouge
-      0xFFFB8C00, // mardi - orange
-      0xFFFDD835, // mercredi - jaune
-      0xFF43A047, // jeudi - vert
-      0xFF558B2F, // vendredi - vert kaki sombre
-      0xFF1E88E5, // samedi - bleu
-      0xFF8E24AA, // dimanche - violet
+      0xFF7C3AED, // lundi - violet profond
+      0xFF2563EB, // mardi - bleu roi
+      0xFF0D9488, // mercredi - teal
+      0xFF16A34A, // jeudi - vert vif
+      0xFFCA8A04, // vendredi - ambre doré
+      0xFFEA580C, // samedi - orange vif
+      0xFFE11D48, // dimanche - rose profond
     ];
     return def[(weekday - 1) % 7];
   }
