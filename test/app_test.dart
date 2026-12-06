@@ -7,10 +7,17 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/i18n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  SharedPreferences.setMockInitialValues({});
+  // prefs mockées vidées avant chaque test : pas d'état qui fuit entre tests
+  setUp(() async {
+    final p = await SharedPreferences.getInstance();
+    await p.clear();
+  });
   group('récurrence', () {
     final start = DateTime(2026, 1, 5); // lundi
 
@@ -204,6 +211,28 @@ void main() {
       // gouttière des heures : toute la plage 8 h → 0 h
       expect(find.text('08h'), findsOneWidget);
       expect(find.text('23h'), findsOneWidget);
+    });
+
+    testWidgets('le sélecteur VSD bascule bien la vue en 3 jours (ven–dim)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      expect(store.settings.daySpan, 7);
+      await tester.tap(find.text('VSD'));
+      await tester.pumpAndSettle();
+      expect(store.settings.daySpan, 3);
+      // la grille n'affiche plus que VEN / SAM / DIM
+      expect(find.text('VEN'), findsWidgets);
+      expect(find.text('SAM'), findsWidgets);
+      expect(find.text('DIM'), findsWidgets);
+      expect(find.text('LUN'), findsNothing);
+      expect(find.text('MAR'), findsNothing);
+      // retour à 7 jours
+      await tester.tap(find.text('7 j'));
+      await tester.pumpAndSettle();
+      expect(store.settings.daySpan, 7);
+      expect(find.text('LUN'), findsWidgets);
     });
   });
 

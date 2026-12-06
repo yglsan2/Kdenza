@@ -89,7 +89,8 @@ class AgendaLibreApp extends StatelessWidget {
               ),
             ),
           ),
-          home: const LockGate(child: HomeShell()),
+          // PAS de const ici : le sous-arbre doit se reconstruire quand le store change
+          home: LockGate(child: HomeShell()),
         );
       },
     );

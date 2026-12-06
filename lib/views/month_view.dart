@@ -66,7 +66,8 @@ class _MonthViewState extends State<MonthView> {
                 child: Center(
                   child: Text(
                     DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 2).toUpperCase(),
-                    style: TextStyle(fontSize: 11 * s.fontScale, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                    // en-tête coloré de la couleur du jour (UX bloc)
+                    style: TextStyle(fontSize: 11 * s.fontScale, color: Color(s.weekdayColor(wd)), fontWeight: FontWeight.w800),
                   ),
                 ),
               );
@@ -84,20 +85,26 @@ class _MonthViewState extends State<MonthView> {
               final day = DateTime(first.year, first.month, index - lead + 1);
               final isToday = day == today;
               final evts = store.eventsOn(day);
+              final dayColor = Color(s.weekdayColor(day.weekday));
+              final dark = Theme.of(context).brightness == Brightness.dark;
               return InkWell(
                 onTap: () => widget.onOpenDay(day),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   margin: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    color: isToday ? Color(s.accentColor).withValues(alpha: 0.15) : null,
-                    border: isToday ? Border.all(color: Color(s.accentColor)) : null,
+                    // brique du jour teintée de sa couleur, coins arrondis (UX bloc)
+                    color: dayColor.withValues(alpha: isToday ? (dark ? 0.35 : 0.30) : (dark ? 0.12 : 0.16)),
+                    border: Border.all(
+                      color: dayColor.withValues(alpha: isToday ? 1 : 0.55),
+                      width: isToday ? 2 : 0.8,
+                    ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('${day.day}', style: TextStyle(fontSize: 13 * s.fontScale, fontWeight: isToday ? FontWeight.bold : FontWeight.normal)),
+                      Text('${day.day}', style: TextStyle(fontSize: 13 * s.fontScale, fontWeight: isToday ? FontWeight.w900 : FontWeight.w700, color: isToday ? dayColor : null)),
                       const SizedBox(height: 3),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,

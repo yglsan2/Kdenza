@@ -342,10 +342,14 @@ class SpanSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = store.settings;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = Color(s.accentColor);
-    return Padding(
+    // ListenableBuilder local : le sélecteur se met à jour immédiatement au clic
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final s = store.settings;
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final accent = Color(s.accentColor);
+        return Padding(
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
       child: Row(
         children: [
@@ -388,6 +392,8 @@ class SpanSwitcher extends StatelessWidget {
             ),
         ],
       ),
+        );
+      },
     );
   }
 }

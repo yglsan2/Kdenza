@@ -69,6 +69,8 @@ class DayView extends StatelessWidget {
               ...List.generate(s.gridEndHour.clamp(s.gridStartHour + 1, 24) - s.gridStartHour, (i) {
                 final h = s.gridStartHour + i;
                 final slotEvents = timed.where((e) => (e.startMinutes ?? 0) ~/ 60 == h).toList();
+                final dayColor = Color(s.weekdayColor(day.weekday));
+                final dark = Theme.of(context).brightness == Brightness.dark;
                 return InkWell(
                   onTap: () => showEventEditor(
                     context,
@@ -77,10 +79,15 @@ class DayView extends StatelessWidget {
                     initialStartMinutes: h * 60,
                     onOpenDay: (_) {},
                   ),
+                  borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
+                    margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    constraints: const BoxConstraints(minHeight: 40),
                     decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.35))),
+                      // case horaire façon bloc : bordure arrondie de la couleur du jour
+                      color: dayColor.withValues(alpha: dark ? 0.08 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: dayColor.withValues(alpha: dark ? 0.55 : 0.7), width: 0.8),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +98,7 @@ class DayView extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4, right: 6),
                             child: Text(
                               fmtTime(context, h * 60, s.use24h),
-                              style: TextStyle(fontSize: 11 * s.fontScale, color: Colors.grey.shade600),
+                              style: TextStyle(fontSize: 11 * s.fontScale, color: dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600),
                               textAlign: TextAlign.right,
                             ),
                           ),
