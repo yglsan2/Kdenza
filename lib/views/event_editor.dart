@@ -103,6 +103,35 @@ class _EventEditorState extends State<_EventEditor> {
     if (picked != null) setState(() => _day = picked);
   }
 
+  /// Encart déroulant d'horaire (tranches de 30 min) : fiable sur mobile comme
+  /// sur PC, et l'heure de fin est bien prise en compte à l'enregistrement.
+  Widget _timeDropdown(bool isStart, PlannerSettings s) {
+    final cur = isStart ? _start : _end;
+    return DropdownButtonFormField<int>(
+      initialValue: cur,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: isStart ? 'Début' : 'Fin',
+        border: const OutlineInputBorder(),
+        prefixIcon: Icon(isStart ? Icons.access_time : Icons.access_time_filled, size: 18),
+      ),
+      items: List.generate(48, (i) => i * 30)
+          .map((m) => DropdownMenuItem<int>(value: m, child: Text(fmtTime(context, m, s.use24h))))
+          .toList(),
+      onChanged: (v) {
+        if (v == null) return;
+        setState(() {
+          if (isStart) {
+            _start = v;
+            if (_end <= _start) _end = _start + 60;
+          } else {
+            _end = v > _start ? v : _start + 60;
+          }
+        });
+      },
+    );
+  }
+
   Future<void> _pickTime(bool isStart) async {
     final initial = TimeOfDay(hour: (isStart ? _start : _end) ~/ 60, minute: (isStart ? _start : _end) % 60);
     final picked = await showTimePicker(context: context, initialTime: initial);
@@ -213,21 +242,10 @@ class _EventEditorState extends State<_EventEditor> {
                 ),
                 if (_timed) ...[
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.access_time, size: 18),
-                      label: Text('Début ${fmtTime(context, _start, s.use24h)}'),
-                      onPressed: () => _pickTime(true),
-                    ),
-                  ),
+                  // encarts déroulants Début / Fin (fiables partout, testables)
+                  Expanded(child: _timeDropdown(true, s)),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.access_time_filled, size: 18),
-                      label: Text('Fin ${fmtTime(context, _end, s.use24h)}'),
-                      onPressed: () => _pickTime(false),
-                    ),
-                  ),
+                  Expanded(child: _timeDropdown(false, s)),
                 ],
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:agenda_libre/views/week_strip.dart';
 import 'package:agenda_libre/views/month_view.dart';
+import 'package:agenda_libre/views/event_editor.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
@@ -285,6 +286,32 @@ void main() {
       expect(autoEndOfWeek(7), 6);
     });
   });
+group('édition des horaires', () {
+  testWidgets('l’encart "Fin" modifie l’heure de fin et elle persiste', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 'e1', title: 'Test', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60));
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.first, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Fin').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fin').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12:00').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(store.events.first.endMinutes, 12 * 60);
+    expect(store.events.first.startMinutes, 9 * 60);
+    expect(PlannerEvent.fromJson(store.events.first.toJson()).endMinutes, 12 * 60);
+  });
+});
 }
 
 class _ShellProbe extends StatelessWidget {
