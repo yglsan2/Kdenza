@@ -191,12 +191,13 @@ class _BlockColumnState extends State<_BlockColumn> {
     final events = store.eventsOn(widget.day).where((e) => !e.isTask && e.startMinutes != null).toList();
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dayColor = Color(s.weekdayColor(widget.day.weekday));
-    // Teinte ÉCLAIRCIE de la couleur du jour, calculée de façon relative :
-    // tous les jours ont le même poids visuel (le dimanche ne ressort plus).
+    // Teinte de case à LUMINOSITÉ FIXE : on garde la teinte du jour mais on
+    // normalise value/saturation -> tous les jours ont exactement le même poids
+    // visuel (le dimanche/cramoisi ne masque plus les cases).
     final hsv = HSVColor.fromColor(dayColor);
     final cellColor = hsv
-        .withValue((hsv.value + 0.38).clamp(0.0, 1.0))
-        .withSaturation((hsv.saturation * 0.8).clamp(0.0, 1.0))
+        .withValue(0.60) // luminosité cible identique pour tous les jours
+        .withSaturation((hsv.saturation * 0.45).clamp(0.0, 1.0))
         .toColor();
     final hours = widget.endHour - widget.startHour;
 
@@ -247,11 +248,11 @@ class _BlockColumnState extends State<_BlockColumn> {
                       decoration: BoxDecoration(
                         // case horaire SUBTILE : teinte éclaircie du jour, faible alpha,
                         // identique en intensité pour tous les jours de la semaine
-                        color: cellColor.withValues(alpha: widget.isToday ? (dark ? 0.16 : 0.18) : (dark ? 0.09 : 0.11)),
+                        color: cellColor.withValues(alpha: widget.isToday ? (dark ? 0.14 : 0.16) : (dark ? 0.08 : 0.10)),
                         borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
                           // trait très fin, discret, façon filigrane coloré
-                          color: cellColor.withValues(alpha: dark ? 0.45 : 0.6),
+                          color: cellColor.withValues(alpha: dark ? 0.4 : 0.55),
                           width: 0.5,
                         ),
                       ),
