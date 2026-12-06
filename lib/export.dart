@@ -105,7 +105,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
             ),
           ),
           pw.SizedBox(height: 8),
-          pw.Text('Agenda Libre — logiciel libre, généré le ${DateFormat('d/MM/yyyy HH:mm', 'fr').format(DateTime.now())}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
+          pw.Text('Kdanz — visual time planner libre, généré le ${DateFormat('d/MM/yyyy HH:mm', 'fr').format(DateTime.now())}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
         ],
       ),
     ),

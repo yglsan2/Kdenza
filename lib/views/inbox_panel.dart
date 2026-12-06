@@ -19,6 +19,8 @@ class InboxPanel extends StatefulWidget {
 class _InboxPanelState extends State<InboxPanel> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
+  String? _filterShop; // magasin filtré (null = tout)
+  String? _newShop; // magasin choisi pour le prochain ajout
 
   @override
   void dispose() {
@@ -32,7 +34,7 @@ class _InboxPanelState extends State<InboxPanel> {
     final lines = _ctrl.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
     if (lines.isEmpty) return;
     for (final l in lines) {
-      store.addInboxItem(l);
+      store.addInboxItem(l, shopId: _newShop);
     }
     _ctrl.clear();
     _focus.requestFocus();
@@ -95,7 +97,25 @@ class _InboxPanelState extends State<InboxPanel> {
                 ],
               ),
             ),
-            // champ de saisie « vider ma tête » + gros bouton + bien visible (façon Noublipo)
+            // préférences culinaires (rappel façon liste de courses Noublipo)
+            if (s.culinaryPrefs.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final p in s.culinaryPrefs)
+                      Chip(
+                        label: Text('🥗 $p', style: const TextStyle(fontSize: 10)),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: const Color(0xFF22C55E).withValues(alpha: 0.15),
+                      ),
+                  ],
+                ),
+              ),
+            // champ de saisie + sélecteur de magasin + gros bouton + (façon Noublipo)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
               child: Row(
@@ -109,13 +129,44 @@ class _InboxPanelState extends State<InboxPanel> {
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         isDense: true,
-                        hintText: 'Vider ma tête… (Entrée)',
+                        hintText: 'Ajouter une idée, une tâche, une course… (Entrée)',
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
+                  // magasin choisi pour le prochain élément (pastille de couleur)
+                  PopupMenuButton<String?>(
+                    tooltip: 'Magasin pour ce nouvel élément',
+                    initialValue: _newShop,
+                    onSelected: (v) => setState(() => _newShop = v),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem<String?>(value: null, child: Text('Aucun magasin')),
+                      for (final sh in store.shops)
+                        PopupMenuItem<String?>(
+                          value: sh.id,
+                          child: Row(children: [
+                            Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
+                            const SizedBox(width: 8),
+                            Text(sh.name),
+                          ]),
+                        ),
+                    ],
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: _newShop != null ? Color(store.shopOf(_newShop)?.color ?? 0xFF607D8B) : Colors.grey),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
+                        color: _newShop != null ? Color(store.shopOf(_newShop)?.color ?? 0xFF607D8B) : Colors.grey,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   FilledButton(
                     onPressed: _add,
                     style: FilledButton.styleFrom(
@@ -128,28 +179,76 @@ class _InboxPanelState extends State<InboxPanel> {
                 ],
               ),
             ),
+            // filtres par magasin (pastilles de couleur)
+            if (store.shops.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('Tout', style: TextStyle(fontSize: 11)),
+                        selected: _filterShop == null,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _filterShop = null),
+                      ),
+                      const SizedBox(width: 4),
+                      for (final sh in store.shops)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: FilterChip(
+                            label: Text(sh.name, style: const TextStyle(fontSize: 11)),
+                            selected: _filterShop == sh.id,
+                            visualDensity: VisualDensity.compact,
+                            avatar: Container(width: 10, height: 10, decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
+                            onSelected: (_) => setState(() => _filterShop = _filterShop == sh.id ? null : sh.id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                'Glissez un élément sur l’agenda pour le planifier ⤵',
+                'Ajoutez ici, puis glissez un élément sur l’agenda pour le planifier ⤵',
                 style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
               ),
             ),
             const Divider(height: 12),
-            // liste des éléments (glissables)
+            // liste des éléments (glissables), filtrée par magasin si besoin
             Expanded(
-              child: store.inbox.isEmpty
-                  ? const Center(
+              child: Builder(
+                builder: (_) {
+                  final items = _filterShop == null
+                      ? store.inbox
+                      : store.inbox.where((x) => x.shopId == _filterShop).toList();
+                  if (store.inbox.isEmpty) {
+                    return const Center(
                       child: Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('Boîte vide ✨\nAjoutez une idée, glissez-la sur la semaine.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        child: Text('Boîte vide ✨\nAjoutez une idée ici, glissez-la sur la semaine ensuite.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
                       ),
-                    )
-                  : ReorderableListView.builder(
-                      itemCount: store.inbox.length,
-                      onReorder: (oldIndex, newIndex) => store.reorderInbox(oldIndex, newIndex),
+                    );
+                  }
+                  if (items.isEmpty) {
+                    return const Center(child: Text('Rien pour ce magasin', style: TextStyle(color: Colors.grey, fontSize: 12)));
+                  }
+                  return ReorderableListView.builder(
+                      itemCount: items.length,
+                      onReorder: (oldIndex, newIndex) {
+                        // réordonner dans la liste complète (avec filtre, on mappe les index)
+                        if (_filterShop == null) {
+                          store.reorderInbox(oldIndex, newIndex);
+                        } else {
+                          final a = store.inbox.indexOf(items[oldIndex]);
+                          final b = store.inbox.indexOf(items[newIndex.clamp(0, items.length - 1)]);
+                          if (a >= 0 && b >= 0) store.reorderInbox(a, b);
+                        }
+                      },
                       itemBuilder: (context, i) {
-                        final item = store.inbox[i];
+                        final item = items[i];
                         // tâche « fantôme » déplacée sur l'agenda au dépôt
                         final ghost = PlannerEvent(
                           id: 'ghost_${item.id}',
@@ -174,8 +273,10 @@ class _InboxPanelState extends State<InboxPanel> {
                           child: _tile(item, accent, index: i),
                         );
                       },
-                    ),
-            ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
@@ -198,11 +299,20 @@ class _InboxPanelState extends State<InboxPanel> {
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          border: Border.all(color: accent.withValues(alpha: 0.45)),
+          border: Border.all(color: (store.shopOf(item.shopId)?.color != null ? Color(store.shopOf(item.shopId)!.color) : accent).withValues(alpha: 0.45)),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
+            // pastille de couleur du magasin (façon Noublipo)
+            if (store.shopOf(item.shopId) != null) ...[
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(color: Color(store.shopOf(item.shopId)!.color), shape: BoxShape.circle),
+              ),
+            ],
             // poignée de réordonnancement (la glisser-déposer vers l'agenda se fait au appui long sur la tuile)
             ReorderableDragStartListener(
               index: index,
@@ -211,7 +321,21 @@ class _InboxPanelState extends State<InboxPanel> {
                 child: Icon(Icons.drag_indicator, size: 16, color: Colors.grey.shade500),
               ),
             ),
-            Expanded(child: Text(item.text, style: const TextStyle(fontSize: 13))),
+            Expanded(
+              child: Text(
+                item.text,
+                style: const TextStyle(fontSize: 13),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            // récurrent hebdo (l'élément revient chaque semaine quand on le traite)
+            IconButton(
+              icon: Icon(Icons.repeat, size: 14, color: item.recurring ? accent : Colors.grey),
+              tooltip: item.recurring ? 'Récurrent (hebdo) — désactiver' : 'Rendre récurrent chaque semaine',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => store.toggleInboxRecurring(item.id),
+            ),
             if (item.createdAt != null)
               Text(DateFormat('d MMM', 'fr').format(item.createdAt!), style: TextStyle(fontSize: 9, color: Colors.grey.shade500)),
             IconButton(

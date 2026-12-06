@@ -1,6 +1,6 @@
 {
-    "name": "agenda_libre",
-    "short_name": "agenda_libre",
+    "name": "Kdanz — Visual Time Planner",
+    "short_name": "Kdanz",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

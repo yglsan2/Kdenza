@@ -19,7 +19,7 @@ Future<void> updateHomeWidget() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final evs = store.eventsOn(today);
-    final title = 'Agenda Libre — ${DateFormat('EEEE d MMM', 'fr').format(today)}';
+    final title = 'Kdanz — ${DateFormat('EEEE d MMM', 'fr').format(today)}';
     final buf = StringBuffer();
     // ligne « Maintenant » façon Ezenda : prochain créneau + temps libre
     final next = nextTimedEventAfter(now, store.visibleEvents);

@@ -46,6 +46,7 @@ class PlannerStore extends ChangeNotifier {
   final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
   final List<String> recentTitles = []; // 8 derniers titres saisis (modèles rapides, façon Ezenda)
   final List<InboxItem> inbox = []; // boîte de réception (vide-tête → glisser sur l'agenda)
+  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon Noublipo)
 
   /// Événements du planning actif (profil « moi » ou « invité »).
   List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
@@ -109,6 +110,9 @@ class PlannerStore extends ChangeNotifier {
         inbox
           ..clear()
           ..addAll(((j['inbox'] as List?) ?? const []).map((e) => InboxItem.fromJson(e as Map<String, dynamic>)));
+        shops
+          ..clear()
+          ..addAll(((j['shops'] as List?) ?? const []).map((e) => ShopStore.fromJson(e as Map<String, dynamic>)));
       }
     } catch (_) {
       // données corrompues : on repart proprement plutôt que de planter
@@ -138,6 +142,7 @@ class PlannerStore extends ChangeNotifier {
           'recentColors': recentColors,
           'recentTitles': recentTitles,
           'inbox': inbox.map((i) => i.toJson()).toList(),
+          'shops': shops.map((s) => s.toJson()).toList(),
         }),
       );
     } catch (_) {
@@ -229,27 +234,86 @@ class PlannerStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- boîte de réception (inbox)
 
-  /// Ajoute un élément « vide-tête » dans la boîte de réception.
-  Future<void> addInboxItem(String text) async {
+  /// Ajoute un élément dans la boîte de réception (texte + magasin + récurrent hebdo).
+  Future<void> addInboxItem(String text, {String? shopId, bool recurring = false}) async {
     final t = text.trim();
     if (t.isEmpty) return;
     inbox.insert(0, InboxItem(
       id: 'in_${DateTime.now().microsecondsSinceEpoch}',
       text: t,
       createdAt: DateTime.now(),
+      shopId: shopId,
+      recurring: recurring,
     ));
     await _save();
     notifyListeners();
   }
 
+  /// Supprime un élément ; s'il est récurrent (hebdo), il réapparaît la semaine prochaine.
   Future<void> removeInboxItem(String id) async {
-    inbox.removeWhere((i) => i.id == id);
+    final i = inbox.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    final item = inbox[i];
+    inbox.removeAt(i);
+    if (item.recurring) {
+      inbox.add(InboxItem(
+        id: 'in_${DateTime.now().microsecondsSinceEpoch}_r',
+        text: item.text,
+        createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
+        shopId: item.shopId,
+        recurring: true,
+      ));
+    }
     await _save();
     notifyListeners();
   }
 
+  /// « Vider » ne supprime que les éléments non récurrents (les récurrents restent).
   Future<void> clearInbox() async {
-    inbox.clear();
+    inbox.removeWhere((i) => !i.recurring);
+    await _save();
+    notifyListeners();
+  }
+
+  /// Bascule le caractère récurrent (hebdo) d'un élément de l'inbox.
+  Future<void> toggleInboxRecurring(String id) async {
+    final i = inbox.indexWhere((x) => x.id == id);
+    if (i < 0) return;
+    final it = inbox[i];
+    inbox[i] = InboxItem(
+      id: it.id, text: it.text, createdAt: it.createdAt,
+      shopId: it.shopId, recurring: !it.recurring,
+    );
+    await _save();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- magasins (façon Noublipo)
+
+  ShopStore? shopOf(String? shopId) => shopId == null ? null : shops.where((s) => s.id == shopId).firstOrNull;
+
+  Future<void> addShop(String name, int color) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    shops.add(ShopStore(id: 'shop_${DateTime.now().microsecondsSinceEpoch}', name: n, color: color));
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> updateShop(ShopStore shop) async {
+    final i = shops.indexWhere((s) => s.id == shop.id);
+    if (i >= 0) shops[i] = shop;
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> removeShop(String id) async {
+    shops.removeWhere((s) => s.id == id);
+    for (var i = 0; i < inbox.length; i++) {
+      if (inbox[i].shopId == id) {
+        inbox[i] = InboxItem(id: inbox[i].id, text: inbox[i].text, createdAt: inbox[i].createdAt, shopId: null, recurring: inbox[i].recurring);
+      }
+    }
     await _save();
     notifyListeners();
   }
@@ -275,9 +339,18 @@ class PlannerStore extends ChangeNotifier {
       final i = inbox.indexWhere((x) => x.id == inboxId);
       if (i < 0) return;
       final item = inbox[i];
+      // un emoji en début de texte devient l'emoji de l'événement
+      String? emoji;
+      var title = item.text;
+      final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(title);
+      if (em != null) {
+        emoji = em.group(1);
+        title = title.substring(em.end).trim();
+      }
       final ev = PlannerEvent(
         id: 'e_${DateTime.now().microsecondsSinceEpoch}',
-        title: item.text,
+        title: title,
+        emoji: emoji,
         date: DateTime(day.year, day.month, day.day),
         startMinutes: startMinutes,
         endMinutes: endMinutes,
@@ -285,8 +358,86 @@ class PlannerStore extends ChangeNotifier {
       );
       inbox.removeAt(i);
       await addEvent(ev);
+      // élément récurrent hebdo : il revient dans l'inbox la semaine prochaine
+      if (item.recurring) {
+        inbox.add(InboxItem(
+          id: 'in_${DateTime.now().microsecondsSinceEpoch}_r',
+          text: item.text,
+          createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
+          shopId: item.shopId,
+          recurring: true,
+        ));
+        await _save();
+      }
     } catch (_) {
       // ne jamais planter sur un dépôt
+    }
+  }
+
+  // ---------------------------------------------------------------- assistant intelligent (100 % local)
+
+  /// Découpe une grosse tâche en [count] sous-blocs de [blockMinutes],
+  /// répartis sur les jours suivants (à partir de [from], 9 h par défaut,
+  /// en évitant les créneaux déjà occupés). Retourne les événements créés.
+  Future<List<PlannerEvent>> splitTaskIntoBlocks(String title, int count, int blockMinutes, {DateTime? from}) async {
+    final created = <PlannerEvent>[];
+    try {
+      final now = DateTime.now();
+      final first = DateTime((from ?? now).year, (from ?? now).month, (from ?? now).day);
+      for (var i = 0; i < count; i++) {
+        var day = first.add(Duration(days: i));
+        var start = 9 * 60;
+        // éviter les chevauchements : avancer tant qu'un bloc existe déjà à ce créneau
+        bool overlaps(DateTime d, int s, int e) => eventsOn(d).any((x) =>
+            !x.isTask && x.startMinutes != null && x.endMinutes != null && s < x.endMinutes! && e > x.startMinutes!);
+        while (overlaps(day, start, start + blockMinutes) && start + blockMinutes <= 20 * 60) {
+          start += 30;
+        }
+        final ev = PlannerEvent(
+          id: 'e_${DateTime.now().microsecondsSinceEpoch}_$i',
+          title: '$title (${i + 1}/$count)',
+          date: day,
+          startMinutes: start,
+          endMinutes: start + blockMinutes,
+          owner: settings.profile,
+        );
+        await addEvent(ev);
+        created.add(ev);
+      }
+    } catch (_) {
+      // ne jamais planter sur un découpage
+    }
+    return created;
+  }
+
+  /// Réorganise le reste de la journée : tous les blocs horaires de [day]
+  /// encore à venir sont compactés dans l'ordre, en partant de maintenant
+  /// (arrondi au quart d'heure suivant), durées conservées. Retourne le nombre de blocs déplacés.
+  Future<int> reorganizeRestOfDay(DateTime day) async {
+    try {
+      final now = DateTime.now();
+      final d = DateTime(day.year, day.month, day.day);
+      final nowMin = d == DateTime(now.year, now.month, now.day) ? now.hour * 60 + now.minute : 0;
+      final upcoming = eventsOn(d)
+          .where((e) => !e.isTask && e.startMinutes != null && e.startMinutes! >= nowMin)
+          .toList()
+        ..sort((a, b) => a.startMinutes!.compareTo(b.startMinutes!));
+      if (upcoming.isEmpty) return 0;
+      var cursor = ((nowMin + 15) / 15).ceil() * 15; // quart d'heure suivant
+      var moved = 0;
+      for (final e in upcoming) {
+        final dur = (e.endMinutes != null && e.endMinutes! > e.startMinutes!) ? e.endMinutes! - e.startMinutes! : 60;
+        if (cursor != e.startMinutes) moved++;
+        events[events.indexWhere((x) => x.id == e.id)] = e.copyWith(startMinutes: cursor, endMinutes: cursor + dur);
+        cursor += dur + 15; // petite pause entre les blocs
+      }
+      if (moved > 0) {
+        await _save();
+        notifyListeners();
+      }
+      return moved;
+    } catch (_) {
+      return 0;
     }
   }
 

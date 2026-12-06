@@ -14,7 +14,7 @@
         android:textColor="#FFB388FF"
         android:textSize="14sp"
         android:textStyle="bold"
-        android:text="Agenda Libre" />
+        android:text="Kdanz" />
 
     <TextView
         android:id="@+id/widget_body"

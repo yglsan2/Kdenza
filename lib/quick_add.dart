@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'ai.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -14,6 +16,34 @@ import 'store.dart';
 ///   retiré du titre et associé à l'événement
 /// - priorité : le mot « urgent » ou « !! » donne priorité haute (2)
 /// - le reste du texte devient le titre de l'événement
+
+/// Devine la catégorie d'une saisie d'après des mots-clés, en s'appuyant sur
+/// les noms des catégories existantes (ex. « Pro », « Perso », « Santé »…).
+/// Retourne null si aucun mot-clé ne colle.
+String? _guessCategoryId(String lower) {
+  final kw = <String, List<String>>{
+    'pro': ['travail', 'pro', 'client', 'dossier', 'révis', 'revis', 'rapport', 'projet', 'code', 'réunion', 'reunion', 'appel', 'mail', 'admin', 'papiers', 'banque', 'compta', 'deep work', 'focus', 'bureau', 'présentation', 'presentation', 'livrable', 'code', 'dev', 'développement', 'developpement'],
+    'perso': ['perso', 'course', 'courses', 'ménage', 'menage', 'lessive', 'maison', 'jardinage', 'bricolage', 'shopping', 'acheter'],
+    'famille': ['famille', 'enfant', 'enfants', 'école', 'ecole', 'parent', 'repas famille', 'anniversaire'],
+    'sante': ['santé', 'sante', 'médecin', 'medecin', 'dentiste', 'pharmacie', 'sport', 'gym', 'yoga', 'kiné', 'kine', 'psy', 'thérapie', 'therapie', 'vaccin'],
+    'loisirs': ['loisir', 'loisirs', 'film', 'série', 'serie', 'lecture', 'jeu', 'jeux', 'guitare', 'musique', 'cinéma', 'cinema', 'restaurant', 'voyage', 'vacances', 'ami', 'amis', 'soirée', 'soiree', 'fête', 'fete', 'birthday', 'anniv'],
+  };
+  String? bestId;
+  var bestScore = 0;
+  for (final c in store.categories) {
+    final cn = _norm(c.name);
+    final keys = kw[cn] ?? (cn.isNotEmpty ? [cn] : <String>[]);
+    var score = 0;
+    for (final k in keys) {
+      if (k.isNotEmpty && lower.contains(k)) score += k.length; // mots longs = plus précis
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = c.id;
+    }
+  }
+  return bestId;
+}
 
 /// Normalise une chaîne : minuscules, sans accents.
 String _norm(String s) => s
@@ -35,7 +65,7 @@ DateTime nextDateForWeekday(int weekday, DateTime from) {
 
 /// Analyse le texte et crée l'événement. Retourne l'événement créé, ou null
 /// si aucun titre exploitable n'a été trouvé.
-PlannerEvent? quickAdd(String input) {
+Future<PlannerEvent?> quickAdd(String input) async {
   try {
     var text = input.trim();
     if (text.isEmpty) return null;
@@ -72,6 +102,21 @@ PlannerEvent? quickAdd(String input) {
     // --- heure ---
     int? start;
     int? end;
+    // 1) d'abord la durée explicite « pendant 2h / 45 min » (pour ne pas la confondre avec une heure)
+    int? durMin;
+    final pendRe = RegExp(r'(?:pendant|durée de|pour)\s*(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?', caseSensitive: false);
+    final pm = pendRe.firstMatch(text);
+    if (pm != null) {
+      final n = int.parse(pm.group(1)!);
+      final unit = pm.group(2)!.toLowerCase();
+      durMin = unit.startsWith('h') ? n * 60 : n;
+      if (durMin > 0 && durMin <= 12 * 60) {
+        text = text.replaceFirst(pm.group(0)!, '');
+      } else {
+        durMin = null;
+      }
+    }
+    // 2) heure explicite « 14h », « 9h30 », « 14:30 »
     final timeRe = RegExp(r'(\d{1,2})\s*(?:h|:)\s*([0-5]?\d)?');
     final m = timeRe.firstMatch(text);
     if (m != null) {
@@ -91,6 +136,26 @@ PlannerEvent? quickAdd(String input) {
         text = text.replaceFirst(m.group(0)!, '');
         if (end != null) text = text.replaceFirst(dm!.group(0)!, '');
       }
+    } else {
+      // 3) moment de la journée : « demain matin », « ce soir », « vendredi après-midi »
+      final momentWords = <String, int>{
+        'matinee': 9 * 60, 'matin': 9 * 60,
+        'midi': 12 * 60,
+        'apres-midi': 15 * 60, 'aprem': 15 * 60, 'après-midi': 15 * 60,
+        'soiree': 19 * 60, 'soir': 19 * 60,
+        'nuit': 22 * 60,
+      };
+      for (final e in momentWords.entries) {
+        if (RegExp('\\b${e.key}\\b').hasMatch(lower)) {
+          start = e.value;
+          text = text.replaceFirst(RegExp(e.key, caseSensitive: false), '');
+          break;
+        }
+      }
+    }
+    // 4) applique la durée « pendant X » si aucune fin trouvée
+    if (start != null && end == null && durMin != null) {
+      end = start + durMin;
     }
 
     // --- priorité ---
@@ -113,6 +178,16 @@ PlannerEvent? quickAdd(String input) {
         break;
       }
     }
+    // catégorisation auto par mots-clés (Travail profond / Admin / Perso…) :
+    // on mappe sur les catégories existantes (Pro, Perso, Famille, Santé, Loisirs, Divers…)
+    categoryId ??= _guessCategoryId(lower);
+
+    // si rien n'a été compris (ni jour ni heure) et l'IA optionnelle est activée,
+    // on tente un parse distant (Mistral, européen) — voir lib/ai.dart
+    if (start == null && categoryId == null && store.settings.aiEnabled && !kIsWeb) {
+      final aiEv = await aiQuickAdd(input);
+      if (aiEv != null) return aiEv;
+    }
 
     // --- nettoyage du titre ---
     text = text
@@ -121,9 +196,19 @@ PlannerEvent? quickAdd(String input) {
         .trim();
     if (text.isEmpty) text = 'Nouvelle entrée';
 
+    // un emoji en début de saisie devient l'emoji de l'événement
+    String? emoji;
+    final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(text);
+    if (em != null) {
+      emoji = em.group(1);
+      text = text.substring(em.end).trim();
+      if (text.isEmpty) text = 'Nouvelle entrée';
+    }
+
     final ev = PlannerEvent(
       id: 'e_${DateTime.now().microsecondsSinceEpoch}_${text.hashCode.abs()}',
       title: text,
+      emoji: emoji,
       date: date,
       startMinutes: start,
       endMinutes: end,
@@ -159,9 +244,9 @@ class _QuickAddBarState extends State<QuickAddBar> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_busy) return;
-    final ev = quickAdd(_ctrl.text);
+    final ev = await quickAdd(_ctrl.text);
     if (ev != null && mounted) {
       setState(() => _busy = true);
       _ctrl.clear();

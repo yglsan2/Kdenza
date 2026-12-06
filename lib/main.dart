@@ -64,7 +64,7 @@ class AgendaLibreApp extends StatelessWidget {
         final page = Color(th.page);
         final accent = Color(th.accent);
         return MaterialApp(
-          title: 'Agenda Libre',
+          title: 'Kdanz',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
@@ -168,7 +168,23 @@ class _HomeShellState extends State<HomeShell> {
         : child;
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('appTitle', s.locale)),
+        // logo Kdanz (tuile) à gauche, marges équilibrées
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 14, right: 2),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Image.asset('assets/branding/kdanz_icon.png', width: 34, height: 34, fit: BoxFit.cover),
+          ),
+        ),
+        // nom de l'app à côté du logo + slogan discret en dessous
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t('appTitle', s.locale), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
+          ],
+        ),
         // contour violet « néon » sous la barre en mode sombre
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
@@ -240,7 +256,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
           // boîte de réception (inbox façon Sunsama / Akiflow)
           IconButton(
-            tooltip: 'Boîte de réception (vide-tête → glisser sur l’agenda)',
+            tooltip: 'Boîte de réception : ajoutez ici, glissez sur l’agenda ensuite',
             icon: Badge(
               isLabelVisible: store.inbox.isNotEmpty,
               label: Text('${store.inbox.length}', style: const TextStyle(fontSize: 9)),
@@ -256,11 +272,11 @@ class _HomeShellState extends State<HomeShell> {
                 switch (v) {
                   case 'png':
                     final f = await exportWeekPng(weekBoundaryKey, now);
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image : ${f.path}')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image exportée ✓')));
                     break;
                   case 'pdf':
                     final f = await exportWeekPdf(now);
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF : ${f.path}')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF exporté ✓')));
                     break;
                   case 'search': setState(() => _index = 5); break;
                   case 'month': setState(() => _index = 2); break;
@@ -279,7 +295,8 @@ class _HomeShellState extends State<HomeShell> {
                     break;
                 }
               } catch (e) {
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur : $e')));
+                debugPrint('menu ⋮ : $e'); // détail en console, message générique pour l'utilisateur
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Une erreur est survenue')));
               }
             },
             itemBuilder: (_) {

@@ -282,19 +282,44 @@ class NoteItem {
   }
 }
 
-/// Élément de la boîte de réception (« inbox » façon Sunsama / Akiflow) :
-/// on y vide sa tête, puis on glisse les éléments importants sur l'agenda.
+/// Magasin / enseigne pour les listes de courses (façon Noublipo) :
+/// nom + pastille de couleur (prédéfinie ou perso).
+class ShopStore {
+  const ShopStore({required this.id, required this.name, this.color = 0xFF607D8B});
+
+  final String id;
+  final String name;
+  final int color;
+
+  ShopStore copyWith({String? name, int? color}) => ShopStore(id: id, name: name ?? this.name, color: color ?? this.color);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
+
+  factory ShopStore.fromJson(Map<String, dynamic> j) => ShopStore(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        color: (j['color'] as num?)?.toInt() ?? 0xFF607D8B,
+      );
+}
+
+/// Élément de la boîte de réception (« inbox » façon Sunsama / Akiflow / Noublipo) :
+/// on y ajoute ses idées/courses, puis on glisse les éléments importants sur l'agenda.
+/// Peut être rattaché à un magasin ([shopId]) et/ou récurrent (hebdo).
 class InboxItem {
-  const InboxItem({required this.id, required this.text, this.createdAt});
+  const InboxItem({required this.id, required this.text, this.createdAt, this.shopId, this.recurring = false});
 
   final String id;
   final String text;
   final DateTime? createdAt;
+  final String? shopId; // magasin associé (null = aucun)
+  final bool recurring; // true = réapparaît chaque semaine quand on le traite
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'text': text,
         'createdAt': createdAt?.toIso8601String(),
+        'shopId': shopId,
+        'recurring': recurring,
       };
 
   factory InboxItem.fromJson(Map<String, dynamic> j) {
@@ -302,6 +327,8 @@ class InboxItem {
       id: j['id'] as String,
       text: j['text'] as String,
       createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
+      shopId: j['shopId'] as String?,
+      recurring: j['recurring'] as bool? ?? false,
     );
   }
 }
@@ -356,6 +383,9 @@ class PlannerSettings {
     this.appTheme = 'purple_neon', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
     this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
+    this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
+    this.aiEnabled = false, // assistant IA optionnel (Mistral, UE) — désactivé par défaut, 100 % local sinon
+    this.aiApiKey = '', // clé API Mistral, saisie localement, jamais envoyée ailleurs qu'à api.mistral.ai
   });
 
   final int startOfWeek;
@@ -395,7 +425,10 @@ class PlannerSettings {
   final String profile;
   final String appTheme;
   final bool swipeGestures;
+  final bool aiEnabled;
+  final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
   final bool widgetEnabled;
+  final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
@@ -448,9 +481,12 @@ class PlannerSettings {
     List<TimeMarker>? markers,
     String? locale,
     String? profile,
+    bool? aiEnabled,
+    String? aiApiKey,
     String? appTheme,
     bool? swipeGestures,
     bool? widgetEnabled,
+    List<String>? culinaryPrefs,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -486,11 +522,14 @@ class PlannerSettings {
         ongoingNotification: ongoingNotification ?? this.ongoingNotification,
         notifStyle: notifStyle ?? this.notifStyle,
         markers: markers ?? this.markers,
+        aiEnabled: aiEnabled ?? this.aiEnabled,
+        aiApiKey: aiApiKey ?? this.aiApiKey,
         locale: locale ?? this.locale,
         profile: profile ?? this.profile,
         appTheme: appTheme ?? this.appTheme,
         swipeGestures: swipeGestures ?? this.swipeGestures,
         widgetEnabled: widgetEnabled ?? this.widgetEnabled,
+        culinaryPrefs: culinaryPrefs ?? this.culinaryPrefs,
       );
 
   Map<String, dynamic> toJson() => {
@@ -525,6 +564,8 @@ class PlannerSettings {
         'morningReminder': morningReminder,
         'morningHour': morningHour,
         'ongoingNotification': ongoingNotification,
+        'aiEnabled': aiEnabled,
+        'aiApiKey': aiApiKey,
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
@@ -532,6 +573,7 @@ class PlannerSettings {
         'appTheme': appTheme,
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
+        'culinaryPrefs': culinaryPrefs,
         'settingsVersion': 11,
       };
 
@@ -573,6 +615,8 @@ class PlannerSettings {
         notifStyle: (j['notifStyle'] as String?) ?? 'ligne',
         markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
         locale: (j['locale'] as String?) ?? 'fr',
+        aiEnabled: j['aiEnabled'] as bool? ?? false,
+        aiApiKey: (j['aiApiKey'] as String?) ?? '',
         profile: (j['profile'] as String?) ?? 'moi',
         // migrations v9/v10 : thème nommé ; v10 renomme 'aviniti' en 'purple_neon' (nom original)
         appTheme: (() {
@@ -582,6 +626,7 @@ class PlannerSettings {
         })(),
         swipeGestures: j['swipeGestures'] as bool? ?? true,
         widgetEnabled: j['widgetEnabled'] as bool? ?? true,
+        culinaryPrefs: ((j['culinaryPrefs'] as List?) ?? const []).map((e) => e as String).toList(),
       );
   }
 }

@@ -12,7 +12,7 @@ const supportedLocales = <String, String>{
 /// Chaînes de l'interface. Clé → traduction par langue.
 const Map<String, Map<String, String>> strings = {
   'fr': {
-    'appTitle': 'Agenda Libre',
+    'appTitle': 'Kdanz',
     'tabWeek': 'Semaine',
     'tabDay': 'Jour',
     'tabMonth': 'Mois',
@@ -34,7 +34,9 @@ const Map<String, Map<String, String>> strings = {
     'focusWeekTitle': 'Focus — cette semaine',
     'focusMonthTitle': 'Focus — ce mois',
     'statsTitle': 'Statistiques avancées',
-    'soundLangNote': 'Français pour l’instant — d’autres langues s’ajoutent facilement (lib/i18n.dart).',
+    // NOTE : pour ajouter une langue, ajouter une entrée dans `strings` ci-dessous
+    // + dans `supportedLocales` — c'est tout.
+    'soundLangNote': 'Français',
   },
 };
 

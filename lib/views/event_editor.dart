@@ -82,6 +82,10 @@ class _EventEditorState extends State<_EventEditor> {
     _categoryId = e?.categoryId ?? widget.initialCategoryId;
     _customColor = e?.customColor;
     _emoji = e?.emoji;
+    // l'emoji existant est remis en tête du titre (il sera ré-extrait à l'enregistrement)
+    if (_emoji != null && !_title.text.startsWith(_emoji!)) {
+      _title.text = '$_emoji ${_title.text}';
+    }
     _rec = e?.recurrence ?? const Recurrence();
     _reminder = e?.reminderMinutes ?? store.settings.defaultReminderMinutes;
     _done = e?.done ?? false;
@@ -157,9 +161,17 @@ class _EventEditorState extends State<_EventEditor> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));
       return;
     }
+    // un emoji en tête du titre est extrait dans le champ dédié (affiché une seule fois)
+    var title = _title.text.trim();
+    String? emoji = _emoji;
+    final em = RegExp(r'^(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)\s*', unicode: true).firstMatch(title);
+    if (em != null) {
+      emoji = em.group(1);
+      title = title.substring(em.end).trim();
+    }
     final e = PlannerEvent(
       id: widget.event?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      title: _title.text.trim(),
+      title: title,
       date: _day,
       startMinutes: _timed ? _start : null,
       endMinutes: _timed ? _end : null,
@@ -169,7 +181,7 @@ class _EventEditorState extends State<_EventEditor> {
       done: _done,
       note: _note.text.trim(),
       customColor: _customColor,
-      emoji: _emoji,
+      emoji: emoji,
       carried: widget.event?.carried ?? false,
       owner: _owner,
       priority: _priority,
@@ -198,25 +210,56 @@ class _EventEditorState extends State<_EventEditor> {
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
-            // emoji façon planner (optionnel)
-            Wrap(
-              spacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final em in const ['⭐', '💼', '🏠', '🏃', '📚', '🍽️', '💊', '🎮', '✈️', '💰', '❤️', '🎯'])
-                  GestureDetector(
-                    onTap: () => setState(() => _emoji = _emoji == em ? null : em),
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
-                        borderRadius: BorderRadius.circular(8),
-                        border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
+            // très grande palette d'emojis façon planner (défilable, ~160 emojis)
+            SizedBox(
+              height: 132,
+              child: GridView.count(
+                crossAxisCount: 10,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                children: [
+                  for (final em in const [
+                    // ⭐ priorities & travail
+                    '⭐','💼','🏠','💻','📚','📝','🗂️','📊','📈','✉️','📞','🧑‍💼','👔','🎯','💡','🧠',
+                    // 🍽️ quotidien
+                    '🍽️','☕','🍵','🍺','🍷','🧃','🍞','🧀','🍎','🥗','🍕','🍔','🍩','🍪','🧁','🥐','🍫',
+                    // 💊 santé & sport
+                    '💊','🩹','🧴','🪥','🚿','🏥','🩺','💉','🧘','🏃','🚶','🚴','🏋️','🤸','⚽','🏀','🎾','🏐',
+                    // 🎮 loisirs
+                    '🎮','🎲','🃏','🎯','🎵','🎸','🎹','🥁','🎤','🎬','📺','🎧','🎨','🧵','🪡','📷','🎥','🪄',
+                    // ✈️ voyages & objets
+                    '✈️','🚗','🚕','🚌','🚑','🚒','🚜','🛵','🚲','🧳','🗺️','🏖️','⛰️','🏕️','🌋','🏰','🗼','🌉',
+                    // 🎁 & fêtes
+                    '🎁','🎂','🍾','🎉','🎊','🎈','🎏','🎃','🎄','🕎','🪔','🎗️','🏆','🥇','🥈','🥉','🎖️','🎫','🎟️',
+                    // 🌱 nature & animaux
+                    '🌱','🌿','🌳','🌻','🌹','🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🦁','🐸','🐵','🦄','🐝','🦋','🐢',
+                    // 😊 smileys & gestes
+                    '😊','😄','😁','🤣','😂','😉','😍','🤩','😎','🤔','😴','🤯','😴','👍','🙏','👏','💪','🫶','🤝','✌️','👋',
+                    // ❤️ & symboles
+                    '❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','✨','🔥','❄️','🌧️','☀️','🌙','⭐','⚡','🚨','✅','❌','❓','❗','💯','🔒','🔓',
+                  ])
+                    GestureDetector(
+                      onTap: () => setState(() {
+                        _emoji = _emoji == em ? null : em;
+                        // l'emoji tapé s'insère dans le titre (au début), pour bien le voir
+                        if (_emoji != null && !_title.text.startsWith(em)) {
+                          _title.text = '$em ${_title.text}';
+                          _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                        } else if (_emoji == null) {
+                          _title.text = _title.text.replaceFirst('$em ', '');
+                        }
+                      }),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
+                          borderRadius: BorderRadius.circular(8),
+                          border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
+                        ),
+                        child: Center(child: Text(em, style: const TextStyle(fontSize: 17))),
                       ),
-                      child: Text(em, style: const TextStyle(fontSize: 18)),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             TextField(

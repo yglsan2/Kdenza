@@ -36,7 +36,7 @@ class _LockGateState extends State<LockGate> {
     try {
       final localAuth = LocalAuthentication();
       final ok = await localAuth.authenticate(
-        localizedReason: 'Déverrouiller Agenda Libre',
+        localizedReason: 'Déverrouiller Kdanz',
         options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
       if (ok && mounted) setState(() => _unlocked = true);
@@ -74,9 +74,15 @@ class _LockGateState extends State<LockGate> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline, size: 56),
+            // logo Kdanz (tuile) au-dessus du cadenas
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset('assets/branding/kdanz_icon.png', width: 72, height: 72, fit: BoxFit.cover),
+            ),
+            const SizedBox(height: 10),
+            const Icon(Icons.lock_outline, size: 40),
             const SizedBox(height: 12),
-            const Text('Agenda Libre est verrouillé', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Kdanz est verrouillé', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!, style: const TextStyle(color: Colors.red)),

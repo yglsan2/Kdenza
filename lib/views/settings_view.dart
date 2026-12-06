@@ -294,11 +294,13 @@ class SettingsView extends StatelessWidget {
             title: const Text('Ajouter un marqueur…'),
             onTap: () => _addMarker(context, s),
           ),
+          // NOTE développeur : pour ajouter une langue, il suffit d'ajouter une entrée
+          // dans `strings` (lib/i18n.dart) + `supportedLocales` — aucune autre modif requise.
           _section(context, 'Langue'),
           ListTile(
             leading: const Text('🇫🇷', style: TextStyle(fontSize: 22)),
             title: const Text('Langue de l’app'),
-            subtitle: const Text('Français pour l’instant — d’autres langues s’ajoutent facilement (lib/i18n.dart)'),
+            subtitle: const Text('Français'),
             trailing: DropdownButton<String>(
               value: s.locale,
               items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value} ${e.key.toUpperCase()}'))).toList(),
@@ -443,6 +445,73 @@ class SettingsView extends StatelessWidget {
             title: const Text('Nouvelle catégorie'),
             onTap: () => _editCategory(context, null),
           ),
+          _section(context, 'Listes de courses (boîte de réception)'),
+          // magasins avec pastilles de couleur (prédéfinies ou perso), façon Noublipo
+          ...store.shops.map(
+            (sh) => ListTile(
+              leading: CircleAvatar(backgroundColor: Color(sh.color), radius: 12),
+              title: Text(sh.name),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                onPressed: () => store.removeShop(sh.id),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.add_business_outlined),
+            title: const Text('Ajouter un magasin…'),
+            onTap: () => _editShop(context),
+          ),
+          // préférences culinaires : tags affichés dans l'inbox
+          ...store.settings.culinaryPrefs.map(
+            (p) => ListTile(
+              leading: const Icon(Icons.restaurant_outlined, color: Color(0xFF22C55E)),
+              title: Text(p),
+              trailing: IconButton(
+                icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+                onPressed: () => store.updateSettings(s.copyWith(
+                      culinaryPrefs: store.settings.culinaryPrefs.where((x) => x != p).toList(),
+                    )),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline),
+            title: const Text('Ajouter une préférence culinaire…'),
+            onTap: () => _editCulinaryPref(context, s),
+          ),
+          _section(context, 'Assistant IA (optionnel)'),
+          SwitchListTile(
+            secondary: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Assistant IA pour les saisies floues'),
+            subtitle: const Text('hors ligne par défaut ; l’IA (Mistral, Europe) n’est appelée que si la saisie locale échoue'),
+            value: s.aiEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(aiEnabled: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.vpn_key_outlined),
+            title: const Text('Clé API Mistral'),
+            subtitle: Text(s.aiApiKey.isEmpty ? 'non renseignée — 100 % local' : '••••••••${s.aiApiKey.length > 4 ? s.aiApiKey.substring(s.aiApiKey.length - 4) : ''}'),
+            onTap: () async {
+              final ctrl = TextEditingController(text: s.aiApiKey);
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Clé API Mistral'),
+                  content: TextField(
+                    controller: ctrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Clé (stockée localement sur l’appareil uniquement)'),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+                  ],
+                ),
+              );
+              if (ok == true) store.updateSettings(s.copyWith(aiApiKey: ctrl.text.trim()));
+            },
+          ),
           _section(context, 'Sécurité'),
           ListTile(
             leading: Icon(s.appLockPin == null ? Icons.lock_open_outlined : Icons.lock_outline),
@@ -469,7 +538,7 @@ class SettingsView extends StatelessWidget {
                 final file = File('${dir.path}/agenda_libre.ics');
                 await file.writeAsString(store.exportIcs());
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exporté : ${file.path}')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Données exportées ✓')));
                 }
               } catch (e) {
                 if (context.mounted) {
@@ -488,11 +557,12 @@ class SettingsView extends StatelessWidget {
                 final file = File('${dir.path}/agenda_libre_backup.json');
                 await file.writeAsString(store.exportBackup());
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sauvegarde : ${file.path}')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sauvegarde créée ✓')));
                 }
               } catch (e) {
+                debugPrint('sauvegarde/export : $e'); // détail en console, message générique pour l'utilisateur
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Échec : $e')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Échec de l’opération')));
                 }
               }
             },
@@ -527,7 +597,31 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('À propos'),
-            subtitle: const Text('Agenda Libre — logiciel libre (MIT), 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
+            subtitle: const Text('Kdanz — visual time planner libre (MIT), 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                backgroundColor: const Color(0xFF0F1420), // fond sombre du logo
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset('assets/branding/kdanz_logo_full.png', fit: BoxFit.cover),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Kdanz — visual time planner libre (MIT)\n100 % gratuit, sans publicité, sans compte.\nToutes les données restent locales.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -678,4 +772,87 @@ class SettingsView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ajoute un magasin (nom + pastille de couleur prédéfinie ou perso) — façon Noublipo.
+Future<void> _editShop(BuildContext context) async {
+  final name = TextEditingController();
+  var color = Palette.categoryColors[3];
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Nouveau magasin'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du magasin (ex. Lidl, marché…)'), autofocus: true),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in Palette.categoryColors)
+                  GestureDetector(
+                    onTap: () => setState(() => color = c),
+                    child: CircleAvatar(
+                      radius: 14,
+                      backgroundColor: Color(c),
+                      child: color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 16),
+                  label: const Text('Pipette / hex…'),
+                  onPressed: () async {
+                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur du magasin');
+                    if (picked != null) setState(() => color = picked);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () {
+              if (name.text.trim().isNotEmpty) store.addShop(name.text.trim(), color);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Ajouter'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Ajoute une préférence culinaire (tag affiché dans la boîte de réception « courses »).
+Future<void> _editCulinaryPref(BuildContext context, PlannerSettings s) async {
+  final ctrl = TextEditingController();
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Préférence culinaire'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        decoration: const InputDecoration(labelText: 'ex. végan, sans lactose, bio…'),
+        onSubmitted: (_) {},
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            final v = ctrl.text.trim();
+            if (v.isNotEmpty && !store.settings.culinaryPrefs.contains(v)) {
+              store.updateSettings(store.settings.copyWith(culinaryPrefs: [...store.settings.culinaryPrefs, v]));
+            }
+            Navigator.of(ctx).pop();
+          },
+          child: const Text('Ajouter'),
+        ),
+      ],
+    ),
+  );
 }

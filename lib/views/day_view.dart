@@ -50,6 +50,21 @@ class DayView extends StatelessWidget {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(day.add(const Duration(days: 1)))),
+              // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
+              if (isToday)
+                IconButton(
+                  tooltip: 'Réorganiser le reste de la journée (décale les blocs restants)',
+                  icon: const Icon(Icons.auto_fix_high),
+                  onPressed: () async {
+                    final moved = await store.reorganizeRestOfDay(day);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(moved > 0 ? '$moved bloc(s) décalé(s) ✓' : 'Rien à réorganiser'),
+                        duration: const Duration(seconds: 2),
+                      ));
+                    }
+                  },
+                ),
             ],
           ),
         ),

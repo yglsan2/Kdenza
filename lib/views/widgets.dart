@@ -128,6 +128,43 @@ class EventTile extends StatelessWidget {
               title: Text('Éditer « ${event.title} »'),
               onTap: () { Navigator.pop(ctx); onTap?.call(); },
             ),
+            // découper une grosse tâche en sous-blocs répartis sur la semaine
+            ListTile(
+              leading: const Icon(Icons.call_split),
+              title: const Text('Découper en sous-blocs…'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final count = TextEditingController(text: '3');
+                final mins = TextEditingController(text: '45');
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (dctx) => AlertDialog(
+                    title: Text('Découper « ${event.title} »'),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextField(controller: count, decoration: const InputDecoration(labelText: 'Nombre de blocs'), keyboardType: TextInputType.number),
+                        TextField(controller: mins, decoration: const InputDecoration(labelText: 'Durée de chaque bloc (min)'), keyboardType: TextInputType.number),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Annuler')),
+                      FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Découper')),
+                    ],
+                  ),
+                );
+                if (ok == true) {
+                  final n = int.tryParse(count.text) ?? 3;
+                  final m = int.tryParse(mins.text) ?? 45;
+                  final created = await store.splitTaskIntoBlocks(event.title, n.clamp(2, 10), m.clamp(15, 240));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('${created.length} bloc(s) créé(s) sur les prochains jours ✓'), duration: const Duration(seconds: 2)),
+                    );
+                  }
+                }
+              },
+            ),
             if (event.isTask) ...[
               ListTile(
                 leading: Icon(event.done ? Icons.check_box_outline_blank : Icons.check_box_outlined),

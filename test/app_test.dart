@@ -382,7 +382,7 @@ group('thèmes nommés', () {
 
   test('saisie rapide naturelle : jour + heure + priorité + durée', () async {
     store = PlannerStore(notifications: null);
-    final ev = quickAdd('dentiste jeu 14h urgent');
+    final ev = await quickAdd('dentiste jeu 14h urgent');
     expect(ev, isNotNull);
     expect(ev!.title.toLowerCase(), contains('dentiste'));
     expect(ev.startMinutes, 14 * 60);
@@ -390,17 +390,63 @@ group('thèmes nommés', () {
     expect(ev.date.weekday, 4); // un jeudi
     expect(store.events, contains(ev));
     // durée implicite « 14h-16h30 »
-    final ev2 = quickAdd('réunion ven 14h-16h30');
+    final ev2 = await quickAdd('réunion ven 14h-16h30');
     expect(ev2, isNotNull);
     expect(ev2!.startMinutes, 14 * 60);
     expect(ev2.endMinutes, 16 * 60 + 30);
     expect(ev2.date.weekday, 5); // un vendredi
     // sans heure = tâche, « demain » = jour suivant
-    final ev3 = quickAdd('acheter du pain demain');
+    final ev3 = await quickAdd('acheter du pain demain');
     expect(ev3, isNotNull);
     expect(ev3!.isTask, true);
     final now = DateTime.now();
     expect(ev3.date, DateTime(now.year, now.month, now.day).add(const Duration(days: 1)));
+  });
+
+  test('saisie rapide : moments de journée, durées, catégorie auto', () async {
+    store = PlannerStore(notifications: null);
+    store.categories.addAll(defaultCategories());
+    // « demain matin » = 9 h, « pendant 2h » = durée 120 min
+    final ev = await quickAdd('réviser le dossier client demain matin pendant 2h');
+    expect(ev, isNotNull);
+    expect(ev!.startMinutes, 9 * 60);
+    expect(ev.endMinutes, 11 * 60);
+    final now = DateTime.now();
+    expect(ev.date, DateTime(now.year, now.month, now.day).add(const Duration(days: 1)));
+    // « dossier client » → catégorie Pro (mot-clé)
+    expect(ev.categoryId, 'pro');
+    expect(ev.title.toLowerCase(), contains('réviser'));
+    // « ce soir » = 19 h, « 45 minutes »
+    final ev2 = await quickAdd('appel ce soir pendant 45 minutes');
+    expect(ev2, isNotNull);
+    expect(ev2!.startMinutes, 19 * 60);
+    expect(ev2.endMinutes, 19 * 60 + 45);
+    expect(ev2.date, DateTime(now.year, now.month, now.day));
+    // « dentiste » → Santé
+    final ev3 = await quickAdd('dentiste jeudi');
+    expect(ev3!.categoryId, 'sante');
+  });
+
+  test('assistant local : découpage en blocs + réorganisation du reste de la journée', () async {
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    final d = DateTime(today.year, today.month, today.day);
+    final blocks = await store.splitTaskIntoBlocks('préparer le lancement', 3, 45, from: d);
+    expect(blocks.length, 3);
+    expect(blocks[0].startMinutes, 9 * 60);
+    expect(blocks[0].endMinutes, 9 * 60 + 45);
+    expect(blocks[1].date, d.add(const Duration(days: 1)));
+    // réorganisation : blocs de 10h et 14h, maintenant ~12h → le 14h reste, rien avant
+    await store.addEvent(PlannerEvent(id: 'r1', title: 'A', date: d, startMinutes: 10 * 60, endMinutes: 11 * 60));
+    await store.addEvent(PlannerEvent(id: 'r2', title: 'B', date: d, startMinutes: 14 * 60, endMinutes: 15 * 60));
+    final now = DateTime.now();
+    final nowMin = now.hour * 60 + now.minute;
+    if (nowMin < 14 * 60) {
+      final moved = await store.reorganizeRestOfDay(d);
+      expect(moved, greaterThanOrEqualTo(0));
+      final b = store.events.firstWhere((e) => e.id == 'r2');
+      expect(b.startMinutes! >= nowMin, true); // jamais dans le passé
+    }
   });
 
   test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {
@@ -460,6 +506,33 @@ group('thèmes nommés', () {
     expect(store.inbox.first.text, 'premier');
   });
 
+  test('shopping façon Noublipo : magasins + récurrent hebdo', () async {
+    store = PlannerStore(notifications: null);
+    await store.addShop('Lidl', 0xFF2563EB);
+    await store.addShop('Marché', 0xFF16A34A);
+    expect(store.shops.length, 2);
+    final shop = store.shops.first;
+    await store.addInboxItem('lait', shopId: shop.id);
+    await store.addInboxItem('pain', shopId: shop.id, recurring: true);
+    expect(store.inbox.length, 2);
+    expect(store.inbox.first.shopId, shop.id);
+    // supprimer un élément récurrent -> il revient dans 7 jours
+    final rec = store.inbox.firstWhere((x) => x.recurring);
+    await store.removeInboxItem(rec.id);
+    expect(store.inbox.where((x) => x.text == 'pain').length, 1);
+    expect(store.inbox.firstWhere((x) => x.text == 'pain').recurring, true);
+    // « vider » garde les récurrents
+    await store.clearInbox();
+    expect(store.inbox.length, 1);
+    expect(store.inbox.first.text, 'pain');
+    // supprimer un magasin -> les éléments perdent leur magasin
+    await store.removeShop(shop.id);
+    expect(store.inbox.first.shopId, isNull);
+    // préférences culinaires
+    await store.updateSettings(store.settings.copyWith(culinaryPrefs: ['végan', 'sans lactose']));
+    expect(store.settings.culinaryPrefs, ['végan', 'sans lactose']);
+  });
+
   testWidgets('panneau inbox : bouton appbar ouvre le panneau avec les éléments', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);
@@ -469,7 +542,7 @@ group('thèmes nommés', () {
     // le panneau est fermé au départ
     expect(find.byType(InboxPanel), findsNothing);
     // clic sur le bouton boîte de réception de l'appbar
-    await tester.tap(find.byTooltip('Boîte de réception (vide-tête → glisser sur l’agenda)'));
+    await tester.tap(find.byTooltip('Boîte de réception : ajoutez ici, glissez sur l’agenda ensuite'));
     await tester.pumpAndSettle();
     expect(find.byType(InboxPanel), findsOneWidget);
     expect(find.text('appeler le plombier'), findsOneWidget);

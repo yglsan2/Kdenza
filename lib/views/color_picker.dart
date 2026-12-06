@@ -150,7 +150,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    tooltip: 'Pipette : prélève une couleur de l’écran (version web, navigateur récent)',
+                    tooltip: 'Pipette : prélève une couleur directement sur l’écran',
                     icon: const Icon(Icons.colorize),
                     onPressed: () async {
                       final c = await pickScreenColor();
