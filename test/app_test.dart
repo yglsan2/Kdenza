@@ -142,12 +142,12 @@ void main() {
     test('défauts vifs façon Aviniti + personnalisation persistée', () {
       const def = PlannerSettings();
       expect(def.weekdayColor(1), 0xFF7C3AED); // lundi violet profond
-      expect(def.weekdayColor(2), 0xFF2563EB); // mardi bleu roi
+      expect(def.weekdayColor(2), 0xFF1D4ED8); // mardi bleu profond
       expect(def.weekdayColor(3), 0xFF0D9488); // mercredi teal
       expect(def.weekdayColor(4), 0xFF16A34A); // jeudi vert vif
       expect(def.weekdayColor(5), 0xFFCA8A04); // vendredi ambre doré
       expect(def.weekdayColor(6), 0xFFEA580C); // samedi orange vif
-      expect(def.weekdayColor(7), 0xFFE11D48); // dimanche rose profond
+      expect(def.weekdayColor(7), 0xFF9F1239); // dimanche cramoisi profond
       final custom = def.copyWith(weekdayColors: List<int>.filled(7, 0xFF123456));
       expect(custom.weekdayColor(3), 0xFF123456);
       // aller-retour JSON
