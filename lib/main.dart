@@ -134,6 +134,39 @@ class _HomeShellState extends State<HomeShell> {
           child: Container(height: 1, color: store.settings.darkMode ? Color(store.settings.accentColor).withValues(alpha: 0.4) : Colors.transparent),
         ),
         actions: [
+          // bouton de visualisation : change de page (Semaine / Jour / Mois / Notes / Recherche / Année)
+          PopupMenuButton<int>(
+            tooltip: 'Changer de visualisation',
+            icon: const Icon(Icons.view_carousel_outlined),
+            onSelected: (i) => setState(() => _index = i),
+            itemBuilder: (_) {
+              final loc = store.settings.locale;
+              final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabNotes', loc), t('tabSearch', loc), t('tabYear', loc)];
+              final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.sticky_note_2, Icons.search, Icons.grid_view];
+              return List.generate(6, (i) => PopupMenuItem<int>(
+                    value: i,
+                    child: Row(children: [
+                      Icon(icons[i], size: 20, color: _index == i ? Color(store.settings.accentColor) : null),
+                      const SizedBox(width: 10),
+                      Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? Color(store.settings.accentColor) : null)),
+                      if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: Color(store.settings.accentColor))],
+                    ]),
+                  ));
+            },
+          ),
+          // bouton du nombre de jours affichés en vue semaine : 7 j / 5 j / VSD / WE / 1 j
+          PopupMenuButton<int>(
+            tooltip: 'Jours affichés en vue semaine',
+            icon: const Icon(Icons.calendar_view_week),
+            onSelected: (v) => store.updateSettings(store.settings.copyWith(daySpan: v)),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 7, child: Text('7 j — semaine complète')),
+              PopupMenuItem(value: 5, child: Text('5 j — lun–ven')),
+              PopupMenuItem(value: 3, child: Text('VSD — ven, sam, dim')),
+              PopupMenuItem(value: 2, child: Text('WE — week-end (sam, dim)')),
+              PopupMenuItem(value: 1, child: Text('1 j — un seul jour')),
+            ],
+          ),
           // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
           IconButton(
             tooltip: 'Langue',
@@ -240,18 +273,8 @@ class _HomeShellState extends State<HomeShell> {
         },
         child: IndexedStack(index: _index, children: pages),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.view_week_outlined), selectedIcon: const Icon(Icons.view_week), label: t('tabWeek', store.settings.locale)),
-          NavigationDestination(icon: const Icon(Icons.today_outlined), selectedIcon: const Icon(Icons.today), label: t('tabDay', store.settings.locale)),
-          NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month), label: t('tabMonth', store.settings.locale)),
-          NavigationDestination(icon: const Icon(Icons.sticky_note_2_outlined), selectedIcon: const Icon(Icons.sticky_note_2), label: t('tabNotes', store.settings.locale)),
-          NavigationDestination(icon: const Icon(Icons.search_outlined), selectedIcon: const Icon(Icons.search), label: t('tabSearch', store.settings.locale)),
-          NavigationDestination(icon: const Icon(Icons.grid_view_outlined), selectedIcon: const Icon(Icons.grid_view), label: t('tabYear', store.settings.locale)),
-        ],
-      ),
+      // plus de barre de navigation en bas : tout passe par le bouton de
+      // visualisation en haut, pour laisser toute la hauteur à la grille
     );
   }
 }

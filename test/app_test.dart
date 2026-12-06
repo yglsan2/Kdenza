@@ -2,6 +2,7 @@ import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:agenda_libre/views/week_strip.dart';
+import 'package:agenda_libre/views/month_view.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
@@ -203,9 +204,8 @@ void main() {
       await tester.pumpAndSettle();
       // la grille time-blocking est bien la vue par défaut
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      // sélecteur de vue 7/5/VSD/WE/1 j présent
-      expect(find.text('7 j'), findsOneWidget);
-      expect(find.text('VSD'), findsOneWidget);
+      // plus de barre de navigation en bas (espace maximal pour la grille)
+      expect(find.byType(NavigationBar), findsNothing);
       // plus de double affichage des jours (bandeau supprimé de la vue semaine)
       expect(find.byType(WeekStrip), findsNothing);
       // gouttière des heures : toute la plage 8 h → 0 h
@@ -213,13 +213,16 @@ void main() {
       expect(find.text('23h'), findsOneWidget);
     });
 
-    testWidgets('le sélecteur VSD bascule bien la vue en 3 jours (ven–dim)', (tester) async {
+    testWidgets('le bouton "jours affichés" (haut) bascule la vue en VSD puis 7 j', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 7);
-      await tester.tap(find.text('VSD'));
+      // ouvre le menu du bouton calendrier en haut, puis choisit VSD
+      await tester.tap(find.byTooltip('Jours affichés en vue semaine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('VSD — ven, sam, dim'));
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 3);
       // la grille n'affiche plus que VEN / SAM / DIM
@@ -227,12 +230,26 @@ void main() {
       expect(find.text('SAM'), findsWidgets);
       expect(find.text('DIM'), findsWidgets);
       expect(find.text('LUN'), findsNothing);
-      expect(find.text('MAR'), findsNothing);
-      // retour à 7 jours
-      await tester.tap(find.text('7 j'));
+      // retour à 7 jours via le même bouton
+      await tester.tap(find.byTooltip('Jours affichés en vue semaine'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7 j — semaine complète'));
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 7);
       expect(find.text('LUN'), findsWidgets);
+    });
+
+    testWidgets('le bouton de visualisation (haut) change de page', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Changer de visualisation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mois'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget);
+      expect(find.byType(BlockWeekGrid), findsNothing);
     });
   });
 

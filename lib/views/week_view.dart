@@ -89,8 +89,8 @@ class _WeekViewState extends State<WeekView> {
             ],
           ),
         ),
-        // sélecteur de vue visible : 7 j / 5 j / VSD / week-end / 1 jour
-        SpanSwitcher(weekStart: _weekStart),
+        // sélecteur 7 j / 5 j / VSD / WE / 1 j déplacé dans le bouton haut
+        // (icône calendrier de la barre d'actions) pour gagner de la place
         // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
         // (le bandeau de rectangles de jours est supprimé : la grille affiche déjà
         // les 7 jours en pastilles colorées, pas de double affichage)
@@ -312,88 +312,6 @@ class CategoryStrip extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Sélecteur de présentation de la semaine, toujours visible :
-/// **7 j** (semaine), **5 j** (lun–ven), **VSD** (ven–dim), **WE** (sam–dim), **1 j**.
-/// Un tap change immédiatement le nombre de jours affichés.
-class SpanSwitcher extends StatelessWidget {
-  const SpanSwitcher({super.key, required this.weekStart});
-
-  final DateTime weekStart;
-
-  static const _items = <int, String>{
-    7: '7 j',
-    5: '5 j',
-    3: 'VSD',
-    2: 'WE',
-    1: '1 j',
-  };
-
-  static const _tooltips = <int, String>{
-    7: 'Semaine complète — 7 jours',
-    5: '5 jours — lundi au vendredi',
-    3: 'VSD — vendredi, samedi, dimanche',
-    2: 'Week-end — samedi et dimanche',
-    1: 'Un seul jour',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    // ListenableBuilder local : le sélecteur se met à jour immédiatement au clic
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) {
-        final s = store.settings;
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        final accent = Color(s.accentColor);
-        return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
-      child: Row(
-        children: [
-          for (final e in _items.entries)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Tooltip(
-                  message: _tooltips[e.key]!,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => store.updateSettings(s.copyWith(daySpan: e.key)),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      decoration: BoxDecoration(
-                        color: s.daySpan == e.key
-                            ? accent.withValues(alpha: dark ? 0.95 : 0.85)
-                            : accent.withValues(alpha: dark ? 0.12 : 0.07),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: accent.withValues(alpha: s.daySpan == e.key ? 1 : 0.45),
-                          width: s.daySpan == e.key ? 1.6 : 1,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          e.value,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: s.daySpan == e.key ? FontWeight.w800 : FontWeight.w600,
-                            color: s.daySpan == e.key ? Colors.white : accent.withValues(alpha: dark ? 0.95 : 1),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-        );
-      },
     );
   }
 }
