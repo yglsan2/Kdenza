@@ -7,6 +7,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'engine.dart';
 import 'models.dart';
 import 'recurrence.dart';
 import 'sounds.dart';
@@ -436,6 +437,48 @@ class PlannerStore extends ChangeNotifier {
         notifyListeners();
       }
       return moved;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Planification auto de la journée (façon Motion) : place les tâches sans heure
+  /// de [day] dans les trous libres de la journée, à partir de 9 h (ou de maintenant).
+  /// Retourne le nombre de tâches planifiées.
+  Future<int> autoPlanDay(DateTime day) async {
+    try {
+      final now = DateTime.now();
+      final d = DateTime(day.year, day.month, day.day);
+      final isToday = d == DateTime(now.year, now.month, now.day);
+      final tasks = eventsOn(d).where((e) => e.isTask && !e.done).toList();
+      if (tasks.isEmpty) return 0;
+      // durée estimée par défaut : 45 min par tâche
+      const block = 45;
+      final slots = findFreeSlots(
+        events: visibleEvents,
+        from: isToday ? now : d.add(const Duration(hours: 9)),
+        durationMinutes: block,
+        daysAhead: 1,
+        startHour: isToday ? now.hour : 9,
+        endHour: settings.gridEndHour > 0 ? settings.gridEndHour : 20,
+        maxResults: tasks.length,
+      );
+      var placed = 0;
+      for (var i = 0; i < tasks.length && i < slots.length; i++) {
+        final t = tasks[i];
+        final s = slots[i];
+        events[events.indexWhere((x) => x.id == t.id)] = t.copyWith(
+          date: s.day,
+          startMinutes: s.startMinutes,
+          endMinutes: s.endMinutes,
+        );
+        placed++;
+      }
+      if (placed > 0) {
+        await _save();
+        notifyListeners();
+      }
+      return placed;
     } catch (_) {
       return 0;
     }

@@ -6,6 +6,7 @@ import '../palette.dart';
 import 'color_picker.dart';
 import '../store.dart';
 import 'widgets.dart';
+import 'inbox_panel.dart' show showEditShopDialog;
 
 /// Bottom sheet d'édition d'un événement/tâche : titre, jour, horaires,
 /// catégorie (code couleur), récurrence, rappel, note. Tout est gratuit.
@@ -63,6 +64,7 @@ class _EventEditorState extends State<_EventEditor> {
   bool _done = false;
   String _owner = 'moi';
   int _priority = 0;
+  String? _shopId;
 
   @override
   void initState() {
@@ -91,6 +93,7 @@ class _EventEditorState extends State<_EventEditor> {
     _done = e?.done ?? false;
     _owner = e?.owner ?? widget.store.settings.profile;
     _priority = e?.priority ?? 0;
+    _shopId = e?.shopId;
   }
 
   @override
@@ -185,6 +188,7 @@ class _EventEditorState extends State<_EventEditor> {
       carried: widget.event?.carried ?? false,
       owner: _owner,
       priority: _priority,
+      shopId: _shopId,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -354,6 +358,37 @@ class _EventEditorState extends State<_EventEditor> {
                 DropdownMenuItem(value: 'invite', child: Text('Invité')),
               ],
               onChanged: (v) => setState(() => _owner = v ?? 'moi'),
+            ),
+            const SizedBox(height: 12),
+            // magasin (listes de courses) — directement dans la fenêtre contextuelle
+            DropdownButtonFormField<String?>(
+              initialValue: _shopId,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Magasin (courses)',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.storefront_outlined, size: 18),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('Aucun magasin')),
+                for (final sh in widget.store.shops)
+                  DropdownMenuItem<String?>(
+                    value: sh.id,
+                    child: Row(children: [
+                      Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
+                      Text(sh.name),
+                    ]),
+                  ),
+                const DropdownMenuItem<String?>(value: '__new__', child: Text('＋ Nouveau magasin…')),
+              ],
+              onChanged: (v) async {
+                if (v == '__new__') {
+                  await showEditShopDialog(context);
+                  if (mounted) setState(() {}); // rafraîchit la liste des magasins
+                  return;
+                }
+                setState(() => _shopId = v);
+              },
             ),
             const SizedBox(height: 12),
             // code couleur : catégories

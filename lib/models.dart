@@ -160,6 +160,7 @@ class PlannerEvent {
     this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
     this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
     this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
+    this.shopId, // magasin associé (listes de courses, pastille de couleur façon Noublipo)
   });
 
   final String id;
@@ -177,6 +178,7 @@ class PlannerEvent {
   final bool carried;
   final String owner;
   final int priority;
+  final String? shopId; // magasin (courses)
 
   bool get isTask => startMinutes == null;
 
@@ -195,6 +197,7 @@ class PlannerEvent {
     bool? carried,
     String? owner,
     int? priority,
+    String? shopId,
   }) =>
       PlannerEvent(
         id: id,
@@ -212,6 +215,7 @@ class PlannerEvent {
         carried: carried ?? this.carried,
         owner: owner ?? this.owner,
         priority: priority ?? this.priority,
+        shopId: shopId ?? this.shopId,
       );
 
   Map<String, dynamic> toJson() => {
@@ -230,6 +234,7 @@ class PlannerEvent {
         'carried': carried,
         'owner': owner,
         'priority': priority,
+        'shopId': shopId,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -249,6 +254,7 @@ class PlannerEvent {
         carried: j['carried'] as bool? ?? false,
         owner: (j['owner'] as String?) ?? 'moi',
         priority: (j['priority'] as num?)?.toInt() ?? 0,
+        shopId: j['shopId'] as String?,
       );
   }
 }
@@ -384,7 +390,9 @@ class PlannerSettings {
     this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
     this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
-    this.aiEnabled = false, // assistant IA optionnel (Mistral, UE) — désactivé par défaut, 100 % local sinon
+    this.aiEnabled = false, // assistant IA optionnel — désactivé par défaut, 100 % local sinon
+    this.aiProvider = 'gemini', // fournisseur IA : 'gemini' (Google, tier gratuit) ou 'mistral' (Paris, UE)
+    this.aiModel = '', // modèle ; vide = défaut du fournisseur (gemini-3.1-flash-lite / mistral-small-latest)
     this.aiApiKey = '', // clé API Mistral, saisie localement, jamais envoyée ailleurs qu'à api.mistral.ai
   });
 
@@ -426,6 +434,8 @@ class PlannerSettings {
   final String appTheme;
   final bool swipeGestures;
   final bool aiEnabled;
+  final String aiProvider; // 'gemini' | 'mistral'
+  final String aiModel; // vide = défaut du fournisseur
   final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
   final bool widgetEnabled;
   final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
@@ -482,6 +492,8 @@ class PlannerSettings {
     String? locale,
     String? profile,
     bool? aiEnabled,
+    String? aiProvider,
+    String? aiModel,
     String? aiApiKey,
     String? appTheme,
     bool? swipeGestures,
@@ -523,6 +535,8 @@ class PlannerSettings {
         notifStyle: notifStyle ?? this.notifStyle,
         markers: markers ?? this.markers,
         aiEnabled: aiEnabled ?? this.aiEnabled,
+        aiProvider: aiProvider ?? this.aiProvider,
+        aiModel: aiModel ?? this.aiModel,
         aiApiKey: aiApiKey ?? this.aiApiKey,
         locale: locale ?? this.locale,
         profile: profile ?? this.profile,
@@ -565,6 +579,8 @@ class PlannerSettings {
         'morningHour': morningHour,
         'ongoingNotification': ongoingNotification,
         'aiEnabled': aiEnabled,
+        'aiProvider': aiProvider,
+        'aiModel': aiModel,
         'aiApiKey': aiApiKey,
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
@@ -616,6 +632,8 @@ class PlannerSettings {
         markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
         locale: (j['locale'] as String?) ?? 'fr',
         aiEnabled: j['aiEnabled'] as bool? ?? false,
+        aiProvider: (j['aiProvider'] as String?) ?? 'gemini',
+        aiModel: (j['aiModel'] as String?) ?? '',
         aiApiKey: (j['aiApiKey'] as String?) ?? '',
         profile: (j['profile'] as String?) ?? 'moi',
         // migrations v9/v10 : thème nommé ; v10 renomme 'aviniti' en 'purple_neon' (nom original)

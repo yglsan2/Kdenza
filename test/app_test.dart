@@ -10,6 +10,7 @@ import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/quick_add.dart';
 import 'package:agenda_libre/engine.dart';
+import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
@@ -447,6 +448,35 @@ group('thèmes nommés', () {
       final b = store.events.firstWhere((e) => e.id == 'r2');
       expect(b.startMinutes! >= nowMin, true); // jamais dans le passé
     }
+  });
+
+  test('chercheur de créneaux libres + planification auto + intention « créneau pour »', () async {
+    store = PlannerStore(notifications: null);
+    store.categories.addAll(defaultCategories());
+    final now = DateTime.now();
+    final d = DateTime(now.year, now.month, now.day);
+    // jour occupé 9h-10h et 14h-15h
+    await store.addEvent(PlannerEvent(id: 'b1', title: 'A', date: d, startMinutes: 9 * 60, endMinutes: 10 * 60));
+    await store.addEvent(PlannerEvent(id: 'b2', title: 'B', date: d, startMinutes: 14 * 60, endMinutes: 15 * 60));
+    final slots = findFreeSlots(events: store.visibleEvents, from: d.add(const Duration(hours: 8)), durationMinutes: 60, daysAhead: 1, startHour: 8, endHour: 20, maxResults: 5);
+    expect(slots, isNotEmpty);
+    expect(slots.first.startMinutes, 8 * 60); // premier trou d'1 h = 8 h (avant le bloc de 9 h)
+    // intention « créneau pour sport 1h »
+    final ev = await quickAdd('créneau pour sport 1h');
+    expect(ev, isNotNull);
+    expect(ev!.startMinutes, isNotNull);
+    expect(ev.endMinutes! - ev.startMinutes!, 60);
+    expect(ev.title.toLowerCase(), contains('sport'));
+    // planification auto : 2 tâches sans heure sur DEMAIN → placées dans des trous (test déterministe)
+    final tomorrow = d.add(const Duration(days: 1));
+    await store.addEvent(PlannerEvent(id: 't1', title: 'tâche 1', date: tomorrow));
+    await store.addEvent(PlannerEvent(id: 't2', title: 'tâche 2', date: tomorrow));
+    final placed = await store.autoPlanDay(tomorrow);
+    expect(placed, 2);
+    expect(store.eventsOn(tomorrow).where((e) => e.id == 't1').single.startMinutes, isNotNull);
+    // catégorie auto via engine
+    expect(guessCategoryId('réviser le rapport client', store.categories), 'pro');
+    expect(guessCategoryId('aller chez le dentiste', store.categories), 'sante');
   });
 
   test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {

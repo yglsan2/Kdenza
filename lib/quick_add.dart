@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'ai.dart';
+import 'engine.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -16,34 +17,6 @@ import 'store.dart';
 ///   retiré du titre et associé à l'événement
 /// - priorité : le mot « urgent » ou « !! » donne priorité haute (2)
 /// - le reste du texte devient le titre de l'événement
-
-/// Devine la catégorie d'une saisie d'après des mots-clés, en s'appuyant sur
-/// les noms des catégories existantes (ex. « Pro », « Perso », « Santé »…).
-/// Retourne null si aucun mot-clé ne colle.
-String? _guessCategoryId(String lower) {
-  final kw = <String, List<String>>{
-    'pro': ['travail', 'pro', 'client', 'dossier', 'révis', 'revis', 'rapport', 'projet', 'code', 'réunion', 'reunion', 'appel', 'mail', 'admin', 'papiers', 'banque', 'compta', 'deep work', 'focus', 'bureau', 'présentation', 'presentation', 'livrable', 'code', 'dev', 'développement', 'developpement'],
-    'perso': ['perso', 'course', 'courses', 'ménage', 'menage', 'lessive', 'maison', 'jardinage', 'bricolage', 'shopping', 'acheter'],
-    'famille': ['famille', 'enfant', 'enfants', 'école', 'ecole', 'parent', 'repas famille', 'anniversaire'],
-    'sante': ['santé', 'sante', 'médecin', 'medecin', 'dentiste', 'pharmacie', 'sport', 'gym', 'yoga', 'kiné', 'kine', 'psy', 'thérapie', 'therapie', 'vaccin'],
-    'loisirs': ['loisir', 'loisirs', 'film', 'série', 'serie', 'lecture', 'jeu', 'jeux', 'guitare', 'musique', 'cinéma', 'cinema', 'restaurant', 'voyage', 'vacances', 'ami', 'amis', 'soirée', 'soiree', 'fête', 'fete', 'birthday', 'anniv'],
-  };
-  String? bestId;
-  var bestScore = 0;
-  for (final c in store.categories) {
-    final cn = _norm(c.name);
-    final keys = kw[cn] ?? (cn.isNotEmpty ? [cn] : <String>[]);
-    var score = 0;
-    for (final k in keys) {
-      if (k.isNotEmpty && lower.contains(k)) score += k.length; // mots longs = plus précis
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestId = c.id;
-    }
-  }
-  return bestId;
-}
 
 /// Normalise une chaîne : minuscules, sans accents.
 String _norm(String s) => s
@@ -180,7 +153,45 @@ Future<PlannerEvent?> quickAdd(String input) async {
     }
     // catégorisation auto par mots-clés (Travail profond / Admin / Perso…) :
     // on mappe sur les catégories existantes (Pro, Perso, Famille, Santé, Loisirs, Divers…)
-    categoryId ??= _guessCategoryId(lower);
+    categoryId ??= guessCategoryId(text, store.categories);
+
+    // --- intention « trouver un créneau » : « créneau pour sport 1h », « dispo pour un appel de 30 min » ---
+    if (RegExp(r'cr[ée]neau|trouver|disponib|libre').hasMatch(lower)) {
+      var slotDur = durMin ?? 60;
+      final slotDurRe = RegExp(r'(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?', caseSensitive: false);
+      final sm = slotDurRe.firstMatch(text);
+      if (sm != null) {
+        final n = int.parse(sm.group(1)!);
+        slotDur = sm.group(2)!.toLowerCase().startsWith('h') ? n * 60 : n;
+        text = text.replaceFirst(sm.group(0)!, '');
+      }
+      // nettoie les mots de l'intention
+      text = text.replaceAll(RegExp(r'cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*', caseSensitive: false), ' ');
+      final slots = findFreeSlots(
+        events: store.visibleEvents,
+        from: DateTime.now(),
+        durationMinutes: slotDur.clamp(15, 8 * 60),
+        daysAhead: 7,
+        startHour: store.settings.gridStartHour,
+        endHour: store.settings.gridEndHour > 0 ? store.settings.gridEndHour : 24,
+        maxResults: 1,
+      );
+      if (slots.isNotEmpty) {
+        final s0 = slots.first;
+        final title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        final ev = PlannerEvent(
+          id: 'e_${DateTime.now().microsecondsSinceEpoch}_slot',
+          title: title.isEmpty ? 'Nouveau bloc' : title,
+          date: s0.day,
+          startMinutes: s0.startMinutes,
+          endMinutes: s0.endMinutes,
+          categoryId: categoryId,
+          owner: store.settings.profile,
+        );
+        store.addEvent(ev);
+        return ev;
+      }
+    }
 
     // si rien n'a été compris (ni jour ni heure) et l'IA optionnelle est activée,
     // on tente un parse distant (Mistral, européen) — voir lib/ai.dart
@@ -278,8 +289,13 @@ class _QuickAddBarState extends State<QuickAddBar> {
         style: const TextStyle(fontSize: 13),
         decoration: InputDecoration(
           isDense: true,
-          prefixIcon: const Icon(Icons.bolt, size: 16),
-          hintText: 'Ajout rapide : « dentiste jeu 14h »…',
+          // ✨ quand l'assistant IA est activé, ⚡ sinon (100 % local)
+          prefixIcon: store.settings.aiEnabled
+              ? const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFFFB300))
+              : const Icon(Icons.bolt, size: 16),
+          hintText: store.settings.aiEnabled
+              ? 'Ajout rapide (IA activée) : « réviser le dossier demain matin pendant 2h »…'
+              : 'Ajout rapide : « dentiste jeu 14h »…',
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           enabledBorder: OutlineInputBorder(

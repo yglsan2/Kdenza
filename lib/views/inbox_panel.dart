@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../store.dart';
+import 'color_picker.dart';
 
 /// Boîte de réception rétractable (façon Sunsama / Akiflow / Morgen) :
 /// on y vide sa tête, puis on glisse les éléments importants sur l'agenda
@@ -348,4 +349,58 @@ class _InboxPanelState extends State<InboxPanel> {
       ),
     );
   }
+}
+
+/// Boîte de dialogue « Nouveau magasin » (nom + pastille de couleur prédéfinie
+/// ou perso via pipette/hex) — partagée entre Réglages et l'éditeur d'événement.
+Future<void> showEditShopDialog(BuildContext context) async {
+  final name = TextEditingController();
+  var color = 0xFF2563EB;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Nouveau magasin'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du magasin (ex. Lidl, marché…)'), autofocus: true),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final c in const [0xFF2563EB, 0xFF16A34A, 0xFFEA580C, 0xFF9F1239, 0xFF7C3AED, 0xFF0D9488, 0xFFDB2777, 0xFF90A4AE])
+                  GestureDetector(
+                    onTap: () => setState(() => color = c),
+                    child: CircleAvatar(
+                      radius: 14,
+                      backgroundColor: Color(c),
+                      child: color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 16),
+                  label: const Text('Pipette / hex…'),
+                  onPressed: () async {
+                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur du magasin');
+                    if (picked != null) setState(() => color = picked);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () {
+              if (name.text.trim().isNotEmpty) store.addShop(name.text.trim(), color);
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Ajouter'),
+          ),
+        ],
+      ),
+    ),
+  );
 }

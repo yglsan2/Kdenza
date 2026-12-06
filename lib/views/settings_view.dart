@@ -12,6 +12,7 @@ import '../palette.dart';
 import '../sounds.dart';
 import 'color_picker.dart';
 import 'lock_view.dart';
+import 'inbox_panel.dart' show showEditShopDialog;
 import '../store.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
@@ -460,7 +461,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.add_business_outlined),
             title: const Text('Ajouter un magasin…'),
-            onTap: () => _editShop(context),
+            onTap: () => showEditShopDialog(context),
           ),
           // préférences culinaires : tags affichés dans l'inbox
           ...store.settings.culinaryPrefs.map(
@@ -484,9 +485,98 @@ class SettingsView extends StatelessWidget {
           SwitchListTile(
             secondary: const Icon(Icons.auto_awesome_outlined),
             title: const Text('Assistant IA pour les saisies floues'),
-            subtitle: const Text('hors ligne par défaut ; l’IA (Mistral, Europe) n’est appelée que si la saisie locale échoue'),
+            subtitle: const Text('hors ligne par défaut ; l’IA (Mistral, Europe, tier gratuit) n’est appelée que si la saisie locale échoue'),
             value: s.aiEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(aiEnabled: v)),
+          ),
+          // fournisseur IA au choix
+          ListTile(
+            leading: const Icon(Icons.swap_horiz),
+            title: const Text('Fournisseur IA'),
+            trailing: DropdownButton<String>(
+              value: s.aiProvider == 'mistral' ? 'mistral' : 'gemini',
+              items: const [
+                DropdownMenuItem(value: 'gemini', child: Text('Gemini (Google, gratuit)')),
+                DropdownMenuItem(value: 'mistral', child: Text('Mistral (Paris, UE, gratuit)')),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(aiProvider: v)) : null,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.model_training_outlined),
+            title: const Text('Modèle IA'),
+            subtitle: Text(s.aiModel.isEmpty ? 'par défaut : ${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'} (gratuit)' : s.aiModel),
+            onTap: () async {
+              final ctrl = TextEditingController(text: s.aiModel);
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Modèle IA'),
+                  content: TextField(
+                    controller: ctrl,
+                    decoration: InputDecoration(
+                      labelText: 'Nom du modèle',
+                      hintText: s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite',
+                    ),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+                  ],
+                ),
+              );
+              if (ok == true) store.updateSettings(s.copyWith(aiModel: ctrl.text.trim()));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.link_outlined, color: Color(0xFF6366F1)),
+            title: const Text('Créer ma clé API gratuite (Gemini)'),
+            subtitle: const Text('aistudio.google.com → « Get API key » (offre gratuite incluse)'),
+            onTap: () async {
+              const url = 'https://aistudio.google.com/apikey';
+              try {
+                if (Platform.isWindows) {
+                  await Process.run('cmd', ['/c', 'start', '', url]);
+                } else if (Platform.isMacOS) {
+                  await Process.run('open', [url]);
+                } else if (Platform.isAndroid) {
+                  await Process.run('am', ['start', '-a', 'android.intent.action.VIEW', '-d', url]);
+                } else if (Platform.isLinux) {
+                  await Process.run('xdg-open', [url]);
+                }
+              } catch (_) {
+                // si l'ouverture auto échoue, l'URL reste affichée à copier
+              }
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Si le navigateur ne s’ouvre pas, copiez : aistudio.google.com/apikey')),
+                );
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.link_outlined, color: Color(0xFFFA6A2A)),
+            title: const Text('Créer ma clé API gratuite (Mistral, Paris)'),
+            subtitle: const Text('console.mistral.ai → « API keys » → « Create API key »'),
+            onTap: () async {
+              const url = 'https://console.mistral.ai/api-keys/';
+              try {
+                if (Platform.isWindows) {
+                  await Process.run('cmd', ['/c', 'start', '', url]);
+                } else if (Platform.isMacOS) {
+                  await Process.run('open', [url]);
+                } else if (Platform.isAndroid) {
+                  await Process.run('am', ['start', '-a', 'android.intent.action.VIEW', '-d', url]);
+                } else if (Platform.isLinux) {
+                  await Process.run('xdg-open', [url]);
+                }
+              } catch (_) {}
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Si le navigateur ne s’ouvre pas, copiez : console.mistral.ai/api-keys/')),
+                );
+              }
+            },
           ),
           ListTile(
             leading: const Icon(Icons.vpn_key_outlined),
@@ -774,58 +864,6 @@ class SettingsView extends StatelessWidget {
   }
 }
 
-/// Ajoute un magasin (nom + pastille de couleur prédéfinie ou perso) — façon Noublipo.
-Future<void> _editShop(BuildContext context) async {
-  final name = TextEditingController();
-  var color = Palette.categoryColors[3];
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: const Text('Nouveau magasin'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du magasin (ex. Lidl, marché…)'), autofocus: true),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final c in Palette.categoryColors)
-                  GestureDetector(
-                    onTap: () => setState(() => color = c),
-                    child: CircleAvatar(
-                      radius: 14,
-                      backgroundColor: Color(c),
-                      child: color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
-                    ),
-                  ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.colorize, size: 16),
-                  label: const Text('Pipette / hex…'),
-                  onPressed: () async {
-                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur du magasin');
-                    if (picked != null) setState(() => color = picked);
-                  },
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
-          FilledButton(
-            onPressed: () {
-              if (name.text.trim().isNotEmpty) store.addShop(name.text.trim(), color);
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Ajouter'),
-          ),
-        ],
-      ),
-    ),
-  );
-}
 
 /// Ajoute une préférence culinaire (tag affiché dans la boîte de réception « courses »).
 Future<void> _editCulinaryPref(BuildContext context, PlannerSettings s) async {

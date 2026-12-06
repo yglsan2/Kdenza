@@ -150,3 +150,101 @@ List<PlannerEvent> topTasksNow(List<PlannerEvent> allEvents, DateTime now, {int 
   });
   return open.take(max).toList();
 }
+
+/// Créneau libre proposé (chercheur de disponibilités façon Motion / Reclaim).
+class FreeSlot {
+  const FreeSlot(this.day, this.startMinutes, this.endMinutes);
+  final DateTime day;
+  final int startMinutes;
+  final int endMinutes;
+}
+
+/// Cherche les prochains créneaux libres d'au moins [durationMinutes],
+/// entre [startHour] h et [endHour] h, sur [daysAhead] jours à partir de [from].
+/// 100 % local, O(n) sur les événements — instantané.
+List<FreeSlot> findFreeSlots({
+  required List<PlannerEvent> events,
+  required DateTime from,
+  required int durationMinutes,
+  int daysAhead = 7,
+  int startHour = 8,
+  int endHour = 20,
+  int maxResults = 5,
+}) {
+  try {
+    final out = <FreeSlot>[];
+    final first = DateTime(from.year, from.month, from.day);
+    for (var d = 0; d < daysAhead && out.length < maxResults; d++) {
+      final day = first.add(Duration(days: d));
+      // bornes du jour : aujourd'hui → à partir de maintenant
+      var dayStart = startHour * 60;
+      if (d == 0) {
+        final nowMin = from.hour * 60 + from.minute;
+        dayStart = nowMin > dayStart ? ((nowMin / 15).ceil() * 15) : dayStart;
+      }
+      final dayEnd = endHour * 60;
+      // segments occupés triés
+      final busy = events
+          .where((e) => !e.isTask && e.startMinutes != null && e.endMinutes != null)
+          .where((e) => occurrencesInRange(e, day, day).isNotEmpty)
+          .map((e) => [e.startMinutes!.clamp(0, 24 * 60), e.endMinutes!.clamp(0, 24 * 60)])
+          .where((s) => s[1] > s[0])
+          .toList()
+        ..sort((a, b) => a[0].compareTo(b[0]));
+      // parcours des trous entre segments occupés (plusieurs créneaux par trou)
+      var cursor = dayStart;
+      void emit(int gapEnd) {
+        while (gapEnd - cursor >= durationMinutes && out.length < maxResults) {
+          out.add(FreeSlot(day, cursor, cursor + durationMinutes));
+          cursor += durationMinutes;
+        }
+      }
+      for (final b in busy) {
+        emit(b[0]);
+        if (out.length >= maxResults) return out;
+        if (b[1] > cursor) cursor = b[1];
+      }
+      emit(dayEnd);
+    }
+    return out;
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Devine la catégorie d'un texte d'après des mots-clés, en s'appuyant sur
+/// les catégories existantes (Pro, Perso, Famille, Santé, Loisirs, Divers…).
+/// Retourne null si rien ne colle. 100 % local.
+String? guessCategoryId(String text, List<Category> categories) {
+  String norm(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[àâä]'), 'a')
+      .replaceAll(RegExp(r'[éèêë]'), 'e')
+      .replaceAll(RegExp(r'[îï]'), 'i')
+      .replaceAll(RegExp(r'[ôö]'), 'o')
+      .replaceAll(RegExp(r'[ùûü]'), 'u')
+      .replaceAll('ç', 'c');
+  final lower = norm(text);
+  final kw = <String, List<String>>{
+    'pro': ['travail', 'client', 'dossier', 'revis', 'rapport', 'projet', 'code', 'reunion', 'appel', 'mail', 'admin', 'papiers', 'banque', 'compta', 'deep work', 'focus', 'bureau', 'presentation', 'livrable', 'developpement', 'dev '],
+    'perso': ['perso', 'course', 'menage', 'lessive', 'maison', 'jardinage', 'bricolage', 'shopping', 'acheter'],
+    'famille': ['famille', 'enfant', 'ecole', 'parent', 'anniversaire'],
+    'sante': ['sante', 'medecin', 'dentiste', 'pharmacie', 'sport', 'gym', 'yoga', 'kine', 'psy', 'therapie', 'vaccin'],
+    'loisirs': ['loisir', 'film', 'serie', 'lecture', 'jeu', 'guitare', 'musique', 'cinema', 'restaurant', 'voyage', 'vacances', 'ami', 'soiree', 'fete'],
+  };
+  String? bestId;
+  var bestScore = 0;
+  for (final c in categories) {
+    final cn = norm(c.name);
+    final keys = kw[cn] ?? (cn.isNotEmpty ? [cn] : <String>[]);
+    var score = 0;
+    for (final k in keys) {
+      if (k.isNotEmpty && lower.contains(k)) score += k.length;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = c.id;
+    }
+  }
+  return bestId;
+}

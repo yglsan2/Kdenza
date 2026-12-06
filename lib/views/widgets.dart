@@ -68,6 +68,14 @@ class EventTile extends StatelessWidget {
                     margin: const EdgeInsets.only(top: 5, right: 4),
                     decoration: BoxDecoration(color: base, shape: BoxShape.circle),
                   ),
+                // pastille de couleur du magasin (courses)
+                if (store.shopOf(event.shopId) != null)
+                  Container(
+                    width: 9,
+                    height: 9,
+                    margin: const EdgeInsets.only(top: 5, right: 4),
+                    decoration: BoxDecoration(color: Color(store.shopOf(event.shopId)!.color), shape: BoxShape.circle),
+                  ),
                 // étoile de priorité façon TickTick (★ haute, ☆ basse)
                 if (event.priority > 0)
                   Padding(

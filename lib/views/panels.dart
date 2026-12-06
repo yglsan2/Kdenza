@@ -7,6 +7,7 @@ import 'dart:async';
 import '../engine.dart';
 import '../sounds.dart';
 import '../store.dart';
+import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 import 'widgets.dart' show fmtTime;
 
@@ -622,6 +623,32 @@ void showNowSheet(BuildContext context) {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  // prochain créneau libre (chercheur de dispo façon Motion/Reclaim, 100 % local)
+                  Builder(builder: (_) {
+                    final slot = findFreeSlots(
+                      events: store.visibleEvents,
+                      from: now,
+                      durationMinutes: 60,
+                      daysAhead: 7,
+                      startHour: s.gridStartHour,
+                      endHour: s.gridEndHour > 0 ? s.gridEndHour : 20,
+                      maxResults: 1,
+                    ).firstOrNull;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: slot == null ? null : () => showEventEditor(context, store, initialDay: slot.day, initialStartMinutes: slot.startMinutes, onOpenDay: (_) {}),
+                      child: _nowCard(
+                        context,
+                        icon: Icons.event_available,
+                        title: 'Prochain créneau libre de 1 h',
+                        body: slot == null
+                            ? 'Aucun créneau de 1 h sur 7 jours'
+                            : '${DateFormat('EEE d MMM', 'fr').format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
+                        color: const Color(0xFF8B5CF6),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 10),
                   // charge de la journée
                   _nowCard(

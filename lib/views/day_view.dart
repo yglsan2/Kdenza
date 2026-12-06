@@ -51,7 +51,7 @@ class DayView extends StatelessWidget {
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(day.add(const Duration(days: 1)))),
               // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
-              if (isToday)
+              if (isToday) ...[
                 IconButton(
                   tooltip: 'Réorganiser le reste de la journée (décale les blocs restants)',
                   icon: const Icon(Icons.auto_fix_high),
@@ -65,6 +65,21 @@ class DayView extends StatelessWidget {
                     }
                   },
                 ),
+                // planification auto façon Motion : place les tâches du jour dans les trous libres
+                IconButton(
+                  tooltip: 'Planifier automatiquement les tâches du jour dans les créneaux libres',
+                  icon: const Icon(Icons.playlist_add_check),
+                  onPressed: () async {
+                    final placed = await store.autoPlanDay(day);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(placed > 0 ? '$placed tâche(s) placée(s) automatiquement ✓' : 'Aucune tâche à planifier'),
+                        duration: const Duration(seconds: 2),
+                      ));
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ),
