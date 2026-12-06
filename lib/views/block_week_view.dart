@@ -33,7 +33,17 @@ class BlockWeekGrid extends StatelessWidget {
     final endH = s.gridEndHour.clamp(startH + 1, 24);
     final hours = endH - startH;
 
-    return Column(
+    return Container(
+      margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+      decoration: BoxDecoration(
+        // cadre « néon » violet autour de la grille en mode sombre
+        border: Theme.of(context).brightness == Brightness.dark
+            ? Border.all(color: Color(s.accentColor).withValues(alpha: 0.45), width: 1.2)
+            : null,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // en-tête des jours : pastille couleur du jour, « LUN » + date en noir
@@ -138,6 +148,7 @@ class BlockWeekGrid extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }
@@ -224,11 +235,12 @@ class _BlockColumnState extends State<_BlockColumn> {
                     height: widget.hourH - 2,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: dayColor.withValues(alpha: widget.isToday ? (dark ? 0.07 : 0.10) : (dark ? 0.03 : 0.05)),
+                        // rectangle de créneau bien visible, teinté de la couleur du jour
+                        color: dayColor.withValues(alpha: widget.isToday ? (dark ? 0.12 : 0.14) : (dark ? 0.06 : 0.08)),
                         borderRadius: BorderRadius.circular(8), // bords arrondis des cases
                         border: Border.all(
-                          color: dayColor.withValues(alpha: dark ? 0.42 : 0.55),
-                          width: 0.7,
+                          color: dayColor.withValues(alpha: dark ? 0.65 : 0.75),
+                          width: 1.0,
                         ),
                       ),
                       child: Align(

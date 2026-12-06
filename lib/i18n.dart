@@ -40,7 +40,5 @@ const Map<String, Map<String, String>> strings = {
 
 /// Traduit [key] pour la langue [locale] (repli français, puis clé brute).
 String t(String key, [String locale = 'fr']) {
-  final byKey = strings[key];
-  if (byKey == null) return key;
-  return byKey[locale] ?? byKey['fr'] ?? key;
+  return strings[locale]?[key] ?? strings['fr']?[key] ?? key;
 }

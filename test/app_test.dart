@@ -4,6 +4,7 @@ import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
+import 'package:agenda_libre/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -184,6 +185,39 @@ void main() {
         expect(find.text(j), findsWidgets, reason: 'jour $j manquant');
       }
       expect(find.textContaining('Semaine'), findsWidgets);
+    });
+  });
+
+  group('i18n', () {
+    test('t() traduit en français, repli français puis clé brute', () {
+      expect(t('tabWeek', 'fr'), 'Semaine');
+      expect(t('menuStats', 'fr'), 'Statistiques avancées…');
+      expect(t('inconnu', 'fr'), 'inconnu');
+      expect(t('tabWeek', 'xx'), 'Semaine');
+    });
+  });
+
+  group('vues de semaine 7/5/3/2/1 jours', () {
+    final weekStart = DateTime(2026, 1, 5); // lundi
+    test('7 jours = lundi..dimanche', () {
+      final d = visibleDaysFor(weekStart, 7, 1);
+      expect(d.length, 7);
+      expect(d.first.weekday, 1);
+      expect(d.last.weekday, 7);
+    });
+    test('5 jours = lun..ven', () {
+      expect(visibleDaysFor(weekStart, 5, 1).map((e) => e.weekday), [1, 2, 3, 4, 5]);
+    });
+    test('3 jours = VSD (ven, sam, dim)', () {
+      expect(visibleDaysFor(weekStart, 3, 1).map((e) => e.weekday), [5, 6, 7]);
+    });
+    test('2 jours = week-end (sam, dim)', () {
+      expect(visibleDaysFor(weekStart, 2, 1).map((e) => e.weekday), [6, 7]);
+    });
+    test('dernier jour de semaine auto : jeudi -> mercredi', () {
+      expect(autoEndOfWeek(4), 3);
+      expect(autoEndOfWeek(1), 7);
+      expect(autoEndOfWeek(7), 6);
     });
   });
 }
