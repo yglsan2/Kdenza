@@ -57,6 +57,9 @@ const uiSoundThemes = <String, String>{
   'nature': 'Nature / organique',
   'gadget': 'Gadget / électrique',
   'glitch': 'Glitch / industriel',
+  'boite': 'Boîte à musique / vintage',
+  'doux': 'Doux (synthétique classique)',
+  'retro': 'Rétro 8-bit (synthétique)',
 };
 
 class SoundService {
@@ -125,12 +128,14 @@ class SoundService {
   /// automatiquement sur le thème « classique » (racine de assets/sfx/).
   Future<void> playUi(String name) async {
     final String theme;
+    final double vol;
     try {
       final s = store.settings; // peut échouer si le store n'est pas encore init (tests)
       if (!s.soundEnabled || !s.uiSoundsEnabled) return;
       if (!uiSounds.containsKey(name)) return;
       // thème choisi : dossier sfx/<theme>/ ; « classique » = racine de sfx/
       theme = uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique';
+      vol = s.uiSoundVolume.clamp(0.0, 1.0); // volume réglable (slider dans les réglages)
     } catch (e) {
       log.warn('playUi: réglages illisibles, son ignoré', e);
       Safe.run('sound.onError', () => onError?.call(name, e), quiet: true);
@@ -138,11 +143,11 @@ class SoundService {
     }
     final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
     _uiPlayer ??= AudioPlayer();
-    final ok = await _tryPlay(_uiPlayer!, path, name, 0.35);
+    final ok = await _tryPlay(_uiPlayer!, path, name, vol);
     if (!ok && theme != 'classique') {
       log.info('repli du thème "$theme" vers "classique" pour "$name"');
       _uiPlayer ??= AudioPlayer();
-      await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, 0.35); // repli sur le thème par défaut
+      await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, vol); // repli sur le thème par défaut
     }
   }
 }

@@ -664,10 +664,10 @@ group('thèmes nommés', () {
       }
     }
 
-    test('thème par défaut « classique », 9 sons, 7 thèmes', () {
+    test('thème par défaut « classique », 9 sons, 10 thèmes', () {
       expect(uiSoundThemes.keys, contains('classique'));
       expect(uiSounds.length, 9);
-      expect(uiSoundThemes.length, 7);
+      expect(uiSoundThemes.length, 10);
     });
 
     test('playUi ne plante jamais (son inconnu, sons coupés)', () async {

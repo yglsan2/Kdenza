@@ -343,6 +343,21 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(uiSoundTheme: v)) : null,
             ),
           ),
+          // volume des sons d'interface (les sons embarqués sont normalisés en loudness,
+          // ce slider règle seulement le niveau perçu)
+          ListTile(
+            leading: const Icon(Icons.volume_up_outlined),
+            title: const Text('Volume des sons d’interface'),
+            subtitle: Slider(
+              value: s.uiSoundVolume.clamp(0.0, 1.0),
+              min: 0,
+              max: 1,
+              divisions: 20,
+              label: '${(s.uiSoundVolume * 100).round()} %',
+              onChanged: (v) => store.updateSettings(s.copyWith(uiSoundVolume: v)),
+              onChangeEnd: (_) => SoundService.instance.playUi('click'), // aperçu immédiat
+            ),
+          ),
           _section(context, 'Rappels'),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),

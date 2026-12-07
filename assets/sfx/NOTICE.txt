@@ -43,6 +43,19 @@ click, toggle, swipe, drag, drop, pickup, confirm, tick, error) :
                          — partie 3 du bundle
   glitch/ (Industriel) <- The Noisery (Rich Glitch UI, Moaning Metal,
                          Transit Tunes train) — partie 5 du bundle
+  boite/  (Boite a musique / vintage) <- Sonic Bat (Vintage Radio, Music
+                         Boxes) + Sonik Sound Library (drone beeps)
+                         — partie 4 du bundle
+
+Themes SYNTHETIQUES (generes localement avec ffmpeg, 100 % libres de droits,
+aucune source externe) :
+
+  doux/   (Classique doux)  <- bip sine 1600 Hz, carillon 880+1320 Hz,
+                               balayage sinus, « toc » 320->180 Hz…
+  retro/  (Retro 8-bit)     <- ondes carrees/triangles (do-mi-sol 523-659-784…)
+
+Tous les sons sont normalises en loudness (loudnorm I=-24 LUFS) avec fondu
+de sortie de 0,35 s : volume percu homogene d'un son a l'autre.
 
 Tous les WAV du bundle portent une pochette (image jointe) : elle est
 retiree a la conversion (-vn) pour alleger les MP3.
