@@ -192,39 +192,72 @@ class _HomeShellState extends State<HomeShell> {
           child: Container(height: 1, color: th.dark ? accent.withValues(alpha: 0.4) : Colors.transparent),
         ),
         // chaque bouton est enveloppé dans le « néon » violet si le thème l'exige
-        actions: [for (final a in <Widget>[
-          // bouton de visualisation : change de page (Semaine / Jour / Mois / Notes / Recherche / Année)
-          PopupMenuButton<int>(
-            tooltip: 'Changer de visualisation',
-            icon: const Icon(Icons.view_carousel_outlined),
-            onSelected: (i) => setState(() => _index = i),
+        actions: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [for (final a in <Widget>[
+          // ===== VISUALISATION : regroupe les 3 anciennes rubriques =====
+          // (vue de l'agenda + zoom jours + focus) sous un même bouton parlant.
+          PopupMenuButton<String>(
+            tooltip: 'Visualisation — vue de l’agenda, zoom sur les jours, focus',
+            icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisable
+            onSelected: (v) {
+              if (v.startsWith('view:')) {
+                setState(() => _index = int.parse(v.substring(5)));
+              } else if (v.startsWith('span:')) {
+                store.updateSettings(store.settings.copyWith(daySpan: int.parse(v.substring(5))));
+              } else if (v == 'focus:now') {
+                showNowSheet(context);
+              } else if (v == 'focus:week') {
+                showFocusSheet(context, month: false);
+              } else if (v == 'focus:month') {
+                showFocusSheet(context, month: true);
+              } else if (v == 'focus:timer') {
+                showFocusTimerSheet(context);
+              }
+            },
             itemBuilder: (_) {
               final loc = s.locale;
               final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
               final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
-              return List.generate(6, (i) => PopupMenuItem<int>(
-                    value: i,
+              PopupMenuItem<String> header(String txt) => PopupMenuItem<String>(
+                    enabled: false,
+                    child: Text(txt, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
+                  );
+              return [
+                // --- rubrique 1 : la vue de l'agenda (ex « Changer de visualisation »)
+                header('VUE DE L’AGENDA'),
+                for (var i = 0; i < 6; i++)
+                  PopupMenuItem<String>(
+                    value: 'view:$i',
                     child: Row(children: [
                       Icon(icons[i], size: 20, color: _index == i ? accent : null),
                       const SizedBox(width: 10),
-                      Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? accent : null)),
+                      Expanded(child: Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? accent : null))),
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
-                  ));
+                  ),
+                const PopupMenuDivider(),
+                // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
+                header('ZOOM SUR LES JOURS (vue semaine)'),
+                for (final e in const [(7, '7 j — semaine complète'), (5, '5 j — lun–ven'), (3, 'VSD — ven, sam, dim'), (2, 'WE — week-end (sam, dim)'), (1, '1 j — un seul jour')])
+                  PopupMenuItem<String>(
+                    value: 'span:${e.$1}',
+                    child: Row(children: [
+                      if (store.settings.daySpan == e.$1) Icon(Icons.check, size: 18, color: accent) else const SizedBox(width: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(e.$2)),
+                    ]),
+                  ),
+                const PopupMenuDivider(),
+                // --- rubrique 3 : focus (inchangé, regroupé ici)
+                header('FOCUS'),
+                const PopupMenuItem(value: 'focus:now', child: Text('☀️ Maintenant (prochain créneau, charge du jour)')),
+                PopupMenuItem(value: 'focus:week', child: Text(t('menuFocusWeek', loc))),
+                PopupMenuItem(value: 'focus:month', child: Text(t('menuFocusMonth', loc))),
+                const PopupMenuItem(value: 'focus:timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
+              ];
             },
-          ),
-          // bouton du nombre de jours affichés en vue semaine : 7 j / 5 j / VSD / WE / 1 j
-          PopupMenuButton<int>(
-            tooltip: 'Jours affichés en vue semaine',
-            icon: const Icon(Icons.calendar_view_week),
-            onSelected: (v) => store.updateSettings(store.settings.copyWith(daySpan: v)),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 7, child: Text('7 j — semaine complète')),
-              PopupMenuItem(value: 5, child: Text('5 j — lun–ven')),
-              PopupMenuItem(value: 3, child: Text('VSD — ven, sam, dim')),
-              PopupMenuItem(value: 2, child: Text('WE — week-end (sam, dim)')),
-              PopupMenuItem(value: 1, child: Text('1 j — un seul jour')),
-            ],
           ),
           // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
           IconButton(
@@ -249,23 +282,6 @@ class _HomeShellState extends State<HomeShell> {
                     setState(() => _index = 3); // vue Année
                   },
                 ))),
-          ),
-          // horloge = focus semaine / mois
-          PopupMenuButton<String>(
-            tooltip: 'Focus',
-            icon: const Icon(Icons.schedule),
-            onSelected: (v) {
-              if (v == 'now') showNowSheet(context);
-              if (v == 'week') showFocusSheet(context, month: false);
-              if (v == 'month') showFocusSheet(context, month: true);
-              if (v == 'timer') showFocusTimerSheet(context);
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'now', child: Text('☀️ Maintenant (prochain créneau, charge du jour)')),
-              PopupMenuItem(value: 'week', child: Text(t('menuFocusWeek', s.locale))),
-              PopupMenuItem(value: 'month', child: Text(t('menuFocusMonth', s.locale))),
-              const PopupMenuItem(value: 'timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
-            ],
           ),
           // boîte de réception (inbox façon Sunsama / Akiflow)
           IconButton(
@@ -333,7 +349,9 @@ class _HomeShellState extends State<HomeShell> {
               ];
             },
           ),
-        ]) neon(a)],
+        ]) neon(a)]),
+          ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {

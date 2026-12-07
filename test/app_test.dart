@@ -227,7 +227,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 7);
       // ouvre le menu du bouton calendrier en haut, puis choisit VSD
-      await tester.tap(find.byTooltip('Jours affichés en vue semaine'));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('VSD — ven, sam, dim'));
       await tester.pumpAndSettle();
@@ -238,7 +238,7 @@ void main() {
       expect(find.text('DIM'), findsWidgets);
       expect(find.text('LUN'), findsNothing);
       // retour à 7 jours via le même bouton
-      await tester.tap(find.byTooltip('Jours affichés en vue semaine'));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('7 j — semaine complète'));
       await tester.pumpAndSettle();
@@ -251,7 +251,7 @@ void main() {
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Changer de visualisation'));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mois'));
       await tester.pumpAndSettle();
