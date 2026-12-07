@@ -664,11 +664,12 @@ group('thèmes nommés', () {
       }
     }
 
-    test('thème par défaut « doux » (classique HQ), 9 sons, 10 thèmes', () {
+    test('thème par défaut « doux » (classique HQ), 9 sons, 16 thèmes', () {
       expect(PlannerSettings().uiSoundTheme, 'doux');
       expect(uiSoundThemes.keys, contains('classique'));
+      expect(uiSoundThemes.keys, containsAll(['marimba', 'vibra', 'carillon', 'piano', 'harpe', 'flute']));
       expect(uiSounds.length, 9);
-      expect(uiSoundThemes.length, 10);
+      expect(uiSoundThemes.length, 16);
     });
 
     test('playUi ne plante jamais (son inconnu, sons coupés)', () async {

@@ -81,6 +81,12 @@ flutter:
     - assets/sfx/boite/
     - assets/sfx/doux/
     - assets/sfx/retro/
+    - assets/sfx/marimba/
+    - assets/sfx/vibra/
+    - assets/sfx/carillon/
+    - assets/sfx/piano/
+    - assets/sfx/harpe/
+    - assets/sfx/flute/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

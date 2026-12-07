@@ -53,6 +53,15 @@ aucune source externe) :
   doux/   (Classique doux)  <- bip sine 1600 Hz, carillon 880+1320 Hz,
                                balayage sinus, « toc » 320->180 Hz…
   retro/  (Retro 8-bit)     <- ondes carrees/triangles (do-mi-sol 523-659-784…)
+  marimba/ vibra/ carillon/ piano/ harpe/ flute/
+              (Instruments) <- timbres d'instruments SYNTHETISES (marimba :
+                               fondamentale + partiel 3.9x a decay rapide ;
+                               vibraphone : tremolo 6 Hz ; carillon : partiels
+                               inharmoniques 2.76/5.4/8.9 ; piano/harpe :
+                               harmoniques a decay ; flute : vibrato 5.5 Hz).
+                               Chaque action = une note de la gamme
+                               pentatonique C (click=E6, drop=G4,
+                               confirm=accord C5+E5+G5, error=A4 grave…).
 
 Tous les sons sont normalises en loudness (loudnorm I=-24 LUFS) avec fondu
 de sortie de 0,35 s : volume percu homogene d'un son a l'autre.

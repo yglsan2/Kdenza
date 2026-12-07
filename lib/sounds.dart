@@ -60,6 +60,12 @@ const uiSoundThemes = <String, String>{
   'boite': 'Boîte à musique / vintage',
   'doux': 'Doux (synthétique classique)',
   'retro': 'Rétro 8-bit (synthétique)',
+  'marimba': 'Marimba',
+  'vibra': 'Vibraphone',
+  'carillon': 'Carillon',
+  'piano': 'Piano doux',
+  'harpe': 'Harpe',
+  'flute': 'Flûte',
 };
 
 class SoundService {
