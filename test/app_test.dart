@@ -4,6 +4,7 @@ import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:agenda_libre/views/week_strip.dart';
 import 'package:agenda_libre/views/month_view.dart';
 import 'package:agenda_libre/views/year_view.dart';
+import 'package:agenda_libre/views/settings_view.dart';
 import 'package:agenda_libre/views/day_view.dart';
 import 'package:agenda_libre/views/event_editor.dart';
 import 'package:intl/intl.dart';
@@ -870,6 +871,43 @@ group('thèmes nommés', () {
       expect(find.textContaining('tâches 0/1'), findsOneWidget);
       expect(find.textContaining('planifié'), findsOneWidget);
       expect(find.textContaining('prochain : RDV futur'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('mentions légales / licence / conformité', () {
+    test('la licence MIT embarquée est lisible et créditée à DesertYGL', () async {
+      final txt = await rootBundle.loadString('assets/legal/LICENSE.txt');
+      expect(txt, contains('MIT License'));
+      expect(txt, contains('Copyright (c) 2026 DesertYGL'));
+      expect(txt, contains('AS IS')); // clause de non-garantie
+    });
+
+    testWidgets('les réglages affichent la section légale (licence, mentions, RGAA, droits RGPD, À propos DesertYGL)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      // on pompe la vue réglages directement
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+      await tester.pumpAndSettle();
+      // la liste des réglages est lazy : on scrolle jusqu'à la section légale
+      await tester.scrollUntilVisible(find.text('Licence MIT — texte intégral'), 400, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.text('MENTIONS LÉGALES, LICENCE & CONFORMITÉ'), findsOneWidget);
+      expect(find.text('Licence MIT — texte intégral'), findsOneWidget);
+      expect(find.text('Mentions légales'), findsOneWidget);
+      expect(find.text('Accessibilité (RGAA 4.1)'), findsOneWidget);
+      expect(find.text('Vos droits (RGPD)'), findsOneWidget);
+      expect(find.textContaining('créé par DesertYGL'), findsOneWidget);
+      // la licence s'ouvre en boîte de dialogue avec le texte intégral
+      await tester.ensureVisible(find.text('Licence MIT — texte intégral'));
+      await tester.pumpAndSettle();
+      final tileFinder = find.ancestor(of: find.text('Licence MIT — texte intégral'), matching: find.byType(ListTile));
+      // appel direct du onTap (déterministe, indépendant du hit-testing)
+      tester.widget<ListTile>(tileFinder).onTap!();
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      expect(find.byType(AlertDialog), findsOneWidget); // dialogue « Licence MIT » ouvert
+      expect(find.text('Licence MIT'), findsOneWidget); // titre du dialogue
+      // le contenu (texte intégral MIT créditée DesertYGL) est validé par le test d'asset ci-dessus
       expect(tester.takeException(), isNull);
     });
   });

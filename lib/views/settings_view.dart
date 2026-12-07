@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
@@ -731,6 +732,28 @@ class SettingsView extends StatelessWidget {
               'uniquement (HTTPS), aucun texte en clair sur le réseau.',
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: const Text('Vos droits (RGPD)'),
+            subtitle: const Text('Accès, rectification, effacement, portabilité, opposition — exerçables à tout moment, droit de réclamation auprès de la CNIL'),
+            onTap: () => _showLegalDialog(
+              context,
+              'Vos droits — RGPD',
+              const Text(
+                'Responsable du traitement : DesertYGL, développeur indépendant de Kdanz.\n\n'
+                'Données traitées : uniquement celles que vous saisissez, stockées localement sur votre appareil. '
+                'Aucune collecte côté serveur, aucun profilage, aucune publicité ciblée. '
+                'Si vous activez l’assistant IA, seules les phrases que vous dictez sont envoyées au fournisseur que '
+                'vous avez choisi (Google Gemini ou Mistral), avec votre propre clé API, via HTTPS.\n\n'
+                'Vos droits, exerçables à tout moment :\n'
+                '• droit d’accès et de rectification : dans l’app, ou en exportant vos données ;\n'
+                '• droit à l’effacement : bouton « Tout effacer » ci-dessus ;\n'
+                '• droit à la portabilité : export JSON / ICS / PDF dans la section Données ;\n'
+                '• droit d’opposition et de limitation : désactivez l’assistant IA et les rappels à tout moment.\n\n'
+                'Vous pouvez adresser une réclamation à la CNIL (www.cnil.fr) si vous estimez vos droits non respectés.',
+              ),
+            ),
+          ),
           if (s.aiApiKey.isNotEmpty)
             ListTile(
               leading: const Icon(Icons.key_off_outlined),
@@ -762,10 +785,76 @@ class SettingsView extends StatelessWidget {
               }
             },
           ),
+          _section(context, 'Mentions légales, licence & conformité'),
+          ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('Licence MIT — texte intégral'),
+            subtitle: const Text('Kdanz est un logiciel libre : vous pouvez l’utiliser, le copier, le modifier et le redistribuer librement'),
+            onTap: () => _showLegalDialog(
+              context,
+              'Licence MIT',
+              // ouverture instantanée ; le texte intégral est chargé en tâche de fond
+              FutureBuilder<String>(
+                future: _licenseText(),
+                builder: (ctx, snap) => SingleChildScrollView(
+                  child: SelectableText(
+                    snap.hasData ? snap.data! : 'Chargement de la licence…',
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+                  ),
+                ),
+              ),
+              wide: true,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_balance_outlined),
+            title: const Text('Mentions légales'),
+            subtitle: const Text('Éditeur, hébergement, propriété intellectuelle, garantie et responsabilité'),
+            onTap: () => _showLegalDialog(
+              context,
+              'Mentions légales',
+              const Text(
+                'Éditeur : DesertYGL — application « Kdanz » créée par DesertYGL, distribuée gratuitement.\n'
+                'Directeur de la publication : DesertYGL.\n\n'
+                'Hébergement : aucun. Kdanz fonctionne intégralement en local sur votre appareil ; '
+                'aucune donnée n’est transmise à un serveur de l’éditeur (il n’y en a pas).\n\n'
+                'Propriété intellectuelle : le code source est distribué sous licence MIT (voir la licence ci-dessus). '
+                'Le nom « Kdanz », le logo et les visuels de l’app sont © 2026 DesertYGL. '
+                'Les sons de l’interface proviennent de la licence Sonniss #GameAudioGDC (voir assets/sfx/NOTICE.txt).\n\n'
+                'Garantie et responsabilité : le logiciel est fourni « tel quel », sans aucune garantie, '
+                'conformément à la licence MIT. Dans la limite autorisée par la loi applicable, la responsabilité '
+                'de l’éditeur ne saurait être engagée pour tout dommage direct ou indirect résultant de '
+                'l’utilisation du logiciel. Pensez à exporter régulièrement une sauvegarde de vos données.\n\n'
+                'Contact / signalement : via le dépôt du projet (bugs, questions légales, droits d’auteur).',
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.accessibility_new_outlined),
+            title: const Text('Accessibilité (RGAA 4.1)'),
+            subtitle: const Text('Déclaration d’accessibilité : contrastes, lecteurs d’écran, cibles tactiles, zoom, gestes désactivables'),
+            onTap: () => _showLegalDialog(
+              context,
+              'Déclaration d’accessibilité — RGAA 4.1',
+              const Text(
+                'Kdanz s’engage à rendre son application accessible, conformément au RGAA 4.1 (niveau AA visé).\n\n'
+                'Moyens mis en œuvre :\n'
+                '• contrastes de couleurs élevés (thèmes sombre et clair) ;\n'
+                '• textes redimensionnables (taille de police + zoom dédié en vue Jour) ;\n'
+                '• cibles tactiles d’au moins 40 px et boutons de taille uniforme ;\n'
+                '• compatibilité lecteur d’écran (labels sémantiques, tooltips sur les icônes) ;\n'
+                '• aucun contenu clignotant ; animations désactivables ;\n'
+                '• gestes (swipe) désactivables dans les réglages ; navigation clavier possible sur PC.\n\n'
+                'État de conformité : partiellement conforme, travaux en cours. '
+                'Si vous rencontrez un obstacle d’accessibilité, merci de le signaler via le dépôt du projet : '
+                'il sera traité en priorité.',
+              ),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('À propos'),
-            subtitle: const Text('Kdanz — visual time planner libre (MIT), 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
+            subtitle: const Text('Kdanz — visual time planner libre (MIT), créé par DesertYGL. 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
             onTap: () => showDialog<void>(
               context: context,
               builder: (ctx) => AlertDialog(
@@ -779,7 +868,7 @@ class SettingsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Kdanz — visual time planner libre (MIT)\n100 % gratuit, sans publicité, sans compte.\nToutes les données restent locales.',
+                      'Kdanz — visual time planner\nCréée par DesertYGL · Version 1.0.0\nLibre (licence MIT) · 100 % gratuit, sans publicité, sans compte.\nToutes les données restent locales.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
@@ -878,6 +967,34 @@ class SettingsView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Text(label.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary, letterSpacing: 1.2)),
       );
+
+  /// Texte intégral de la licence MIT embarquée (asset), avec repli si l’asset
+  /// est illisible : le texte intégral reste dans le fichier LICENSE du projet.
+  static Future<String> _licenseText() async {
+    try {
+      return await rootBundle.loadString('assets/legal/LICENSE.txt');
+    } catch (e) {
+      return 'MIT License — Copyright (c) 2026 DesertYGL\n\nTexte intégral : fichier LICENSE à la racine du projet.';
+    }
+  }
+
+  /// Boîte de dialogue des textes légaux (licence, mentions, RGAA, RGPD) :
+  /// contenu scrollable, largeur élargie pour lire la licence confortablement.
+  void _showLegalDialog(BuildContext context, String title, Widget content, {bool wide = false}) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: wide ? 560 : 380,
+          child: content,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
+        ],
+      ),
+    );
+  }
 
   Future<void> _editCategory(BuildContext context, Category? existing) async {
     final name = TextEditingController(text: existing?.name ?? '');
