@@ -151,12 +151,16 @@ class SoundService {
       return;
     }
     final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
-    _uiPlayer ??= AudioPlayer();
-    final ok = await _tryPlay(_uiPlayer!, path, name, vol);
-    if (!ok && theme != 'classique') {
-      log.info('repli du thème "$theme" vers "classique" pour "$name"');
+    // Safe.runAsync : la création d'AudioPlayer peut échouer en async (plateforme
+    // sans audio, ex. tests) — l'erreur ne doit jamais fuiter hors de playUi.
+    await Safe.runAsync('playUi($name)', () async {
       _uiPlayer ??= AudioPlayer();
-      await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, vol); // repli sur le thème par défaut
-    }
+      final ok = await _tryPlay(_uiPlayer!, path, name, vol);
+      if (!ok && theme != 'classique') {
+        log.info('repli du thème "$theme" vers "classique" pour "$name"');
+        _uiPlayer ??= AudioPlayer();
+        await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, vol); // repli sur le thème par défaut
+      }
+    }, quiet: true);
   }
 }

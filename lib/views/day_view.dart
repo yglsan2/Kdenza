@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../engine.dart';
 import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
@@ -99,6 +100,50 @@ class DayView extends StatelessWidget {
           ),
         ),
         const Divider(height: 1),
+        // résumé du jour en chips : tâches faites, temps planifié, prochaine activité
+        Builder(
+          builder: (ctx) {
+            final nowMin = now.hour * 60 + now.minute;
+            final load = computeDayLoad(day, store.visibleEvents);
+            final tasksDone = tasks.where((e) => e.done).length;
+            final plannedH = load.fixedMinutes ~/ 60;
+            final plannedM = load.fixedMinutes % 60;
+            final nextList = isToday
+                ? (timed.where((e) => (e.startMinutes ?? 0) > nowMin).toList()..sort((a, b) => (a.startMinutes ?? 0).compareTo(b.startMinutes ?? 0)))
+                : const <PlannerEvent>[];
+            final next = nextList.isNotEmpty ? nextList.first : null;
+            Widget chip(IconData icon, String label, {Color? color}) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: (color ?? currentAccent()).withValues(alpha: 0.45), width: 0.8),
+                    color: (color ?? currentAccent()).withValues(alpha: 0.08),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: 12, color: color ?? currentAccent()),
+                    const SizedBox(width: 4),
+                    Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  ]),
+                );
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                children: [
+                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, 'tâches $tasksDone/${tasks.length}'),
+                  if (load.fixedMinutes > 0) chip(Icons.schedule, '${plannedH > 0 ? '${plannedH} h ' : ''}${plannedM > 0 ? '${plannedM} min' : ''} planifié${plannedH > 1 ? 's' : ''}'.trim()),
+                  if (next != null)
+                    chip(
+                      Icons.arrow_forward,
+                      'prochain : ${next.title} à ${fmtTime(ctx, next.startMinutes!, s.use24h)} (dans ${(next.startMinutes! - nowMin)} min)',
+                      color: next.customColor != null ? Color(next.customColor!) : null,
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
         WeekStrip(weekStart: day, onOpenDay: onDayChanged),
         Expanded(
           // swipe horizontal pour passer au jour précédent/suivant (si activé)
@@ -131,9 +176,17 @@ class DayView extends StatelessWidget {
               _section(context, 'Horaires'),
               ...List.generate(s.gridEndHour.clamp(s.gridStartHour + 1, 24) - s.gridStartHour, (i) {
                 final h = s.gridStartHour + i;
-                final slotEvents = timed.where((e) => (e.startMinutes ?? 0) ~/ 60 == h).toList();
+                // événements CHEVAUCHANT l'heure h (et pas seulement commençant à h)
+                final slotEvents = timed.where((e) {
+                  final st = e.startMinutes ?? 0;
+                  final en = e.endMinutes ?? st;
+                  return st < (h + 1) * 60 && en > h * 60;
+                }).toList()
+                  ..sort((a, b) => (a.startMinutes ?? 0).compareTo(b.startMinutes ?? 0));
                 final dayColor = Color(s.weekdayColor(day.weekday));
                 final dark = Theme.of(context).brightness == Brightness.dark;
+                // mise en évidence de l'heure actuelle (ligne « maintenant »)
+                final isCurrentHour = isToday && h == now.hour;
                 return InkWell(
                   onTap: () => showEventEditor(
                     context,
@@ -148,9 +201,13 @@ class DayView extends StatelessWidget {
                     constraints: BoxConstraints(minHeight: 40 * s.dayZoom), // la case grandit avec le zoom
                     decoration: BoxDecoration(
                       // case horaire façon bloc : bordure arrondie de la couleur du jour
-                      color: dayColor.withValues(alpha: dark ? 0.08 : 0.10),
+                      color: dayColor.withValues(alpha: isCurrentHour ? (dark ? 0.20 : 0.16) : (dark ? 0.08 : 0.10)),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: dayColor.withValues(alpha: dark ? 0.55 : 0.7), width: 0.8),
+                      border: Border.all(
+                        color: isCurrentHour ? currentAccent() : dayColor.withValues(alpha: dark ? 0.55 : 0.7),
+                        width: isCurrentHour ? 2 : 0.8,
+                      ),
+                      boxShadow: isCurrentHour ? [BoxShadow(color: currentAccent().withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 1))] : null,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +218,11 @@ class DayView extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4, right: 6),
                             child: Text(
                               fmtTime(context, h * 60, s.use24h),
-                              style: TextStyle(fontSize: 11 * s.fontScale * s.dayZoom, color: dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600),
+                              style: TextStyle(
+                                fontSize: 11 * s.fontScale * s.dayZoom,
+                                fontWeight: isCurrentHour ? FontWeight.w900 : FontWeight.w500,
+                                color: isCurrentHour ? currentAccent() : (dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600),
+                              ),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -170,8 +231,33 @@ class DayView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              // filet « maintenant » en haut de la case de l'heure courante
+                              if (isCurrentHour)
+                                Container(
+                                  height: 2.5,
+                                  margin: const EdgeInsets.only(top: 2, bottom: 2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    gradient: LinearGradient(colors: [currentAccent(), currentAccent().withValues(alpha: 0.2)]),
+                                  ),
+                                ),
                               for (final e in slotEvents)
-                                EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+                                // un bloc qui a commencé à une heure précédente apparaît en « suite » (↳)
+                                ((e.startMinutes ?? 0) ~/ 60 < h)
+                                    ? Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 1.5),
+                                        child: Text(
+                                          '↳ ${e.title} (jusqu’à ${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24h)})',
+                                          style: TextStyle(
+                                            fontSize: 11 * s.fontScale * s.dayZoom,
+                                            fontStyle: FontStyle.italic,
+                                            color: (e.customColor != null ? Color(e.customColor!) : dayColor).withValues(alpha: 0.85),
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      )
+                                    : EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
                               const SizedBox(height: 4),
                             ],
                           ),

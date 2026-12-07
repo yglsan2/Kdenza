@@ -151,6 +151,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   DateTime _focusedDay = DateTime.now();
+  DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
   bool _inboxOpen = false; // panneau latéral « boîte de réception »
 
   /// Bascule la boîte de réception : panneau latéral fixe sur grand écran,
@@ -168,13 +169,25 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
+  /// Ouvre la vue Mois sur le mois demandé (depuis la vue Année par ex.).
+  void _goToMonth(DateTime m) {
+    setState(() {
+      _focusedMonth = DateTime(m.year, m.month, 1);
+      _index = 2; // onglet Mois
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       WeekView(onOpenDay: _goToDay),
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
-      MonthView(onOpenDay: _goToDay),
-      YearView(onOpenDay: _goToDay), // Année juste après Mois : regroupement logique
+      MonthView(
+        initialMonth: _focusedMonth,
+        onMonthChanged: (m) => _focusedMonth = DateTime(m.year, m.month, 1),
+        onOpenDay: _goToDay,
+      ),
+      YearView(onOpenDay: _goToDay, onOpenMonth: _goToMonth), // Année juste après Mois : regroupement logique
       const NotesView(),
       const SearchView(),
     ];

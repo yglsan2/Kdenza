@@ -5,13 +5,16 @@ import 'package:intl/intl.dart';
 import '../store.dart';
 
 /// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
-/// toute l'année. Chaque jour = un petit rectangle de sa couleur de semaine ;
-/// plein = il contient des événements ; aujourd'hui = encadré.
-/// Tap sur un rectangle → ouvre ce jour.
+/// toute l'année. Chaque jour = un petit rectangle de sa couleur de semaine,
+/// dont l'intensité (heatmap) reflète le nombre d'événements du jour ;
+/// aujourd'hui = encadré accent. Tap sur un rectangle → ouvre ce jour ;
+/// tap sur le nom d'un mois → ouvre la vue Mois de ce mois.
+/// Un bandeau de stats résume l'année (blocs, tâches faites, mois le plus chargé).
 class YearView extends StatefulWidget {
-  const YearView({super.key, required this.onOpenDay});
+  const YearView({super.key, required this.onOpenDay, this.onOpenMonth});
 
   final void Function(DateTime day) onOpenDay;
+  final void Function(DateTime month)? onOpenMonth;
 
   @override
   State<YearView> createState() => _YearViewState();
@@ -57,6 +60,53 @@ class _YearViewState extends State<YearView> {
             gradient: LinearGradient(colors: [currentAccent().withValues(alpha: 0.7), currentAccent().withValues(alpha: 0)]),
           ),
         ),
+        const SizedBox(height: 4),
+        // bandeau de stats de l'année (panorama chiffré, façon concurrents)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Builder(
+            builder: (ctx) {
+              final yearStart = DateTime(_year, 1, 1);
+              final yearEnd = DateTime(_year + 1, 1, 1); // exclusif
+              final all = store.eventsBetween(yearStart, yearEnd);
+              final blocks = all.where((e) => !e.isTask).length;
+              final tasks = all.where((e) => e.isTask).toList();
+              final done = tasks.where((e) => e.done).length;
+              // mois le plus chargé
+              String? busiest;
+              var best = 0;
+              for (var m = 1; m <= 12; m++) {
+                final c = store.eventsBetween(DateTime(_year, m, 1), DateTime(_year, m + 1, 1)).length;
+                if (c > best) {
+                  best = c;
+                  busiest = DateFormat('MMMM', 'fr').format(DateTime(_year, m, 1));
+                }
+              }
+              Widget chip(IconData icon, String label) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: currentAccent().withValues(alpha: 0.45), width: 0.8),
+                      color: currentAccent().withValues(alpha: 0.08),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(icon, size: 12, color: currentAccent()),
+                      const SizedBox(width: 4),
+                      Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                    ]),
+                  );
+              return Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                children: [
+                  chip(Icons.event, '$blocks bloc(s)'),
+                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, 'tâches $done/${tasks.length}'),
+                  if (busiest != null && best > 0) chip(Icons.whatshot, 'mois le plus chargé : $busiest ($best)'),
+                ],
+              );
+            },
+          ),
+        ),
         const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
@@ -75,6 +125,7 @@ class _YearViewState extends State<YearView> {
                 today: todayDay,
                 dark: dark,
                 onOpenDay: widget.onOpenDay,
+                onOpenMonth: widget.onOpenMonth,
               );
             },
           ),
@@ -85,12 +136,13 @@ class _YearViewState extends State<YearView> {
 }
 
 class _MiniMonth extends StatelessWidget {
-  const _MiniMonth({required this.month, required this.today, required this.dark, required this.onOpenDay});
+  const _MiniMonth({required this.month, required this.today, required this.dark, required this.onOpenDay, this.onOpenMonth});
 
   final DateTime month;
   final DateTime today;
   final bool dark;
   final void Function(DateTime) onOpenDay;
+  final void Function(DateTime)? onOpenMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +160,14 @@ class _MiniMonth extends StatelessWidget {
       child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          DateFormat('MMMM', 'fr').format(month),
-          style: TextStyle(fontSize: 12 * s.fontScale, fontWeight: FontWeight.bold),
+        // tap sur le nom du mois → ouvre la vue Mois de ce mois
+        InkWell(
+          onTap: onOpenMonth == null ? null : () => onOpenMonth!(month),
+          borderRadius: BorderRadius.circular(6),
+          child: Text(
+            DateFormat('MMMM', 'fr').format(month),
+            style: TextStyle(fontSize: 12 * s.fontScale, fontWeight: FontWeight.bold, color: onOpenMonth != null ? currentAccent() : null),
+          ),
         ),
         const SizedBox(height: 4),
         // en-tête des jours : L M M J V S D
@@ -139,15 +196,22 @@ class _MiniMonth extends StatelessWidget {
               final isToday = day == today;
               final count = store.eventsOn(day).length;
               final color = Color(s.weekdayColor(day.weekday));
+              // heatmap : l'intensité de remplissage reflète la charge du jour
+              // (0 = vide, 1-2 = léger, 3-4 = moyen, 5+ = plein), façon GitHub
+              final double fill = count == 0
+                  ? (dark ? 0.18 : 0.30)
+                  : count <= 2
+                      ? (dark ? 0.40 : 0.55)
+                      : count <= 4
+                          ? (dark ? 0.62 : 0.78)
+                          : (dark ? 0.88 : 0.97);
               return InkWell(
                 onTap: () => onOpenDay(day),
                 borderRadius: BorderRadius.circular(3),
                 child: Container(
                   decoration: BoxDecoration(
                     // mini case-bloc : remplissage couleur du jour + bordure de la même couleur
-                    color: count > 0
-                        ? color.withValues(alpha: dark ? 0.85 : 0.95)
-                        : color.withValues(alpha: dark ? 0.18 : 0.30),
+                    color: color.withValues(alpha: fill),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
                       color: isToday ? currentAccent() : color.withValues(alpha: 0.65),

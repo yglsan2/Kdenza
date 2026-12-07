@@ -3,7 +3,10 @@ import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:agenda_libre/views/week_strip.dart';
 import 'package:agenda_libre/views/month_view.dart';
+import 'package:agenda_libre/views/year_view.dart';
+import 'package:agenda_libre/views/day_view.dart';
 import 'package:agenda_libre/views/event_editor.dart';
+import 'package:intl/intl.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
@@ -18,13 +21,24 @@ import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
+  // mock du canal global audioplayers : évite les MissingPluginException
+  // non gérées (init global) qui fuiraient dans la zone du test runner.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('xyz.luan/audioplayers.global'),
+    (call) async => null,
+  );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('xyz.luan/audioplayers'),
+    (call) async => call.method == 'create' ? 'mock-player' : null,
+  );
   // prefs mockées vidées avant chaque test : pas d'état qui fuit entre tests
   setUp(() async {
     final p = await SharedPreferences.getInstance();
@@ -783,6 +797,80 @@ group('thèmes nommés', () {
       SoundService.instance.onError = null;
       SoundService.instance.onPlayed = null;
       expect(true, isTrue);
+    });
+  });
+
+  group('vues Jour / Mois / Année enrichies', () {
+    testWidgets('vue Mois : résumé du mois + bascule grille ↔ liste agenda', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      await store.addEvent(PlannerEvent(id: 'm1', title: 'Dentiste', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60));
+      await store.addEvent(PlannerEvent(id: 'm2', title: 'Courses', date: today));
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mois'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget);
+      // résumé du mois : 1 bloc + tâches 0/1 + jour le plus chargé
+      expect(find.textContaining('1 bloc(s)'), findsOneWidget);
+      expect(find.textContaining('tâches 0/1'), findsOneWidget);
+      expect(find.textContaining('jour le plus chargé'), findsWidgets);
+      // bascule en mode liste agenda du mois
+      await tester.tap(find.byTooltip('Vue liste (agenda du mois)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 bloc(s)'), findsWidgets); // chip + ligne du jour
+      expect(find.text('Dentiste'), findsOneWidget); // l'événement apparaît dans la liste
+      expect(find.text('Courses'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Année : stats annuelles + tap sur un mois ouvre la vue Mois', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final now = DateTime.now();
+      await store.addEvent(PlannerEvent(id: 'y1', title: 'Réunion', date: DateTime(now.year, now.month, 15), startMinutes: 14 * 60));
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Année'));
+      await tester.pumpAndSettle();
+      expect(find.byType(YearView), findsOneWidget);
+      // bandeau de stats de l'année
+      expect(find.text('1 bloc(s)'), findsOneWidget);
+      expect(find.textContaining('mois le plus chargé'), findsOneWidget);
+      // tap sur le nom du mois courant → retour à la vue Mois
+      await tester.tap(find.text(DateFormat('MMMM', 'fr').format(now)));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Jour : chips résumé (tâches, temps planifié, prochaine activité)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      // tâche + bloc futur aujourd'hui (dans 2 h, ou demain matin si fin de journée)
+      final futureMin = (now.hour + 2) * 60 < 24 * 60 ? (now.hour + 2) * 60 : 8 * 60;
+      final evtDate = futureMin > 23 * 60 ? today : today;
+      await store.addEvent(PlannerEvent(id: 'd1', title: 'Tâche test', date: today)); // sans horaire = tâche
+      await store.addEvent(PlannerEvent(id: 'd2', title: 'RDV futur', date: evtDate, startMinutes: futureMin, endMinutes: futureMin + 60));
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jour'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DayView), findsOneWidget);
+      expect(find.textContaining('tâches 0/1'), findsOneWidget);
+      expect(find.textContaining('planifié'), findsOneWidget);
+      expect(find.textContaining('prochain : RDV futur'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
