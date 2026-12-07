@@ -49,7 +49,15 @@ class _YearViewState extends State<YearView> {
             ],
           ),
         ),
-        const Divider(height: 1),
+        Container(
+          height: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: LinearGradient(colors: [currentAccent().withValues(alpha: 0.7), currentAccent().withValues(alpha: 0)]),
+          ),
+        ),
+        const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.all(8),
@@ -89,7 +97,15 @@ class _MiniMonth extends StatelessWidget {
     final s = store.settings;
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final lead = (DateTime(month.year, month.month, 1).weekday - s.startOfWeek) % 7;
-    return Column(
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF14141A) : Colors.white.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: currentAccent().withValues(alpha: dark ? 0.25 : 0.18)),
+        boxShadow: dark ? [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 8, offset: const Offset(0, 3))] : null,
+      ),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -153,6 +169,7 @@ class _MiniMonth extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

@@ -191,6 +191,10 @@ class DayView extends StatelessWidget {
 
   Widget _section(BuildContext context, String label) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-        child: Text(label.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600, letterSpacing: 1.2)),
+        child: Row(children: [
+          Text(label.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: currentAccent(), letterSpacing: 1.2)),
+          const SizedBox(width: 10),
+          Expanded(child: Container(height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: LinearGradient(colors: [currentAccent().withValues(alpha: 0.7), currentAccent().withValues(alpha: 0)])))),
+        ]),
       );
 }

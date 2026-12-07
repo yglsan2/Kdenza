@@ -1,3 +1,4 @@
+import 'widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../store.dart';
@@ -26,6 +27,7 @@ class _NotesViewState extends State<NotesView> {
     final done = store.notes.where((n) => n.done).toList();
     return Column(
       children: [
+        const SectionHeader(icon: Icons.sticky_note_2, title: 'NOTES'),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

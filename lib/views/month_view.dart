@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -75,7 +76,16 @@ class _MonthViewState extends State<MonthView> {
             }),
           ),
         ),
-        const Divider(height: 8),
+        // filet dégradé accent sous l'en-tête du mois (polish)
+        Container(
+          height: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: LinearGradient(colors: [currentAccent().withValues(alpha: 0.7), currentAccent().withValues(alpha: 0)]),
+          ),
+        ),
+        const SizedBox(height: 6),
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 8),

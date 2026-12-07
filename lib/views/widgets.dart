@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -50,6 +51,45 @@ class _PressableState extends State<Pressable> {
           ),
           child: widget.child,
         ),
+      ),
+    );
+  }
+}
+
+/// En-tête de section « polish » : icône accent + titre gras + filet en
+/// dégradé (accent → transparent). Utilisé dans toutes les vues pour un
+/// rendu homogène et premium.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = currentAccent();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: accent),
+          const SizedBox(width: 8),
+          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              height: 2,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: LinearGradient(colors: [
+                  accent.withValues(alpha: dark ? 0.9 : 0.7),
+                  accent.withValues(alpha: 0),
+                ]),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -28,6 +28,7 @@ class _SearchViewState extends State<SearchView> {
     final results = store.search(_query);
     return Column(
       children: [
+        const SectionHeader(icon: Icons.search, title: 'RECHERCHE'),
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
