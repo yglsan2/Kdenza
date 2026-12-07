@@ -21,6 +21,7 @@ import 'views/event_editor.dart';
 import 'views/lock_view.dart';
 import 'views/panels.dart';
 import 'views/inbox_panel.dart';
+import 'views/menus_view.dart';
 import 'views/week_view.dart' show weekBoundaryKey;
 import 'export.dart';
 
@@ -236,6 +237,18 @@ class _HomeShellState extends State<HomeShell> {
             tooltip: t('remindersTitle', s.locale),
             icon: const Icon(Icons.notifications_active_outlined),
             onPressed: () => showRemindersSheet(context),
+          ),
+          // 🍽️ menus de la semaine (Matin / Midi / Soir, façon Weekly Planner Aviniti)
+          IconButton(
+            tooltip: 'Menus de la semaine (Matin · Midi · Soir)',
+            icon: const Icon(Icons.restaurant_menu),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
+                  onClose: () => Navigator.of(context).pop(),
+                  onShowYear: () {
+                    Navigator.of(context).pop();
+                    setState(() => _index = 3); // vue Année
+                  },
+                ))),
           ),
           // horloge = focus semaine / mois
           PopupMenuButton<String>(

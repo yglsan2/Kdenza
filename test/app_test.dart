@@ -504,6 +504,45 @@ group('thèmes nommés', () {
     expect(aiUnavailableMessage(), contains('dispo à'));
   });
 
+  test('menus de la semaine + recettes favorites + factures + semaines types', () async {
+    store = PlannerStore(notifications: null);
+    final d = DateTime(2026, 6, 10);
+    // RAS par défaut
+    expect(store.menuOf(d, 'midi'), '');
+    expect(store.weekHasNoMenus(d), true);
+    await store.setMenu(d, 'midi', 'Salade · Bœuf bourguignon · Gâteau au chocolat');
+    expect(store.menuOf(d, 'midi'), contains('Bœuf'));
+    expect(store.weekHasNoMenus(d), false);
+    // découpage en 3 courses
+    final parts = store.splitMenuCourses(store.menuOf(d, 'midi'));
+    expect(parts[0], 'Salade');
+    expect(parts[1], 'Bœuf bourguignon');
+    expect(parts[2], 'Gâteau au chocolat');
+    // effacer = RAS
+    await store.setMenu(d, 'midi', '');
+    expect(store.menuOf(d, 'midi'), '');
+    // course deviné automatiquement
+    expect(store.guessCourse('salade de riz'), 'entree');
+    expect(store.guessCourse('bœuf bourguignon'), 'plat');
+    expect(store.guessCourse('gâteau au chocolat'), 'dessert');
+    expect(store.guessCourse('yaourt'), 'dessert');
+    // favoris
+    await store.addFavFood('Tartiflette');
+    expect(store.favFoods.last, contains('|Tartiflette|plat'));
+    // factures / anniversaires
+    await store.addMisc(MiscItem(id: 'f1', title: 'Électricité', kind: 'facture', amount: 89.5, date: d));
+    await store.toggleMiscDone('f1');
+    expect(store.misc.single.done, true);
+    // semaines types : enregistrer puis appliquer
+    await store.addEvent(PlannerEvent(id: 'e1', title: 'Réunion', date: d, startMinutes: 9 * 60, endMinutes: 10 * 60));
+    await store.saveWeekAsTemplate('Semaine type A', d);
+    expect(store.weekTemplates['Semaine type A']!.length, 1);
+    final n = await store.applyWeekTemplate('Semaine type A', d.add(const Duration(days: 7)));
+    expect(n, 1);
+    expect(store.events.last.title, 'Réunion');
+    expect(store.events.last.date, d.add(const Duration(days: 7)));
+  });
+
   test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {
     final today = DateTime(2026, 6, 10); // mercredi
     final evs = [

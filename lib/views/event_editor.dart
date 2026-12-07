@@ -553,6 +553,14 @@ class _EventEditorState extends State<_EventEditor> {
                   const SizedBox(width: 8),
                 ],
                 Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.close),
+                    label: const Text('Annuler'),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   flex: 2,
                   child: FilledButton.icon(
                     icon: const Icon(Icons.check),

@@ -100,22 +100,24 @@ class TimeMarker {
 
 /// Catégorie colorée (perso, pro, famille…), couleur libre.
 class Category {
-  const Category({required this.id, required this.name, required this.color});
+  const Category({required this.id, required this.name, required this.color, this.sound = ''});
 
   final String id;
   final String name;
   final int color; // ARGB
+  final String sound; // '' = sonnerie de l'app par défaut ; sinon nom dans availableSounds
 
-  Category copyWith({String? name, int? color}) =>
-      Category(id: id, name: name ?? this.name, color: color ?? this.color);
+  Category copyWith({String? name, int? color, String? sound}) =>
+      Category(id: id, name: name ?? this.name, color: color ?? this.color, sound: sound ?? this.sound);
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color, 'sound': sound};
 
   factory Category.fromJson(Map<String, dynamic> j) {
     return Category(
         id: j['id'] as String,
         name: j['name'] as String,
         color: (j['color'] as num).toInt(),
+        sound: (j['sound'] as String?) ?? '',
       );
   }
 }
@@ -183,6 +185,7 @@ class PlannerEvent {
   bool get isTask => startMinutes == null;
 
   PlannerEvent copyWith({
+    String? id,
     String? title,
     DateTime? date,
     int? startMinutes,
@@ -200,7 +203,7 @@ class PlannerEvent {
     String? shopId,
   }) =>
       PlannerEvent(
-        id: id,
+        id: id ?? this.id,
         title: title ?? this.title,
         date: date ?? this.date,
         startMinutes: startMinutes ?? this.startMinutes,
@@ -712,4 +715,33 @@ int isoWeekNumber(DateTime date) {
   final firstThursday = DateTime(thursday.year, 1, 4);
   final firstMonday = startOfWeekFor(firstThursday, 1);
   return 1 + thursday.difference(firstMonday).inDays ~/ 7;
+}
+
+/// Élément divers daté : facture (amount, échéance) ou anniversaire (date annuelle).
+class MiscItem {
+  const MiscItem({required this.id, required this.title, required this.kind, this.amount, this.date, this.done = false});
+
+  final String id;
+  final String title;
+  final String kind; // 'facture' | 'anniversaire'
+  final double? amount;
+  final DateTime? date;
+  final bool done;
+
+  MiscItem copyWith({String? title, double? amount, DateTime? date, bool? done}) => MiscItem(
+        id: id, title: title ?? this.title, kind: kind, amount: amount ?? this.amount, date: date ?? this.date, done: done ?? this.done);
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'title': title, 'kind': kind,
+        'amount': amount, 'date': date?.toIso8601String(), 'done': done,
+      };
+
+  factory MiscItem.fromJson(Map<String, dynamic> j) => MiscItem(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        kind: (j['kind'] as String?) ?? 'facture',
+        amount: (j['amount'] as num?)?.toDouble(),
+        date: j['date'] == null ? null : DateTime.tryParse(j['date'] as String),
+        done: j['done'] as bool? ?? false,
+      );
 }

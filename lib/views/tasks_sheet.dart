@@ -4,6 +4,9 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
+import 'color_picker.dart';
+import '../sounds.dart';
+import 'tasks_extra_tabs.dart';
 
 /// Panneau bas façon Aviniti, **entièrement gratuit** (chez Aviniti, la
 /// récurrence avancée, les objectifs et le partage sont payants) :
@@ -67,7 +70,7 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 4, vsync: this, initialIndex: widget.initialTab.clamp(0, 3));
+    _tabs = TabController(length: 7, vsync: this, initialIndex: widget.initialTab.clamp(0, 6));
   }
 
   @override
@@ -97,11 +100,15 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
                 controller: _tabs,
                 labelColor: accent,
                 indicatorColor: accent,
+                isScrollable: true,
                 tabs: const [
-                  Tab(text: 'RÉPARTITION'),
+                  Tab(text: 'RÉPARTITION DU TEMPS'),
                   Tab(text: 'TÂCHES'),
-                  Tab(text: 'OBJECTIFS'),
-                  Tab(text: 'HABITUDES'),
+                  Tab(text: 'OBJECTIFS & ROUTINES'),
+                  Tab(text: 'FACTURES'),
+                  Tab(text: 'ANNIVERSAIRES'),
+                  Tab(text: 'SEMAINES TYPES'),
+                  Tab(text: 'RAPPELS'),
                 ],
               ),
               Expanded(
@@ -111,7 +118,10 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
                     _RepartitionTab(weekStart: widget.weekStart),
                     _TasksTab(weekStart: widget.weekStart, onOpenDay: widget.onOpenDay),
                     _GoalsTab(weekStart: widget.weekStart),
-                    const _HabitsTab(),
+                    const _MiscTab(kind: 'facture', title: 'Factures'),
+                    const _MiscTab(kind: 'anniversaire', title: 'Anniversaires'),
+                    WeekTemplatesTab(weekStart: widget.weekStart),
+                    const RemindersTab(),
                   ],
                 ),
               ),
@@ -225,16 +235,42 @@ class _TasksTab extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('Aglisser sur la grille = planifier', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            const Text('Glisser sur la grille = planifier', style: TextStyle(fontSize: 11, color: Colors.grey)),
             const Spacer(),
+            // gros bouton CRÉER : éditer à la main une tâche personnalisée
             FilledButton.icon(
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Tâche'),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('CRÉER'),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
               onPressed: () => showEventEditor(context, store, initialDay: weekStart, onOpenDay: onOpenDay),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
+        // tâches habituelles prédéfinies (sélectionnables, personnalisables au appui long)
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final t in defaultTaskChips)
+              GestureDetector(
+                onLongPress: () => _editTaskChip(context, t),
+                child: ActionChip(
+                  avatar: CircleAvatar(radius: 7, backgroundColor: Color(t.color)),
+                  label: Text('${t.emoji} ${t.name}', style: const TextStyle(fontSize: 11)),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _quickTaskFromChip(context, t, weekStart, onOpenDay),
+                ),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.add, size: 12),
+              label: const Text('Autre…', style: TextStyle(fontSize: 11)),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => showEventEditor(context, store, initialDay: weekStart, onOpenDay: onOpenDay),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         if (tasks.isEmpty && doneCount == 0)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
@@ -352,6 +388,44 @@ class _GoalsTabState extends State<_GoalsTab> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
+        // objectif du jour
+        Builder(builder: (context) {
+          final today = DateTime.now();
+          final dk = '${today.year}-${today.month}-${today.day}';
+          final dayGoal = store.monthGoals['day:$dk'] ?? '';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('OBJECTIF DU JOUR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              TextField(
+                controller: TextEditingController(text: dayGoal),
+                decoration: const InputDecoration(hintText: 'Aujourd’hui, mon objectif…', border: OutlineInputBorder(), isDense: true),
+                onChanged: (v) => store.setMonthGoal('day:$dk', v),
+              ),
+              const SizedBox(height: 12),
+            ],
+          );
+        }),
+        // objectif du mois
+        Builder(builder: (context) {
+          final now = DateTime.now();
+          final mk = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+          final mg = store.monthGoals[mk] ?? '';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('OBJECTIF DU MOIS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              TextField(
+                controller: TextEditingController(text: mg),
+                decoration: InputDecoration(hintText: 'Mon objectif de ${DateFormat('MMMM', 'fr').format(now)}…', border: const OutlineInputBorder(), isDense: true),
+                onChanged: (v) => store.setMonthGoal(mk, v),
+              ),
+              const SizedBox(height: 12),
+            ],
+          );
+        }),
         const Text('OBJECTIFS DE LA SEMAINE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         TextField(
@@ -426,7 +500,104 @@ class _GoalsTabState extends State<_GoalsTab> {
             ],
           );
         }),
+        const SizedBox(height: 16),
+        // ---------------- ROUTINES (habitudes) ----------------
+        Row(
+          children: [
+            const Text('ROUTINES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+            const Spacer(),
+            FilledButton.icon(
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Nouvelle routine'),
+              onPressed: () => _addRoutineDialog(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        // routines prédéfinies, sélectionnables en un tap
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final r in const [('🧘', 'Méditation'), ('🏃', 'Sport'), ('📚', 'Lecture'), ('💧', 'Boire de l’eau'), ('😴', 'Dormir tôt'), ('📵', 'Soir sans écran')])
+              ActionChip(
+                label: Text('${r.$1} ${r.$2}', style: const TextStyle(fontSize: 11)),
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  if (!store.habits.any((h) => h.name == r.$2)) {
+                    store.addHabit(Habit(id: 'h_${r.$2.hashCode.abs()}', name: r.$2, emoji: r.$1));
+                  }
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (store.habits.isEmpty)
+          const Text('Aucune routine. Choisissez une routine prédéfinie ou créez la vôtre.', style: TextStyle(color: Colors.grey, fontSize: 12))
+        else
+          for (final h in store.habits)
+            CheckboxListTile(
+              dense: true,
+              value: store.habitDoneToday(h.id),
+              onChanged: (_) => store.toggleHabitToday(h.id),
+              title: Text('${h.emoji != null ? '${h.emoji} ' : ''}${h.name}', style: const TextStyle(fontSize: 13)),
+              subtitle: Text('série ${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
+              secondary: IconButton(
+                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                onPressed: () => store.removeHabit(h.id),
+              ),
+            ),
       ],
+    );
+  }
+
+  /// Boîte de dialogue « Nouvelle routine » (nom + emoji au choix).
+  Future<void> _addRoutineDialog(BuildContext context) async {
+    final ctrl = TextEditingController();
+    var emoji = '✅';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Nouvelle routine'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'Nom de la routine')),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final e in const ['✅', '🧘', '🏃', '📚', '💧', '😴', '📵', '🦷', '💊', '🎯'])
+                    GestureDetector(
+                      onTap: () => setState(() => emoji = e),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: emoji == e ? Border.all(color: Colors.deepPurple) : null,
+                        ),
+                        child: Text(e, style: const TextStyle(fontSize: 18)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                if (ctrl.text.trim().isNotEmpty) {
+                  store.addHabit(Habit(id: 'h_${DateTime.now().microsecondsSinceEpoch}', name: ctrl.text.trim(), emoji: emoji));
+                }
+                Navigator.pop(ctx);
+              },
+              child: const Text('Créer'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -619,4 +790,199 @@ void showCategoryRing(BuildContext context, String categoryId, DateTime weekStar
       ],
     ),
   );
+}
+
+// -------------------------------------------------- tâches prédéfinies (chips)
+
+/// Tâches habituelles prédéfinies, sélectionnables, personnalisables (couleur,
+/// sonnerie) au appui long, supprimables.
+class TaskChip {
+  const TaskChip(this.name, this.emoji, this.color);
+  final String name;
+  final String emoji;
+  final int color;
+}
+
+const defaultTaskChips = <TaskChip>[
+  TaskChip('Travail', '💼', 0xFFEA580C),
+  TaskChip('Sport', '🏃', 0xFF16A34A),
+  TaskChip('Lectures', '📚', 0xFF7C3AED),
+  TaskChip('Piscine', '🏊', 0xFF0EA5E9),
+  TaskChip('Épicerie', '🛒', 0xFF2563EB),
+  TaskChip('RDV', '📅', 0xFF9F1239),
+  TaskChip('Entretien d’embauche', '🤝', 0xFFDB2777),
+  TaskChip('Ménage', '🧹', 0xFF0D9488),
+  TaskChip('Shopping', '🛍️', 0xFFEA580C),
+  TaskChip('Coiffeur', '💇', 0xFF7C3AED),
+  TaskChip('Courses alimentaires', '🧺', 0xFF16A34A),
+  TaskChip('Courses', '🛒', 0xFF2563EB),
+];
+
+/// Crée rapidement une tâche à partir d'un chip prédéfini (catégorie créée si besoin).
+Future<void> _quickTaskFromChip(BuildContext context, TaskChip t, DateTime weekStart, void Function(DateTime) onOpenDay) async {
+  var cat = store.categories.where((c) => c.name.toLowerCase() == t.name.toLowerCase()).firstOrNull;
+  cat ??= await () async {
+    final c = Category(id: 'cat_${t.name.hashCode.abs()}', name: t.name, color: t.color);
+    await store.addCategory(c);
+    return c;
+  }();
+  await showEventEditor(context, store, initialDay: weekStart, initialCategoryId: cat.id, onOpenDay: onOpenDay);
+}
+
+/// Appui long sur un chip : modifier (renommer, couleur, sonnerie) ou supprimer la catégorie.
+Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
+  final cat = store.categories.where((c) => c.name.toLowerCase() == t.name.toLowerCase()).firstOrNull;
+  if (cat == null) return;
+  final name = TextEditingController(text: cat.name);
+  var color = cat.color;
+  var sound = cat.sound;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text('Modifier « ${cat.name} »'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom')),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final c in const [0xFFEA580C, 0xFF16A34A, 0xFF7C3AED, 0xFF0EA5E9, 0xFF2563EB, 0xFF9F1239, 0xFFDB2777, 0xFF0D9488, 0xFF90A4AE])
+                  GestureDetector(
+                    onTap: () => setState(() => color = c),
+                    child: CircleAvatar(radius: 12, backgroundColor: Color(c), child: color == c ? const Icon(Icons.check, size: 14, color: Colors.white) : null),
+                  ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.colorize, size: 14),
+                  label: const Text('Pipette…'),
+                  onPressed: () async {
+                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur de la tâche');
+                    if (picked != null) setState(() => color = picked);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: sound.isEmpty ? '' : sound,
+              decoration: const InputDecoration(labelText: 'Sonnerie (défaut = celle de l’app)', isDense: true),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('Celle de l’app')),
+                for (final s in availableSounds.entries) DropdownMenuItem(value: s.key, child: Text(s.value)),
+              ],
+              onChanged: (v) => setState(() => sound = v ?? ''),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () { store.removeCategory(cat.id); Navigator.pop(ctx); },
+            child: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () {
+              store.updateCategory(cat.copyWith(name: name.text.trim(), color: color, sound: sound));
+              Navigator.pop(ctx);
+            },
+            child: const Text('Modifier'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// -------------------------------------------------- onglet FACTURES / ANNIVERSAIRES
+
+class _MiscTab extends StatelessWidget {
+  const _MiscTab({required this.kind, required this.title});
+  final String kind;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = store.misc.where((m) => m.kind == kind).toList()
+      ..sort((a, b) => (a.date ?? DateTime(2100)).compareTo(b.date ?? DateTime(2100)));
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      children: [
+        Row(
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            const Spacer(),
+            FilledButton.icon(
+              icon: const Icon(Icons.add, size: 16),
+              label: Text('Ajouter'),
+              onPressed: () => _addMisc(context, kind),
+            ),
+          ],
+        ),
+        if (items.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('Rien pour le moment.', style: TextStyle(color: Colors.grey))),
+        for (final m in items)
+          CheckboxListTile(
+            value: m.done,
+            onChanged: (_) => store.toggleMiscDone(m.id),
+            title: Text(m.title, style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
+            subtitle: Text([
+              if (m.amount != null) '${m.amount!.toStringAsFixed(2)} €',
+              if (m.date != null) DateFormat('d MMM yyyy', 'fr').format(m.date!),
+            ].join(' · ')),
+            secondary: IconButton(
+              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+              onPressed: () => store.removeMisc(m.id),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _addMisc(BuildContext context, String kind) async {
+    final title = TextEditingController();
+    final amount = TextEditingController();
+    DateTime? date;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(kind == 'facture' ? 'Nouvelle facture' : 'Nouvel anniversaire'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? 'Nom (ex. Électricité)' : 'Prénom + nom')),
+              if (kind == 'facture') TextField(controller: amount, decoration: const InputDecoration(labelText: 'Montant (€)'), keyboardType: TextInputType.number),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today, size: 16),
+                label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', 'fr').format(date!)),
+                onPressed: () async {
+                  final p = await showDatePicker(context: ctx, initialDate: date ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
+                  if (p != null) setState(() => date = p);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                if (title.text.trim().isEmpty) return;
+                store.addMisc(MiscItem(
+                  id: 'm_${DateTime.now().microsecondsSinceEpoch}',
+                  title: title.text.trim(),
+                  kind: kind,
+                  amount: kind == 'facture' ? double.tryParse(amount.text.replaceAll(',', '.')) : null,
+                  date: date,
+                ));
+                Navigator.pop(ctx);
+              },
+              child: const Text('Ajouter'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

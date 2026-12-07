@@ -48,6 +48,14 @@ class PlannerStore extends ChangeNotifier {
   final List<String> recentTitles = []; // 8 derniers titres saisis (modèles rapides, façon Ezenda)
   final List<InboxItem> inbox = []; // boîte de réception (vide-tête → glisser sur l'agenda)
   final List<ShopStore> shops = []; // magasins pour les listes de courses (façon Noublipo)
+  /// Menus de la semaine : clé 'yyyy-mm-dd' → {'matin':…, 'midi':…, 'soir':…} (vide = RAS)
+  final Map<String, Map<String, String>> weekMenus = {};
+  /// Recettes/produits favoris : « emoji|nom|course » (course = entree|plat|dessert, auto)
+  final List<String> favFoods = [];
+  final List<MiscItem> misc = []; // factures + anniversaires
+  /// Semaines types : nom → événements sérialisés de la semaine modèle
+  final Map<String, List<Map<String, dynamic>>> weekTemplates = {};
+  final Map<String, String> monthGoals = {}; // 'yyyy-mm' → objectif du mois
 
   /// Événements du planning actif (profil « moi » ou « invité »).
   List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
@@ -114,11 +122,31 @@ class PlannerStore extends ChangeNotifier {
         shops
           ..clear()
           ..addAll(((j['shops'] as List?) ?? const []).map((e) => ShopStore.fromJson(e as Map<String, dynamic>)));
+        weekMenus
+          ..clear()
+          ..addAll((j['weekMenus'] as Map<String, dynamic>? ?? const {}).map(
+                (k, v) => MapEntry(k, (v as Map<String, dynamic>).map((a, b) => MapEntry(a, b as String))),
+              ));
+        favFoods
+          ..clear()
+          ..addAll(((j['favFoods'] as List?) ?? const []).map((e) => e as String));
+        misc
+          ..clear()
+          ..addAll(((j['misc'] as List?) ?? const []).map((e) => MiscItem.fromJson(e as Map<String, dynamic>)));
+        weekTemplates
+          ..clear()
+          ..addAll((j['weekTemplates'] as Map<String, dynamic>? ?? const {}).map(
+                (k, v) => MapEntry(k, (v as List).map((e) => e as Map<String, dynamic>).toList()),
+              ));
+        monthGoals
+          ..clear()
+          ..addAll((j['monthGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
       }
     } catch (_) {
       // données corrompues : on repart proprement plutôt que de planter
     }
     if (categories.isEmpty) categories.addAll(defaultCategories());
+    if (favFoods.isEmpty) favFoods.addAll(defaultFavFoods());
     loaded = true;
     notifyListeners();
     // tâches non cochées des jours passés → aujourd'hui (« reporté »)
@@ -144,6 +172,11 @@ class PlannerStore extends ChangeNotifier {
           'recentTitles': recentTitles,
           'inbox': inbox.map((i) => i.toJson()).toList(),
           'shops': shops.map((s) => s.toJson()).toList(),
+          'weekMenus': weekMenus,
+          'favFoods': favFoods,
+          'misc': misc.map((m) => m.toJson()).toList(),
+          'weekTemplates': weekTemplates,
+          'monthGoals': monthGoals,
         }),
       );
     } catch (_) {
@@ -525,7 +558,10 @@ class PlannerStore extends ChangeNotifier {
     final i = events.indexWhere((x) => x.id == id);
     if (i < 0) return;
     events[i] = events[i].copyWith(done: !events[i].done);
-    if (events[i].done) SoundService.instance.play('cloche'); // tâche cochée
+    if (events[i].done) {
+      final cat = categoryOf(events[i]);
+      SoundService.instance.play(cat != null && cat.sound.isNotEmpty ? cat.sound : 'cloche'); // sonnerie de la tâche (ou de l'app)
+    }
     await _save();
     notifyListeners();
     await updateOngoingNotification();
@@ -1134,4 +1170,172 @@ class PlannerStore extends ChangeNotifier {
   }
 
   static tz.TZDateTime _tzDateTime(DateTime dt) => tz.TZDateTime.from(dt, tz.local);
+// ---------------------------------------------------------------- menus de la semaine
+
+/// Clé de stockage d'un jour : 'yyyy-mm-dd'.
+String menuDayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Renvoie le menu d'un repas ('matin' | 'midi' | 'soir'), ou '' (RAS).
+String menuOf(DateTime day, String slot) => weekMenus[menuDayKey(day)]?[slot] ?? '';
+
+/// Enregistre le menu d'un repas ('' = RAS, on nettoie la case).
+Future<void> setMenu(DateTime day, String slot, String text) async {
+  try {
+    final k = menuDayKey(day);
+    final m = weekMenus.putIfAbsent(k, () => {});
+    final t = text.trim();
+    if (t.isEmpty) {
+      m.remove(slot);
+      if (m.isEmpty) weekMenus.remove(k);
+    } else {
+      m[slot] = t;
+    }
+    await _save();
+    notifyListeners();
+  } catch (_) {}
+}
+
+/// Vrai si toute la semaine [weekStart..+6] est vide (RAS partout).
+bool weekHasNoMenus(DateTime weekStart) {
+  for (var i = 0; i < 7; i++) {
+    final m = weekMenus[menuDayKey(weekStart.add(Duration(days: i)))];
+    if (m != null && m.values.any((v) => v.trim().isNotEmpty)) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- recettes favorites
+
+/// Recettes/produits favoris prédéfinis : « emoji|nom|course ».
+List<String> defaultFavFoods() => const [
+      '🥗|Salade|entree',
+      '🍲|Soupe|entree',
+      '🍵|Potage|entree',
+      '🍞|Pain|plat',
+      '🥖|Baguette|plat',
+      '🍝|Pâtes|plat',
+      '🍛|Riz|plat',
+      '🍚|Riz cantonais|plat',
+      '🥩|Bœuf bourguignon|plat',
+      '🍗|Poulet rôti|plat',
+      '🐟|Poisson|plat',
+      '🥘|Couscous|plat',
+      '🧀|Fromage|plat',
+      '🍦|Yaourt|dessert',
+      '🍎|Pomme|dessert',
+      '🍌|Banane|dessert',
+      '🍫|Gâteau au chocolat|dessert',
+      '🍰|Tarte|dessert',
+      '🍨|Glace|dessert',
+      '🍓|Fruit|dessert',
+    ];
+
+/// Devine le course (entree/plat/dessert) d'un aliment d'après son nom.
+String guessCourse(String name) {
+  final n = name.toLowerCase();
+  const entrees = ['salade', 'soupe', 'potage', 'entrée', 'entree', 'crudité', 'crudite', 'velouté', 'veloute', 'bouillon', 'carpaccio', 'tartare', 'bruschetta', 'gaspacho'];
+  const desserts = ['yaourt', 'fromage', 'fruit', 'pomme', 'banane', 'gâteau', 'gateau', 'tarte', 'glace', 'dessert', 'chocolat', 'bonbon', 'miel', 'compote', 'crème', 'creme', 'mousse', 'flan', 'île flottante', 'profiterole', 'macaron', 'pâtisserie', 'patisserie'];
+  for (final k in entrees) {
+    if (n.contains(k)) return 'entree';
+  }
+  for (final k in desserts) {
+    if (n.contains(k)) return 'dessert';
+  }
+  return 'plat';
+}
+
+/// Ajoute un aliment favori (course deviné automatiquement). Retourne false si déjà présent.
+Future<bool> addFavFood(String name, {String emoji = '🍽️'}) async {
+  final n = name.trim();
+  if (n.isEmpty) return false;
+  final entry = '$emoji|$n|${guessCourse(n)}';
+  if (favFoods.contains(entry)) return false;
+  favFoods.add(entry);
+  await _save();
+  notifyListeners();
+  return true;
+}
+
+Future<void> removeFavFood(String entry) async {
+  favFoods.remove(entry);
+  await _save();
+  notifyListeners();
+}
+
+/// Découpe un texte de menu en 3 parties (entrée / plat / dessert) selon les séparateurs.
+List<String> splitMenuCourses(String text) {
+  final parts = text.split(RegExp(r'\s*[·/|,]\s*')).map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+  while (parts.length < 3) {
+    parts.add('');
+  }
+  return parts.take(3).toList();
+}
+
+  // ---------------------------------------------------------------- factures / anniversaires / semaines types
+
+  Future<void> addMisc(MiscItem item) async {
+    misc.add(item);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> toggleMiscDone(String id) async {
+    final i = misc.indexWhere((m) => m.id == id);
+    if (i >= 0) misc[i] = misc[i].copyWith(done: !misc[i].done);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> removeMisc(String id) async {
+    misc.removeWhere((m) => m.id == id);
+    await _save();
+    notifyListeners();
+  }
+
+  /// Enregistre la semaine [weekStart] comme semaine type [name].
+  Future<void> saveWeekAsTemplate(String name, DateTime weekStart) async {
+    final evs = <Map<String, dynamic>>[];
+    for (var i = 0; i < 7; i++) {
+      final d = weekStart.add(Duration(days: i));
+      for (final e in eventsOn(d)) {
+        evs.add(e.copyWith(date: d).toJson());
+      }
+    }
+    weekTemplates[name.trim()] = evs;
+    await _save();
+    notifyListeners();
+  }
+
+  /// Applique la semaine type [name] sur la semaine de [weekStart] (événements copiés, ids régénérés).
+  Future<int> applyWeekTemplate(String name, DateTime weekStart) async {
+    final tpl = weekTemplates[name];
+    if (tpl == null) return 0;
+    var n = 0;
+    for (final j in tpl) {
+      try {
+        final e = PlannerEvent.fromJson(j);
+        final offset = e.date.difference(weekStart).inDays; // position relative dans la semaine modèle
+        final target = weekStart.add(Duration(days: offset.clamp(0, 6)));
+        await addEvent(e.copyWith(id: 'e_${DateTime.now().microsecondsSinceEpoch}_$n', date: target));
+        n++;
+      } catch (_) {}
+    }
+    return n;
+  }
+
+  Future<void> deleteWeekTemplate(String name) async {
+    weekTemplates.remove(name);
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> setMonthGoal(String monthKey, String text) async {
+    if (text.trim().isEmpty) {
+      monthGoals.remove(monthKey);
+    } else {
+      monthGoals[monthKey] = text.trim();
+    }
+    await _save();
+    notifyListeners();
+  }
 }
