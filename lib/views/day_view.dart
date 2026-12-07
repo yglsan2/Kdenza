@@ -45,77 +45,97 @@ class _DayViewState extends State<DayView> {
     final timed = events.where((e) => !e.isTask).toList();
     final tasks = events.where((e) => e.isTask).toList();
 
+    // Contrôles latéraux (zoom + actions du jour) : sur écran étroit, ils
+    // passent en deuxième ligne pour ne JAMAIS déborder (responsive téléphone).
+    final sideControls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // zoom du texte de la journée : niveaux discrets à GRANDS sauts
+        // (0,8 → 1,0 → 1,3 → 1,7 → 2,2 → 2,5), persisté dans les réglages.
+        // Tactile : pincement à deux doigts. PC : Ctrl + molette.
+        IconButton(
+          tooltip: 'Zoom arrière (niveau inférieur, texte plus petit)',
+          icon: const Icon(Icons.text_decrease),
+          onPressed: () => _setZoom(dayZoomOut(s.dayZoom)),
+        ),
+        Text('${(s.dayZoom * 100).round()} %', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        IconButton(
+          tooltip: 'Zoom avant (niveau supérieur, texte bien plus gros)',
+          icon: const Icon(Icons.text_increase),
+          onPressed: () => _setZoom(dayZoomIn(s.dayZoom)),
+        ),
+        // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
+        if (isToday) ...[
+          IconButton(
+            tooltip: 'Réorganiser le reste de la journée (décale les blocs restants)',
+            icon: const Icon(Icons.auto_fix_high),
+            onPressed: () async {
+              final moved = await store.reorganizeRestOfDay(day);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(moved > 0 ? '$moved bloc(s) décalé(s) ✓' : 'Rien à réorganiser'),
+                  duration: const Duration(seconds: 2),
+                ));
+              }
+            },
+          ),
+          // planification auto façon Motion : place les tâches du jour dans les trous libres
+          IconButton(
+            tooltip: 'Planifier automatiquement les tâches du jour dans les créneaux libres',
+            icon: const Icon(Icons.playlist_add_check),
+            onPressed: () async {
+              final placed = await store.autoPlanDay(day);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(placed > 0 ? '$placed tâche(s) placée(s) automatiquement ✓' : 'Aucune tâche à planifier'),
+                  duration: const Duration(seconds: 2),
+                ));
+              }
+            },
+          ),
+        ],
+      ],
+    );
+    final titleBlock = Expanded(
+      child: InkWell(
+        onTap: () => onDayChanged(DateTime(now.year, now.month, now.day)),
+        child: Column(
+          children: [
+            Text(
+              DateFormat('EEEE d MMMM yyyy', 'fr').format(day),
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (s.showWeekNumber)
+              Text('Semaine ${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+            if (isToday)
+              Text('Aujourd’hui', style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+    final navRow = Row(
+      children: [
+        IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onDayChanged(addDays(day, -1))),
+        titleBlock,
+        IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(addDays(day, 1))),
+      ],
+    );
+
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onDayChanged(addDays(day, -1))),
-              Expanded(
-                child: InkWell(
-                  onTap: () => onDayChanged(DateTime(now.year, now.month, now.day)),
-                  child: Column(
-                    children: [
-                      Text(
-                        DateFormat('EEEE d MMMM yyyy', 'fr').format(day),
-                        style: Theme.of(context).textTheme.titleMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (s.showWeekNumber)
-                        Text('Semaine ${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-                      if (isToday)
-                        Text('Aujourd’hui', style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(addDays(day, 1))),
-              // zoom du texte de la journée : niveaux discrets à GRANDS sauts
-              // (0,8 → 1,0 → 1,3 → 1,7 → 2,2 → 2,5), persisté dans les réglages.
-              // Tactile : pincement à deux doigts. PC : Ctrl + molette.
-              IconButton(
-                tooltip: 'Zoom arrière (niveau inférieur, texte plus petit)',
-                icon: const Icon(Icons.text_decrease),
-                onPressed: () => _setZoom(dayZoomOut(s.dayZoom)),
-              ),
-              Text('${(s.dayZoom * 100).round()} %', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-              IconButton(
-                tooltip: 'Zoom avant (niveau supérieur, texte bien plus gros)',
-                icon: const Icon(Icons.text_increase),
-                onPressed: () => _setZoom(dayZoomIn(s.dayZoom)),
-              ),
-              // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
-              if (isToday) ...[
-                IconButton(
-                  tooltip: 'Réorganiser le reste de la journée (décale les blocs restants)',
-                  icon: const Icon(Icons.auto_fix_high),
-                  onPressed: () async {
-                    final moved = await store.reorganizeRestOfDay(day);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(moved > 0 ? '$moved bloc(s) décalé(s) ✓' : 'Rien à réorganiser'),
-                        duration: const Duration(seconds: 2),
-                      ));
-                    }
-                  },
-                ),
-                // planification auto façon Motion : place les tâches du jour dans les trous libres
-                IconButton(
-                  tooltip: 'Planifier automatiquement les tâches du jour dans les créneaux libres',
-                  icon: const Icon(Icons.playlist_add_check),
-                  onPressed: () async {
-                    final placed = await store.autoPlanDay(day);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(placed > 0 ? '$placed tâche(s) placée(s) automatiquement ✓' : 'Aucune tâche à planifier'),
-                        duration: const Duration(seconds: 2),
-                      ));
-                    }
-                  },
-                ),
-              ],
-            ],
+          // LayoutBuilder : un seul rang si la place suffit, deux rangs sinon
+          child: LayoutBuilder(
+            builder: (ctx, constraints) {
+              final narrow = constraints.maxWidth < 560;
+              return narrow
+                  ? Column(children: [navRow, const SizedBox(height: 2), Center(child: sideControls)])
+                  : Row(children: [Flexible(child: navRow), sideControls]);
+            },
           ),
         ),
         const Divider(height: 1),

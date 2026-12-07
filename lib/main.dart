@@ -234,13 +234,19 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ),
         // nom de l'app à côté du logo + slogan discret en dessous
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(t('appTitle', s.locale), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-            const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
-          ],
+        title: LayoutBuilder(
+          builder: (ctx, c) {
+            final showSlogan = c.maxWidth > 420; // petit écran : on garde juste le nom
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(t('appTitle', s.locale), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                if (showSlogan)
+                  const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
+              ],
+            );
+          },
         ),
         // appbar en dégradé subtil (thèmes sombres) : le haut est très légèrement éclairci
         flexibleSpace: th.dark
