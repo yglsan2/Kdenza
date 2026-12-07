@@ -664,7 +664,8 @@ group('thèmes nommés', () {
       }
     }
 
-    test('thème par défaut « classique », 9 sons, 10 thèmes', () {
+    test('thème par défaut « doux » (classique HQ), 9 sons, 10 thèmes', () {
+      expect(PlannerSettings().uiSoundTheme, 'doux');
       expect(uiSoundThemes.keys, contains('classique'));
       expect(uiSounds.length, 9);
       expect(uiSoundThemes.length, 10);

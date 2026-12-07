@@ -338,7 +338,7 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Thème sonore de l’interface'),
             trailing: DropdownButton<String>(
-              value: uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique',
+              value: uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'doux',
               items: uiSoundThemes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(uiSoundTheme: v)) : null,
             ),

@@ -378,7 +378,7 @@ class PlannerSettings {
     this.soundEnabled = true,
     this.soundName = 'marimba',
     this.uiSoundsEnabled = true, // sons d'interface (clics, swipes…) — assets/sfx, voir NOTICE.txt
-    this.uiSoundTheme = 'classique', // thème sonore d'interface : classique | neon | meca | papier | nature
+    this.uiSoundTheme = 'doux', // thème par défaut : « doux » = classique synthétisé, haute qualité, 100 % libre
     this.recentEmojis = const [], // emojis récemment utilisés (palette de l'éditeur)
     this.uiSoundVolume = 0.35, // volume des sons d'interface (0..1)
     this.notificationsEnabled = true,
@@ -628,7 +628,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 15,
+        'settingsVersion': 16,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -659,7 +659,11 @@ class PlannerSettings {
         soundEnabled: j['soundEnabled'] as bool? ?? true,
         soundName: (j['soundName'] as String?) ?? 'marimba',
         uiSoundsEnabled: j['uiSoundsEnabled'] as bool? ?? true, // migration v12 : sons d'interface activés par défaut
-        uiSoundTheme: (j['uiSoundTheme'] as String?) ?? 'classique', // migration v13 : thème sonore « classique »
+        // migrations v13/v16 : défaut « doux » (classique synthétisé HQ, 100 % libre) ;
+        // avant v16, un « classique » non personnalisé rebascule sur « doux »
+        uiSoundTheme: ((j['settingsVersion'] as int? ?? 1) < 16 && (j['uiSoundTheme'] as String?) == 'classique')
+            ? 'doux'
+            : (j['uiSoundTheme'] as String?) ?? 'doux',
         recentEmojis: ((j['recentEmojis'] as List?)?.map((e) => e as String).toList() ?? const []), // migration v14
         uiSoundVolume: ((j['uiSoundVolume'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.35), // migration v15
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
