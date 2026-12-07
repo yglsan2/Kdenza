@@ -1,8 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../log.dart';
 import '../store.dart';
+
+/// Canal natif (Android) pour poser FLAG_SECURE quand l'app est verrouillée :
+/// l'agenda n'apparaît alors ni dans les captures d'écran, ni dans les
+/// vignettes du sélecteur d'applications récentes.
+const MethodChannel _secureChannel = MethodChannel('kdanz/secure');
+
+/// Active/désactive FLAG_SECURE. Ne fait jamais échouer l'app (ex. sur
+/// Windows, où le canal n'existe pas : on logue et on ignore).
+void _setSecureFlag(bool secure) {
+  try {
+    _secureChannel.invokeMethod('setSecure', {'secure': secure}).catchError((e) {
+      log.warn('FLAG_SECURE indisponible (hors Android ?)', e);
+      return null;
+    });
+  } catch (e, st) {
+    log.error('FLAG_SECURE', e, st);
+  }
+}
 
 /// Verrouillage de l'app (gratuit, façon fonction Pro de Wickely) :
 /// PIN 4 chiffres + biométrie (empreinte / Windows Hello) si activée.
@@ -26,9 +46,18 @@ class _LockGateState extends State<LockGate> {
     // si pas de PIN réglé, aucun verrou
     if (store.settings.appLockPin == null) {
       _unlocked = true;
+      _setSecureFlag(false);
     } else {
+      _setSecureFlag(true); // verrouillé au démarrage
       _tryBiometric();
     }
+  }
+
+  /// Applique FLAG_SECURE dès que l'état de verrouillage change (sans
+  /// bloquer le build : exécution post-frame).
+  void _syncSecure() {
+    final wantSecure = store.settings.appLockPin != null && !_unlocked;
+    SchedulerBinding.instance.addPostFrameCallback((_) => _setSecureFlag(wantSecure));
   }
 
   Future<void> _tryBiometric() async {
@@ -39,7 +68,10 @@ class _LockGateState extends State<LockGate> {
         localizedReason: 'Déverrouiller Kdanz',
         options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
-      if (ok && mounted) setState(() => _unlocked = true);
+      if (ok && mounted) setState(() {
+        _unlocked = true;
+        _syncSecure();
+      });
     } catch (_) {
       // biométrie indisponible : le PIN suffit
     }
@@ -54,7 +86,10 @@ class _LockGateState extends State<LockGate> {
     if (_pin.length == 4) {
       if (_pin == store.settings.appLockPin) {
         store.clearLockRequest();
-        setState(() => _unlocked = true);
+        setState(() {
+          _unlocked = true;
+          _syncSecure();
+        });
       } else {
         setState(() {
           _pin = '';
@@ -68,7 +103,10 @@ class _LockGateState extends State<LockGate> {
   Widget build(BuildContext context) {
     // reverrouillage demandé depuis le menu « Verrouiller maintenant »
     if (_unlocked && !store.lockRequested) return widget.child;
-    if (store.lockRequested) _unlocked = false;
+    if (store.lockRequested) {
+      _unlocked = false;
+      _syncSecure(); // on re-pose FLAG_SECURE
+    }
     return Scaffold(
       body: Center(
         child: Column(

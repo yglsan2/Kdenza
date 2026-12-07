@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../store.dart';
@@ -43,7 +44,12 @@ class EventTile extends StatelessWidget {
           child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: onTap,
-          onLongPress: onTap == null ? null : () => _showTileMenu(context, event, store, onTap),
+          onLongPress: onTap == null
+              ? null
+              : () {
+                  Feedback.forLongPress(context); // retour haptique au début du appui long
+                  _showTileMenu(context, event, store, onTap);
+                },
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 3 : 5),
             child: Row(

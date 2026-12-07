@@ -24,11 +24,15 @@ import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'export.dart';
 import 'log.dart';
+import 'safe.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Gestion douce globale : aucune erreur n'affiche un écran de crash,
+  // tout est logué et l'app continue de fonctionner.
+  installGlobalErrorHandlers();
   // Indispensable : les noms de jours/mois en français (DateFormat 'fr').
   try {
     await initializeDateFormatting('fr', null);
@@ -37,15 +41,15 @@ void main() async {
     Intl.defaultLocale = 'en';
   }
   store = PlannerStore(notifications: _notifications);
-  await store.initNotifications();
+  // Les notifications sont un plus, pas un requis : un échec ne bloque pas le démarrage.
+  await Safe.runAsync('initNotifications', () => store.initNotifications());
   // Widget d'écran d'accueil Android : rafraîchi à chaque changement du store
-  // (activable/désactivable dans les réglages).
+  // (activable/désactivable dans les réglages). Le widget ne doit jamais
+  // faire planter l'app.
   store.addListener(() {
-    try {
+    Safe.run('updateHomeWidget', () {
       if (store.settings.widgetEnabled) updateHomeWidget();
-    } catch (_) {
-      // le widget ne doit jamais faire planter l'app
-    }
+    }, quiet: true);
   });
   runApp(const AgendaLibreApp());
 }
@@ -67,6 +71,18 @@ class AgendaLibreApp extends StatelessWidget {
         return MaterialApp(
           title: 'Kdanz',
           debugShowCheckedModeBanner: false,
+          // RGAA : on autorise le grossissement de texte du système
+          // (accessibilité), mais on le plafonne pour éviter de casser la grille.
+          builder: (context, child) {
+            // on garde le grossissement système mais on le plafonne à 1.6
+            final ts = MediaQuery.textScalerOf(context);
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: ts.scale(1.0) > 1.6 ? const TextScaler.linear(1.6) : ts,
+              ),
+              child: child!,
+            );
+          },
           theme: ThemeData(
             useMaterial3: true,
             brightness: dark ? Brightness.dark : Brightness.light,
@@ -201,7 +217,7 @@ class _HomeShellState extends State<HomeShell> {
           PopupMenuButton<String>(
             tooltip: 'Visualisation — vue de l’agenda, zoom sur les jours, focus',
             icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisable
-            onSelected: (v) {
+            onSelected: (v) => Safe.run('menu visualisation', () {
               if (v.startsWith('view:')) {
                 setState(() => _index = int.parse(v.substring(5)));
               } else if (v.startsWith('span:')) {
@@ -215,7 +231,7 @@ class _HomeShellState extends State<HomeShell> {
               } else if (v == 'focus:timer') {
                 showFocusTimerSheet(context);
               }
-            },
+            }, context: context),
             itemBuilder: (_) {
               final loc = s.locale;
               final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
@@ -262,26 +278,26 @@ class _HomeShellState extends State<HomeShell> {
           // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
           IconButton(
             tooltip: 'Langue',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))),
+            onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
             icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 20)),
           ),
           // cloche = rappels
           IconButton(
             tooltip: t('remindersTitle', s.locale),
             icon: const Icon(Icons.notifications_active_outlined),
-            onPressed: () => showRemindersSheet(context),
+            onPressed: () => Safe.run('rappels', () => showRemindersSheet(context), context: context),
           ),
           // 🍽️ menus de la semaine (Matin / Midi / Soir, façon Weekly Planner Aviniti)
           IconButton(
             tooltip: 'Menus de la semaine (Matin · Midi · Soir)',
             icon: const Icon(Icons.restaurant_menu),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
+            onPressed: () => Safe.run('menus', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
                   onClose: () => Navigator.of(context).pop(),
                   onShowYear: () {
                     Navigator.of(context).pop();
                     setState(() => _index = 3); // vue Année
                   },
-                ))),
+                ))), context: context),
           ),
           // boîte de réception (inbox façon Sunsama / Akiflow)
           IconButton(
@@ -291,9 +307,10 @@ class _HomeShellState extends State<HomeShell> {
               label: Text('${store.inbox.length}', style: const TextStyle(fontSize: 9)),
               child: const Icon(Icons.inbox_outlined),
             ),
-            onPressed: _toggleInbox,
+            onPressed: () => Safe.run('inbox', _toggleInbox, context: context),
           ),
           PopupMenuButton<String>(
+            tooltip: 'Plus d’options (export, statistiques, verrouillage, réglages)',
             icon: const Icon(Icons.more_vert),
             onSelected: (v) async {
               final now = DateTime.now();

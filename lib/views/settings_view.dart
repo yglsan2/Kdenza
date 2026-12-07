@@ -692,6 +692,49 @@ class SettingsView extends StatelessWidget {
               }
             },
           ),
+          _section(context, 'Confidentialité & données (RGPD)'),
+          const ListTile(
+            leading: Icon(Icons.privacy_tip_outlined),
+            title: Text('Données 100 % locales'),
+            subtitle: Text(
+              'Agenda, notes, listes de courses et réglages sont stockés uniquement sur cet appareil. '
+              'Aucun compte, aucune publicité, aucun pistage, aucune analytique, aucune donnée vendue ou partagée. '
+              'L’assistant IA est désactivé par défaut : seules les phrases que vous dictez sont envoyées au '
+              'fournisseur choisi (Google Gemini ou Mistral) avec votre propre clé API. Connexions chiffrées '
+              'uniquement (HTTPS), aucun texte en clair sur le réseau.',
+            ),
+          ),
+          if (s.aiApiKey.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.key_off_outlined),
+              title: const Text('Supprimer la clé API enregistrée'),
+              subtitle: const Text('La clé disparaît de l’appareil ; l’assistant IA repasse en mode 100 % local'),
+              onTap: () => store.updateSettings(s.copyWith(aiApiKey: '')),
+            ),
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined),
+            title: const Text('Tout effacer (droit à l’effacement)'),
+            subtitle: const Text('Supprime définitivement toutes les données de l’app sur cet appareil — pensez à exporter une sauvegarde avant'),
+            onTap: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Tout effacer ?'),
+                  content: const Text('Toutes les données de Kdanz sur cet appareil seront supprimées définitivement.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Tout effacer')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await store.resetAll();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Données effacées ✓')));
+                }
+              }
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('À propos'),

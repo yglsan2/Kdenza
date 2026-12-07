@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -117,11 +118,18 @@ class _WeekViewState extends State<WeekView> {
         // + swipe horizontal pour changer de semaine (si activé dans les options)
         Expanded(
           child: GestureDetector(
+            // opaque : le geste est capté même sur les zones vides de la grille
+            behavior: HitTestBehavior.opaque,
             onHorizontalDragEnd: s.swipeGestures
                 ? (details) {
                     final vx = details.velocity.pixelsPerSecond.dx;
-                    if (vx < -300) _shift(1);
-                    else if (vx > 300) _shift(-1);
+                    if (vx < -250) {
+                      HapticFeedback.lightImpact(); // retour tactile discret
+                      _shift(1);
+                    } else if (vx > 250) {
+                      HapticFeedback.lightImpact();
+                      _shift(-1);
+                    }
                   }
                 : null,
             child: RepaintBoundary(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -88,11 +89,18 @@ class DayView extends StatelessWidget {
         Expanded(
           // swipe horizontal pour passer au jour précédent/suivant (si activé)
           child: GestureDetector(
+            // opaque : le swipe est capté même entre les éléments de la liste
+            behavior: HitTestBehavior.opaque,
             onHorizontalDragEnd: store.settings.swipeGestures
                 ? (details) {
                     final vx = details.velocity.pixelsPerSecond.dx;
-                    if (vx < -300) onDayChanged(day.add(const Duration(days: 1)));
-                    else if (vx > 300) onDayChanged(day.subtract(const Duration(days: 1)));
+                    if (vx < -250) {
+                      HapticFeedback.lightImpact(); // retour tactile discret
+                      onDayChanged(day.add(const Duration(days: 1)));
+                    } else if (vx > 250) {
+                      HapticFeedback.lightImpact();
+                      onDayChanged(day.subtract(const Duration(days: 1)));
+                    }
                   }
                 : null,
             child: ListView(

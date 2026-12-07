@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -140,7 +141,11 @@ class _MenusViewState extends State<MenusView> {
     return Tooltip(
       message: isEmpty ? 'Rien à Signaler — appui long pour écrire le menu' : text,
       child: GestureDetector(
-        onLongPress: () => _editMeal(context, day, slot, text),
+        behavior: HitTestBehavior.opaque,
+        onLongPress: () {
+          Feedback.forLongPress(context); // retour haptique sur l'appui long
+          _editMeal(context, day, slot, text);
+        },
         child: Container(
           height: 30,
           margin: const EdgeInsets.only(bottom: 3),

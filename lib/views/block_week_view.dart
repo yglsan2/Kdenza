@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -228,6 +229,8 @@ class _BlockColumnState extends State<_BlockColumn> {
         final hovering = candidate.isNotEmpty;
         return GestureDetector(
           key: _key,
+          // opaque : le tap sur une case horaire vide est toujours capté
+          behavior: HitTestBehavior.opaque,
           onTapUp: (d) {
             final box = _key.currentContext?.findRenderObject() as RenderBox?;
             if (box == null) return;

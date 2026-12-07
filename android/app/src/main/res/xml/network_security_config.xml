@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sécurité réseau : aucune connexion en clair (HTTP) n'est autorisée,
+     seules les connexions chiffrées (HTTPS/TLS) passent. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
