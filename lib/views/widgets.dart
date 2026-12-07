@@ -10,6 +10,48 @@ import '../store.dart';
 /// (scale 0.92) et émet un halo de la couleur d'accent.
 /// Utilise [Listener] (événements pointeur bruts) pour ne JAMAIS
 /// entrer en compétition avec les gestes des boutons enfants.
+/// Switch avec son « toggle » à chaque changement (effet visuel + sonore).
+class SoundSwitch extends StatelessWidget {
+  const SoundSwitch({super.key, required this.value, required this.onChanged, this.activeColor});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) => Switch(
+        value: value,
+        activeThumbColor: activeColor,
+        onChanged: (v) {
+          SoundService.instance.playUi('toggle'); // interrupteur : son dédié
+          onChanged?.call(v);
+        },
+      );
+}
+
+/// SwitchListTile avec son « toggle » à chaque changement.
+class SoundSwitchListTile extends StatelessWidget {
+  const SoundSwitchListTile({super.key, required this.value, required this.onChanged, this.title, this.subtitle, this.secondary, this.activeColor});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final Widget? title;
+  final Widget? subtitle;
+  final Widget? secondary;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        value: value,
+        activeThumbColor: activeColor,
+        title: title,
+        subtitle: subtitle,
+        secondary: secondary,
+        onChanged: (v) {
+          SoundService.instance.playUi('toggle');
+          onChanged?.call(v);
+        },
+      );
+}
+
 class Pressable extends StatefulWidget {
   const Pressable({super.key, required this.child, this.onTap, this.glowColor, this.radius = 12});
 
@@ -31,6 +73,7 @@ class _PressableState extends State<Pressable> {
     return Listener(
       onPointerDown: (_) {
         setState(() => _down = true);
+        SoundService.instance.playUi('click'); // son de tap sur chaque bouton
         widget.onTap?.call();
       },
       onPointerUp: (_) => setState(() => _down = false),

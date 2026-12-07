@@ -69,6 +69,7 @@ const uiSoundThemes = <String, String>{
   'piano': 'Piano — touches douces',
   'harpe': 'Harpe — touches pincées',
   'flute': 'Flûte — touches soufflées',
+  'silence': '🔇 Silence (aucun son)',
 };
 
 class SoundService {
@@ -129,12 +130,21 @@ class SoundService {
     }
   }
 
+  String? _lastUiName; // anti-double : même son dans les 90 ms = un seul joue
+  DateTime? _lastUiAt;
+
+  /// Hook de test : si true, aucun [AudioPlayer] n'est créé — la lecture audio
+  /// est simulée comme en échec (onError appelé, aucun crash, déterministe).
+  /// Permet de tester les sons sans plateforme audio et sans fuite d'erreurs
+  /// asynchrones entre tests.
+  bool debugSkipAudio = false;
+
   /// Joue un son d'interface (clic, swipe, drop…).
   ///
   /// Court et discret (volume 0.35) ; respecte le réglage
-  /// « Sons de l’app » + le réglage dédié « Sons d’interface ».
-  /// Ne plante jamais : si le son du thème choisi échoue, on repli
-  /// automatiquement sur le thème « classique » (racine de assets/sfx/).
+  /// « Sons de l’app » + le réglage dédié « Sons d’interface » + le thème
+  /// « Silence » (aucun son). Ne plante jamais : si le son du thème choisi
+  /// échoue, on repli automatiquement sur le thème « classique ».
   Future<void> playUi(String name) async {
     final String theme;
     final double vol;
@@ -144,10 +154,21 @@ class SoundService {
       if (!uiSounds.containsKey(name)) return;
       // thème choisi : dossier sfx/<theme>/ ; « classique » = racine de sfx/
       theme = uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique';
+      if (theme == 'silence') return; // thème « aucun son » demandé explicitement
       vol = s.uiSoundVolume.clamp(0.0, 1.0); // volume réglable (slider dans les réglages)
     } catch (e) {
       log.warn('playUi: réglages illisibles, son ignoré', e);
       Safe.run('sound.onError', () => onError?.call(name, e), quiet: true);
+      return;
+    }
+    // anti-double : un appui déclenche parfois deux appels (listener global + widget)
+    final now = DateTime.now();
+    if (_lastUiName == name && _lastUiAt != null && now.difference(_lastUiAt!).inMilliseconds < 90) return;
+    _lastUiName = name;
+    _lastUiAt = now;
+    if (debugSkipAudio) {
+      // environnement de test : on simule un échec de lecture (pas de plateforme)
+      Safe.run('sound.onError', () => onError?.call(name, StateError('audio ignoré (test)')), quiet: true);
       return;
     }
     final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';

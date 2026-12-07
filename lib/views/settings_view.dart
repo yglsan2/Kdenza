@@ -12,6 +12,7 @@ import '../i18n.dart';
 import '../palette.dart';
 import '../sounds.dart';
 import 'color_picker.dart';
+import 'widgets.dart';
 import 'lock_view.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
 import '../assistant/ai_client.dart';
@@ -25,10 +26,12 @@ class SettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = store.settings;
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
-      body: ListenableBuilder(listenable: store, builder: (context, _) => ListView(
+      // s est relu À CHAQUE rebuild du store : les switches bougent vraiment
+      body: ListenableBuilder(listenable: store, builder: (context, _) {
+        final s = store.settings;
+        return ListView(
         children: [
           _section(context, 'Apparence'),
           // sélecteur de thèmes nommés avec aperçu (Aviniti noir+néon, Jour clair, etc.)
@@ -82,7 +85,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.wb_sunny_outlined),
             title: const Text('Mode sombre (thème personnalisé)'),
-            trailing: Switch(value: s.darkMode, onChanged: (v) => store.updateSettings(s.copyWith(darkMode: v, appTheme: 'perso'))),
+            trailing: SoundSwitch(value: s.darkMode, onChanged: (v) => store.updateSettings(s.copyWith(darkMode: v, appTheme: 'perso'))),
           ),
           ListTile(
             leading: const Icon(Icons.format_color_fill_outlined),
@@ -244,38 +247,38 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
             ),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.tag),
             title: const Text('Numéro de semaine'),
             value: s.showWeekNumber,
             onChanged: (v) => store.updateSettings(s.copyWith(showWeekNumber: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.schedule),
             title: const Text('Format 24 h (sinon AM/PM anglophone)'),
             value: s.use24h,
             onChanged: (v) => store.updateSettings(s.copyWith(use24h: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.text_rotation_none),
             title: const Text('Texte adaptatif (vertical si le bloc est trop étroit)'),
             value: s.adaptiveText,
             onChanged: (v) => store.updateSettings(s.copyWith(adaptiveText: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.playlist_add),
             title: const Text('Reporter les tâches non cochées au lendemain (« reporté »)'),
             subtitle: const Text('hors répétitions'),
             value: s.carryOverTasks,
             onChanged: (v) => store.updateSettings(s.copyWith(carryOverTasks: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.swipe),
             title: const Text('Gestes de balayage (swipe ← → pour changer de semaine/jour)'),
             value: s.swipeGestures,
             onChanged: (v) => store.updateSettings(s.copyWith(swipeGestures: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.widgets_outlined),
             title: const Text('Widget d’écran d’accueil Android (agenda du jour)'),
             subtitle: const Text('données locales uniquement, aucun envoi réseau'),
@@ -312,7 +315,7 @@ class SettingsView extends StatelessWidget {
           ),
           _section(context, 'Bruits de l’interface'),
           // interrupteur général : ne concerne QUE les bruits de gestes (playUi)
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.music_note_outlined),
             title: const Text('Bruits activés (touches, glissements…)'),
             subtitle: const Text('Aucun son « joué » dans l’app : uniquement les bruits des interactions tactiles'),
@@ -321,7 +324,7 @@ class SettingsView extends StatelessWidget {
           ),
           // bruits d'interface UNIQUEMENT (touches, glissements, déposes) :
           // l'app ne « joue » aucun son (plus de marimba/cloche au cochage).
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.touch_app_outlined),
             title: const Text('Bruits d’interface (touches, glissements, déposes)'),
             subtitle: const Text('Petits bruits tactiles uniquement : tap, glissé, pose d’un bloc… — aucun son joué'),
@@ -370,13 +373,13 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(defaultReminderMinutes: v)) : null,
             ),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.notifications_active_outlined),
             title: const Text('Notifications activées'),
             value: s.notificationsEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(notificationsEnabled: v)),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.vibration),
             title: const Text('Vibrations'),
             value: s.vibrate,
@@ -395,7 +398,7 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(notifStyle: v)) : null,
             ),
           ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.event_repeat),
             title: const Text('Rappel « préparer la semaine »'),
             subtitle: const Text('le dernier jour de la semaine, à l’heure choisie'),
@@ -427,7 +430,7 @@ class SettingsView extends StatelessWidget {
               ),
             ),
           ],
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.wb_twilight),
             title: const Text('Notification chaque matin (tâches du jour)'),
             value: s.morningReminder,
@@ -443,7 +446,7 @@ class SettingsView extends StatelessWidget {
                 onChanged: (v) => v != null ? store.updateSettings(s.copyWith(morningHour: v)) : null,
               ),
             ),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.push_pin_outlined),
             title: const Text('Notification « en cours » persistante'),
             subtitle: const Text('tâche en cours + temps restant + suivante, toute la journée, sans son ni vibration'),
@@ -511,7 +514,7 @@ class SettingsView extends StatelessWidget {
             onTap: () => _editCulinaryPref(context, s),
           ),
           _section(context, 'Assistant IA (optionnel)'),
-          SwitchListTile(
+          SoundSwitchListTile(
             secondary: const Icon(Icons.auto_awesome_outlined),
             title: const Text('Assistant IA pour les saisies floues'),
             subtitle: const Text('hors ligne par défaut ; l’IA (tier gratuit) n’est appelée que si la saisie locale échoue'),
@@ -648,7 +651,7 @@ class SettingsView extends StatelessWidget {
             onTap: () => configureLockPin(context),
           ),
           if (s.appLockPin != null)
-            SwitchListTile(
+            SoundSwitchListTile(
               secondary: const Icon(Icons.fingerprint),
               title: const Text('Biométrie (empreinte / Windows Hello)'),
               value: s.useBiometric,
@@ -881,8 +884,8 @@ class SettingsView extends StatelessWidget {
             ),
           ),
         ],
-      ),
-      ),
+      );
+      }),
     );
   }
 

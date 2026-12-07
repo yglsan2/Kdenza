@@ -119,6 +119,19 @@ class AgendaLibreApp extends StatelessWidget {
             checkboxTheme: CheckboxThemeData(
               fillColor: WidgetStateProperty.all(accent),
             ),
+            // ripple de tap visible partout (accent du thème) : tout bouton
+            // « répond » visuellement au clic, en plus du son
+            splashColor: accent.withValues(alpha: 0.18),
+            highlightColor: accent.withValues(alpha: 0.12),
+            // switch ON bien visible : piste + pouce de la couleur du thème
+            switchTheme: SwitchThemeData(
+              trackColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? accent.withValues(alpha: 0.55) : null,
+              ),
+              thumbColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? accent : null,
+              ),
+            ),
             appBarTheme: AppBarTheme(
               backgroundColor: page,
               foregroundColor: dark ? Colors.white : const Color(0xFF2B2B2B),
@@ -134,7 +147,14 @@ class AgendaLibreApp extends StatelessWidget {
             ),
           ),
           // PAS de const ici : le sous-arbre doit se reconstruire quand le store change
-          home: LockGate(child: HomeShell()),
+          // clic sonore global : tout appui dans l'app joue un « clic »
+          // (l'anti-double de SoundService évite les sons en double)
+          home: LockGate(
+            child: Listener(
+              onPointerDown: (_) => SoundService.instance.playUi('click'),
+              child: HomeShell(),
+            ),
+          ),
         );
       },
     );
@@ -225,33 +245,38 @@ class _HomeShellState extends State<HomeShell> {
         // ombre portée légère sous la barre en mode sombre (profondeur premium)
         elevation: th.dark ? 2 : 0,
         shadowColor: Colors.black.withValues(alpha: 0.4),
-        // logo Kdenza (tuile) à gauche, marges équilibrées
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 14, right: 2),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Image.asset('assets/branding/kdanz_icon.png', width: 34, height: 34, fit: BoxFit.cover),
-          ),
-        ),
+        // plus de tuile à gauche : le wordmark « Kdenza » dans le titre suffit
+        // (évite le logo rogné en petit à côté du wordmark)
+        leadingWidth: 8,
+        titleSpacing: 8,
         // le logo contient déjà le nom « Kdenza » : on affiche seulement le
-        // wordmark (pas de texte en double à côté) + slogan discret en dessous
-        title: LayoutBuilder(
-          builder: (ctx, c) {
-            final showSlogan = c.maxWidth > 420;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  th.dark ? 'assets/branding/kdenza_wordmark_dark.png' : 'assets/branding/kdenza_wordmark_light.png',
-                  height: 20,
-                  fit: BoxFit.fitHeight,
-                ),
-                if (showSlogan)
-                  const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
-              ],
-            );
-          },
+        // wordmark (pas de texte en double) + slogan, le tout dans un encadré
+        // de la couleur d'accent du thème (effet « uni », façon néon)
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: accent.withValues(alpha: th.dark ? 0.85 : 0.6), width: 1.2),
+            color: accent.withValues(alpha: th.dark ? 0.10 : 0.06),
+          ),
+          child: LayoutBuilder(
+            builder: (ctx, c) {
+              final showSlogan = c.maxWidth > 420;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    th.dark ? 'assets/branding/kdenza_wordmark_dark.png' : 'assets/branding/kdenza_wordmark_light.png',
+                    height: 20,
+                    fit: BoxFit.fitHeight,
+                  ),
+                  if (showSlogan)
+                    const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
+                ],
+              );
+            },
+          ),
         ),
         // appbar en dégradé subtil (thèmes sombres) : le haut est très légèrement éclairci
         flexibleSpace: th.dark

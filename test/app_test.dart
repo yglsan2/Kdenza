@@ -45,6 +45,8 @@ void main() {
   setUp(() async {
     final p = await SharedPreferences.getInstance();
     await p.clear();
+    // pas de lecture audio réelle dans les tests (déterministe, sans plateforme)
+    SoundService.instance.debugSkipAudio = true;
   });
   group('récurrence', () {
     final start = DateTime(2026, 1, 5); // lundi
@@ -667,6 +669,7 @@ group('thèmes nommés', () {
   /// manquant ou corrompu ferait échouer le test, pas l'app (Safe.run).
   group('sons d’interface embarqués (assets/sfx)', () {
     for (final theme in uiSoundThemes.keys) {
+      if (theme == 'silence') continue; // thème « aucun son » : aucun asset par définition
       for (final name in uiSounds.keys) {
         test('asset présent et valide : $theme/$name', () async {
           final path = theme == 'classique' ? 'assets/sfx/$name.mp3' : 'assets/sfx/$theme/$name.mp3';
@@ -680,17 +683,19 @@ group('thèmes nommés', () {
       }
     }
 
-    test('thème par défaut « doux » (classique HQ), 9 sons, 16 thèmes', () {
+    test('thème par défaut « doux » (classique HQ), 9 sons, 17 thèmes (dont Silence)', () {
       expect(PlannerSettings().uiSoundTheme, 'doux');
       expect(uiSoundThemes.keys, contains('classique'));
-      expect(uiSoundThemes.keys, containsAll(['marimba', 'vibra', 'carillon', 'piano', 'harpe', 'flute']));
+      expect(uiSoundThemes.keys, containsAll(['marimba', 'vibra', 'carillon', 'piano', 'harpe', 'flute', 'silence']));
       expect(uiSounds.length, 9);
-      expect(uiSoundThemes.length, 16);
+      expect(uiSoundThemes.length, 17);
     });
 
     test('playUi ne plante jamais (son inconnu, sons coupés)', () async {
       store = PlannerStore();
       await store.load();
+      // > 90 ms après le dernier appel d'un test précédent : évite l'anti-double
+      await Future<void>.delayed(const Duration(milliseconds: 120));
       await SoundService.instance.playUi('click');
       store.updateSettings(store.settings.copyWith(uiSoundsEnabled: false));
       await SoundService.instance.playUi('click'); // ignoré sans erreur
@@ -804,10 +809,12 @@ group('thèmes nommés', () {
       SoundService.instance.onError = (n, e) => errors.add(n);
       // en environnement de test, la lecture audio échoue côté plateforme :
       // soit onPlayed, soit onError doit être appelé — et jamais d'exception.
+      await Future<void>.delayed(const Duration(milliseconds: 120)); // hors fenêtre anti-double (90 ms)
       await SoundService.instance.playUi('click');
       expect(played.length + errors.length, greaterThan(0));
       // un callback qui plante ne fait pas planter l'app (Safe.run interne)
       SoundService.instance.onError = (n, e) => throw StateError('callback cassé');
+      await Future<void>.delayed(const Duration(milliseconds: 120)); // hors fenêtre anti-double
       await SoundService.instance.playUi('click');
       SoundService.instance.onError = null;
       SoundService.instance.onPlayed = null;
@@ -870,11 +877,13 @@ group('thèmes nommés', () {
       store = PlannerStore(notifications: null);
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      // tâche + bloc futur aujourd'hui (dans 2 h, ou demain matin si fin de journée)
-      final futureMin = (now.hour + 2) * 60 < 24 * 60 ? (now.hour + 2) * 60 : 8 * 60;
-      final evtDate = futureMin > 23 * 60 ? today : today;
+      // tâche + bloc futur aujourd'hui (dans 1 h) — si on est en fin de journée
+      // (>= 23 h), il n'y a plus de créneau futur aujourd'hui et on saute l'assertion
+      final nowMin = now.hour * 60 + now.minute;
+      final futureMin = nowMin + 60;
+      final hasFutureSlot = futureMin < 24 * 60 - 30;
       await store.addEvent(PlannerEvent(id: 'd1', title: 'Tâche test', date: today)); // sans horaire = tâche
-      await store.addEvent(PlannerEvent(id: 'd2', title: 'RDV futur', date: evtDate, startMinutes: futureMin, endMinutes: futureMin + 60));
+      await store.addEvent(PlannerEvent(id: 'd2', title: 'RDV futur', date: today, startMinutes: hasFutureSlot ? futureMin : 8 * 60, endMinutes: (hasFutureSlot ? futureMin : 8 * 60) + 60));
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
@@ -884,7 +893,9 @@ group('thèmes nommés', () {
       expect(find.byType(DayView), findsOneWidget);
       expect(find.textContaining('tâches 0/1'), findsOneWidget);
       expect(find.textContaining('planifié'), findsOneWidget);
-      expect(find.textContaining('prochain : RDV futur'), findsOneWidget);
+      if (hasFutureSlot) {
+        expect(find.textContaining('prochain : RDV futur'), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
 
@@ -907,6 +918,55 @@ group('thèmes nommés', () {
       final scales2 = tester.widgetList<AnimatedScale>(find.byType(AnimatedScale)).map((w) => w.scale).toList();
       expect(scales2.where((s) => s > 1.0).length, 1, reason: 'toujours un seul jour sélectionné après le tap');
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('switches des réglages', () {
+    testWidgets('un switch change bien de valeur au tap (rebuild du ListenableBuilder)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final before = store.settings.showWeekNumber;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+      await tester.pumpAndSettle();
+      // on cible le switch de la tuile « Numéro de semaine » (liste lazy : on scrolle)
+      final sw = find.descendant(
+        of: find.ancestor(of: find.text('Numéro de semaine'), matching: find.byType(ListTile)),
+        matching: find.byType(Switch),
+      );
+      await tester.scrollUntilVisible(sw, 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(sw).value, before);
+      await tester.tap(sw);
+      await tester.pumpAndSettle();
+      expect(store.settings.showWeekNumber, !before); // le store a changé
+      expect(tester.widget<Switch>(sw).value, !before); // ET le switch affiché a bougé
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('responsive téléphone', () {
+    testWidgets('écran 360x640 (petit téléphone) : aucune exception de débordement', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      // 360x640 en logique = 1080x1920 physiques à dpr 3 (taille téléphone standard)
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      // un RenderFlex qui déborde lève une exception en test : ici, aucune
+      expect(tester.takeException(), isNull);
+      // le wordmark encadré est présent et l'appbar tient dans 360 px
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(360));
+      // on navigue dans chaque vue : aucune ne doit déborder
+      for (final label in ['Jour', 'Mois', 'Année']) {
+        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'vue $label déborde en 360 px');
+      }
     });
   });
 
