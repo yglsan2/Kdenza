@@ -44,6 +44,17 @@ const uiSounds = <String, String>{
   'error': 'Refus (cliquetis)',
 };
 
+/// Thèmes sonores d'interface : chaque thème = un dossier `assets/sfx/<clé>/`
+/// contenant les 9 sons ci-dessus. « classique » = les MP3 à la racine de
+/// `assets/sfx/` (thème par défaut, sources Sonniss GDC 2026 partie 1).
+const uiSoundThemes = <String, String>{
+  'classique': 'Classique (Sonniss)',
+  'neon': 'Néon / Sci-Fi',
+  'meca': 'Mécanique',
+  'papier': 'Papier / cartonné',
+  'nature': 'Nature / organique',
+};
+
 class SoundService {
   SoundService._();
   static final SoundService instance = SoundService._();
@@ -75,9 +86,12 @@ class SoundService {
       final s = store.settings;
       if (!s.soundEnabled || !s.uiSoundsEnabled) return;
       if (!uiSounds.containsKey(name)) return;
+      // thème choisi : dossier sfx/<theme>/ ; « classique » = racine de sfx/
+      final theme = uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique';
+      final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
       _uiPlayer ??= AudioPlayer();
       await _uiPlayer!.stop();
-      await _uiPlayer!.play(AssetSource('sfx/$name.mp3'), volume: 0.35);
+      await _uiPlayer!.play(AssetSource(path), volume: 0.35);
     } catch (_) {
       // un son d'UI ne doit jamais interrompre l'interaction
     }

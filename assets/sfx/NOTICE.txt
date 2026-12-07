@@ -22,6 +22,26 @@ rognes, fondus, encodes en MP3 mono 96 kbps) pour alleger l'application :
   tick.mp3     <- 344 Audio - Antique Clocks (tic-tac)
   error.mp3    <- 344 Audio - Antique Small Metals (cliquetis metal)
 
+Themes sonores d'interface (assets/sfx/<theme>/*.mp3, 9 sons par theme :
+click, toggle, swipe, drag, drop, pickup, confirm, tick, error) :
+
+  neon/   (Sci-Fi)    <- Cinematic Sound Design (System & UI Feedback,
+                         User Interface, Interface & Infographics, Ultra
+                         Transitions & Impacts, UI Interaction Elements),
+                         Epic Stock Media (Elemental Mutation Whooshes,
+                         Strange Game Ambient Loops 3)
+  meca/   (Mecanique) <- Epic Stock Media - HD Lock And Mechanism Sound
+                         Design Kit
+  papier/ (Papier)    <- Cinematic Sound Design (Paper Foley, Interface &
+                         Infographics, UI Interaction Elements), Epic Stock
+                         Media - Board Game Sound Set (UIClick, cartes)
+  nature/ (Organique) <- CB_Sounddesign - Applicable Sounds (Organic UI),
+                         Epic Stock Media (Synthesized Nature Loops, Elemental
+                         Mutation Whooshes)
+
+Tous les WAV du bundle portent une pochette (image jointe) : elle est
+retiree a la conversion (-vn) pour alleger les MP3.
+
 Restrictions de la licence respectees : les sons sont incorpores a un
 projet fini (l'application Kdanz) — ils ne sont pas redistribues en tant
 que banque de sons autonome — et ne servent a aucun entrainement d'IA.

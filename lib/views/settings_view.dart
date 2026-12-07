@@ -333,6 +333,16 @@ class SettingsView extends StatelessWidget {
             value: s.uiSoundsEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(uiSoundsEnabled: v)),
           ),
+          // choix du thème sonore d'interface (dossier assets/sfx/<theme>/)
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Thème sonore de l’interface'),
+            trailing: DropdownButton<String>(
+              value: uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique',
+              items: uiSoundThemes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(uiSoundTheme: v)) : null,
+            ),
+          ),
           _section(context, 'Rappels'),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),
