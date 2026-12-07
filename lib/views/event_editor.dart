@@ -60,13 +60,15 @@ class _EventEditorState extends State<_EventEditor> {
   String? _categoryId;
   int? _customColor;
   String? _emoji;
-  String _emojiCat = 'Récents'; // catégorie affichée dans la palette d'emojis
+  // l'emoji se choisit via le sélecteur dédié (showEmojiPicker, bottom sheet)
   Recurrence _rec = const Recurrence();
   int? _reminder;
   bool _done = false;
   String _owner = 'moi';
   int _priority = 0;
   String? _shopId;
+  List<SubTask> _subtasks = []; // checklist du bloc (sous-tâches façon TickTick)
+  final _subtaskCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -96,13 +98,16 @@ class _EventEditorState extends State<_EventEditor> {
     _owner = e?.owner ?? widget.store.settings.profile;
     _priority = e?.priority ?? 0;
     _shopId = e?.shopId;
+    _subtasks = List<SubTask>.from(e?.subtasks ?? const []);
   }
 
   @override
   void dispose() {
     _title.dispose();
     _note.dispose();
+    _subtaskCtrl.dispose();
     super.dispose();
+    // _emojiSearch supprimé : la recherche vit dans le sélecteur d'emoji
   }
 
   Future<void> _pickDay() async {
@@ -145,6 +150,16 @@ class _EventEditorState extends State<_EventEditor> {
     );
   }
 
+  /// Ajoute la sous-tâche saisie (checklist du bloc).
+  void _addSubtask() {
+    final t = _subtaskCtrl.text.trim();
+    if (t.isEmpty) return;
+    setState(() {
+      _subtasks = [..._subtasks, SubTask(id: DateTime.now().millisecondsSinceEpoch.toString(), text: t)];
+      _subtaskCtrl.clear();
+    });
+  }
+
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));
@@ -175,6 +190,7 @@ class _EventEditorState extends State<_EventEditor> {
       owner: _owner,
       priority: _priority,
       shopId: _shopId,
+      subtasks: _subtasks,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -200,74 +216,67 @@ class _EventEditorState extends State<_EventEditor> {
                 IconButton(icon: const Icon(Icons.close), tooltip: 'Fermer sans enregistrer', onPressed: () => Navigator.of(context).pop()),
               ],
             ),
-            // Palette d'emojis par catégories (filtrable) + emojis récents en premier
-            Builder(builder: (context) {
-              final recents = store.settings.recentEmojis;
-              final cats = ['Récents', ...emojiCategories.keys];
-              final shown = _emojiCat == 'Récents'
-                  ? (recents.isNotEmpty ? recents : emojiCategories['Travail']!)
-                  : (emojiCategories[_emojiCat] ?? emojiCategories.values.first);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: 32,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final c in cats)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              label: Text(c, style: const TextStyle(fontSize: 11)),
-                              selected: _emojiCat == c,
-                              onSelected: (_) => setState(() => _emojiCat = c),
-                            ),
-                          ),
-                      ],
-                    ),
+            // Emoji de l'élément : aperçu + bouton évident ouvrant le grand sélecteur
+            Row(children: [
+              Pressable(
+                radius: 12,
+                glowColor: currentAccent(),
+                onTap: () async {
+                  final em = await showEmojiPicker(context, initial: _emoji);
+                  if (em == null || !mounted) return;
+                  setState(() {
+                    _emoji = _emoji == em ? null : em;
+                    // l'emoji choisi remplace proprement l'ancien emoji en tête du titre
+                    if (_emoji != null) {
+                      _title.text = '$em ${stripLeadingEmoji(_title.text)}';
+                      _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                    } else {
+                      _title.text = stripLeadingEmoji(_title.text);
+                    }
+                  });
+                },
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: currentAccent().withValues(alpha: 0.8), width: 1.4),
+                    color: currentAccent().withValues(alpha: 0.10),
                   ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 132,
-                    child: GridView.count(
-                      crossAxisCount: 10,
-                      mainAxisSpacing: 2,
-                      crossAxisSpacing: 2,
-                      children: [
-                        for (final em in shown)
-                          GestureDetector(
-                            onTap: () => setState(() {
-                              _emoji = _emoji == em ? null : em;
-                              // l'emoji tapé remplace proprement l'ancien emoji en tête du titre (pas d'accumulation)
-                              if (_emoji != null) {
-                                _title.text = '$em ${stripLeadingEmoji(_title.text)}';
-                                _title.selection = TextSelection.collapsed(offset: _title.text.length);
-                              } else {
-                                _title.text = stripLeadingEmoji(_title.text);
-                              }
-                              // mémorise dans les récents (persisté, max 12)
-                              if (_emoji != null) {
-                                store.updateSettings(store.settings.copyWith(
-                                  recentEmojis: pushRecentEmoji(store.settings.recentEmojis, em),
-                                ));
-                              }
-                            }),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: _emoji == em ? currentAccent().withValues(alpha: 0.3) : null,
-                                borderRadius: BorderRadius.circular(8),
-                                border: _emoji == em ? Border.all(color: currentAccent()) : null,
-                              ),
-                              child: Center(child: Text(em, style: const TextStyle(fontSize: 17))),
-                            ),
-                          ),
-                      ],
+                  child: Center(child: Text(_emoji ?? '😀', style: const TextStyle(fontSize: 28))),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Emoji', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      _emoji == null ? 'Aucun — appuyez pour en choisir un' : 'Choisi : $_emoji (appuyez pour changer ou retirer)',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
                     ),
-                  ),
-                ],
-              );
-            }),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.emoji_emotions_outlined),
+                label: const Text('Choisir un emoji'),
+                onPressed: () async {
+                  final em = await showEmojiPicker(context, initial: _emoji);
+                  if (em == null || !mounted) return;
+                  setState(() {
+                    _emoji = _emoji == em ? null : em;
+                    if (_emoji != null) {
+                      _title.text = '$em ${stripLeadingEmoji(_title.text)}';
+                      _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                    } else {
+                      _title.text = stripLeadingEmoji(_title.text);
+                    }
+                  });
+                },
+              ),
+            ]),
             const SizedBox(height: 10),
             TextField(
               controller: _title,
@@ -506,6 +515,68 @@ class _EventEditorState extends State<_EventEditor> {
               maxLines: 2,
               decoration: const InputDecoration(labelText: 'Note (facultatif)', border: OutlineInputBorder()),
             ),
+            const SizedBox(height: 10),
+            // checklist du bloc : sous-tâches cochables (façon TickTick / Todoist)
+            Builder(builder: (context) {
+              final total = _subtasks.length;
+              final done = _subtasks.where((s) => s.done).length;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    const Icon(Icons.checklist, size: 16),
+                    const SizedBox(width: 6),
+                    const Text('Sous-tâches', style: TextStyle(fontWeight: FontWeight.w700)),
+                    if (total > 0) ...[
+                      const SizedBox(width: 8),
+                      Text('☑ $done/$total', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ],
+                  ]),
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _subtaskCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'Ajouter une sous-tâche…',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
+                        ),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _addSubtask(),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Ajouter la sous-tâche',
+                      icon: const Icon(Icons.add_circle_outline),
+                      onPressed: _addSubtask,
+                    ),
+                  ]),
+                  for (var i = 0; i < _subtasks.length; i++)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _subtasks[i].done,
+                      title: Text(
+                        _subtasks[i].text,
+                        style: TextStyle(
+                          fontSize: 13,
+                          decoration: _subtasks[i].done ? TextDecoration.lineThrough : null,
+                          color: _subtasks[i].done ? Colors.grey : null,
+                        ),
+                      ),
+                      onChanged: (v) => setState(() => _subtasks[i] = _subtasks[i].copyWith(done: v ?? false)),
+                      secondary: IconButton(
+                        tooltip: 'Supprimer cette sous-tâche',
+                        icon: const Icon(Icons.close, size: 16, color: Colors.grey),
+                        onPressed: () => setState(() => _subtasks.removeAt(i)),
+                      ),
+                    ),
+                ],
+              );
+            }),
             const SizedBox(height: 14),
             Row(
               children: [

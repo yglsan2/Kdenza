@@ -20,6 +20,7 @@ import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
+import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
@@ -796,6 +797,91 @@ group('thèmes nommés', () {
       }
       expect(r.length, 12);
       expect(r.first, '19');
+    });
+
+    test('panel d’emojis : grand (planning + courses + todo) et organisé', () {
+      // au moins 300 emojis au total, dans au moins 10 catégories
+      expect(allEmojis.length, greaterThanOrEqualTo(300));
+      expect(emojiCategories.length, greaterThanOrEqualTo(10));
+      // pas de doublon dans la liste plate, ni dans chaque catégorie
+      expect(allEmojis.toSet().length, allEmojis.length);
+      for (final l in emojiCategories.values) {
+        expect(l.toSet().length, l.length, reason: 'doublon dans une catégorie d’emojis');
+      }
+      // catégories indispensables : courses/shopping et temps/agenda
+      expect(emojiCategories.keys, contains('Courses & shopping'));
+      expect(emojiCategories.keys, contains('Agenda & temps'));
+      expect(emojiCategories['Courses & shopping'], containsAll(['🛒', '🥛', '🍞', '🥚', '🧻']));
+      expect(emojiCategories['Agenda & temps'], containsAll(['⏰', '📅', '🔔']));
+    });
+
+    test('searchEmojis : recherche par mots-clés FR, insensible à la casse/accents', () {
+      expect(searchEmojis('lait'), contains('🥛'));
+      expect(searchEmojis('LAIT'), contains('🥛')); // casse ignorée
+      expect(searchEmojis('anniversaire'), contains('🎂'));
+      expect(searchEmojis('anniversaire'), contains('🎁'));
+      expect(searchEmojis('velo'), contains('🚴')); // sans accent
+      expect(searchEmojis('vélo'), contains('🚴')); // avec accent
+      expect(searchEmojis('sport'), contains('⚽'));
+      expect(searchEmojis('courses'), contains('🛒'));
+      expect(searchEmojis(''), isEmpty); // requête vide = liste vide (catégories)
+      expect(searchEmojis('zzzz'), isEmpty);
+    });
+
+    testWidgets('sélecteur d’emoji (bottom sheet) : recherche puis choix renvoient l’emoji', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      String? picked;
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () async {
+          picked = await showEmojiPicker(context);
+        }, child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choisir un emoji'), findsOneWidget);
+      // la recherche filtre : « lait » → 🥛 proposé
+      await tester.enterText(find.byType(TextField), 'lait');
+      await tester.pumpAndSettle();
+      expect(find.text('🥛'), findsOneWidget);
+      await tester.tap(find.text('🥛'));
+      await tester.pumpAndSettle();
+      expect(picked, '🥛');
+      // l'emoji choisi est mémorisé dans les récents
+      expect(store.settings.recentEmojis.first, '🥛');
+    });
+  });
+
+  group('sous-tâches (checklist des blocs)', () {
+    test('SubTask : sérialisation aller-retour', () {
+      const s = SubTask(id: 'a', text: 'acheter du lait', done: true);
+      final back = SubTask.fromJson(s.toJson());
+      expect(back.id, 'a');
+      expect(back.text, 'acheter du lait');
+      expect(back.done, isTrue);
+    });
+
+    test('PlannerEvent.subtasks : toJson/fromJson + tolérance anciennes données', () {
+      final e = PlannerEvent(
+        id: 'e1',
+        title: 'Courses',
+        date: DateTime(2026, 12, 8),
+        subtasks: const [SubTask(id: 's1', text: 'lait'), SubTask(id: 's2', text: 'pain', done: true)],
+      );
+      final back = PlannerEvent.fromJson(e.toJson());
+      expect(back.subtasks.length, 2);
+      expect(back.subtaskProgress, (1, 2)); // 1 cochée sur 2
+      // ancien JSON sans la clé 'subtasks' → liste vide, pas de crash
+      final old = PlannerEvent.fromJson({'id': 'x', 'title': 't', 'date': '2026-12-08', 'recurrence': <String, dynamic>{}});
+      expect(old.subtasks, isEmpty);
+      expect(old.subtaskProgress, (0, 0));
+    });
+
+    test('copyWith subtasks fonctionne', () {
+      final e = PlannerEvent(id: 'e', title: 't', date: DateTime(2026, 1, 1));
+      final e2 = e.copyWith(subtasks: const [SubTask(id: 's', text: 'x', done: true)]);
+      expect(e2.subtasks.length, 1);
+      expect(e.subtasks, isEmpty); // l'original n'est pas muté
     });
   });
 

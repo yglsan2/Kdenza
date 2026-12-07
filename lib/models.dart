@@ -164,6 +164,7 @@ class PlannerEvent {
     this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
     this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
     this.shopId, // magasin associé (listes de courses, pastille de couleur façon Noublipo)
+    this.subtasks = const [], // checklist du bloc (sous-tâches façon TickTick / Todoist)
   });
 
   final String id;
@@ -182,8 +183,18 @@ class PlannerEvent {
   final String owner;
   final int priority;
   final String? shopId; // magasin (courses)
+  final List<SubTask> subtasks; // sous-tâches cochables du bloc
 
   bool get isTask => startMinutes == null;
+
+  /// Nombre de sous-tâches cochées / total (checklist du bloc, façon TickTick).
+  (int, int) get subtaskProgress {
+    var done = 0;
+    for (final s in subtasks) {
+      if (s.done) done++;
+    }
+    return (done, subtasks.length);
+  }
 
   PlannerEvent copyWith({
     String? id,
@@ -202,6 +213,7 @@ class PlannerEvent {
     String? owner,
     int? priority,
     String? shopId,
+    List<SubTask>? subtasks,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -220,6 +232,7 @@ class PlannerEvent {
         owner: owner ?? this.owner,
         priority: priority ?? this.priority,
         shopId: shopId ?? this.shopId,
+        subtasks: subtasks ?? this.subtasks,
       );
 
   Map<String, dynamic> toJson() => {
@@ -239,6 +252,7 @@ class PlannerEvent {
         'owner': owner,
         'priority': priority,
         'shopId': shopId,
+        'subtasks': subtasks.map((s) => s.toJson()).toList(),
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -259,8 +273,32 @@ class PlannerEvent {
         owner: (j['owner'] as String?) ?? 'moi',
         priority: (j['priority'] as num?)?.toInt() ?? 0,
         shopId: j['shopId'] as String?,
+        // tolérant : les événements enregistrés avant l'ajout des sous-tâches
+        // n'ont pas la clé 'subtasks' → liste vide, aucune migration nécessaire.
+        subtasks: ((j['subtasks'] as List?) ?? const [])
+            .map((s) => SubTask.fromJson(s as Map<String, dynamic>))
+            .toList(),
       );
   }
+}
+
+/// Sous-tâche d'un bloc (checklist intégrée, façon TickTick / Todoist / Any.do).
+class SubTask {
+  const SubTask({required this.id, required this.text, this.done = false});
+
+  final String id;
+  final String text;
+  final bool done;
+
+  SubTask copyWith({String? text, bool? done}) => SubTask(id: id, text: text ?? this.text, done: done ?? this.done);
+
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'done': done};
+
+  factory SubTask.fromJson(Map<String, dynamic> j) => SubTask(
+        id: j['id'] as String,
+        text: j['text'] as String,
+        done: j['done'] as bool? ?? false,
+      );
 }
 
 /// Note libre « à ne pas oublier », sans date.

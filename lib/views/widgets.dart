@@ -2,6 +2,7 @@ import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../emojis.dart';
 import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
@@ -259,6 +260,12 @@ class EventTile extends StatelessWidget {
                           '${fmtTime(context, event.startMinutes!, s.use24h)}${event.endMinutes != null ? ' – ${fmtTime(context, event.endMinutes!, s.use24h)}' : ''}',
                           style: TextStyle(fontSize: 10.5 * s.fontScale * zoom, color: Colors.black54),
                         ),
+                      // progression de la checklist : ex. « ☑ 2/4 »
+                      if (event.subtasks.isNotEmpty)
+                        Text(
+                          '☑ ${event.subtaskProgress.$1}/${event.subtaskProgress.$2} sous-tâches',
+                          style: TextStyle(fontSize: 10 * s.fontScale * zoom, color: Colors.black54),
+                        ),
                     ],
                   ),
                 ),
@@ -365,6 +372,149 @@ class EventTile extends StatelessWidget {
                   );
                 }
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// Sélecteur d'emoji en bottom sheet (façon Slack / Telegram) :
+/// champ de recherche par mots-clés EN HAUT, puces de catégories, puis une
+/// grande grille scrollable. Les emojis récents (persistés) sont en premier.
+/// Retourne l'emoji choisi (ou null si fermé sans choix).
+/// ============================================================================
+Future<String?> showEmojiPicker(BuildContext context, {String? initial}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => _EmojiPickerSheet(initial: initial),
+  );
+}
+
+class _EmojiPickerSheet extends StatefulWidget {
+  const _EmojiPickerSheet({this.initial});
+  final String? initial;
+
+  @override
+  State<_EmojiPickerSheet> createState() => _EmojiPickerSheetState();
+}
+
+class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
+  final _search = TextEditingController();
+  String _cat = 'Récents';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _pick(String em) {
+    // mémorise dans les récents (persisté, max 12)
+    store.updateSettings(store.settings.copyWith(
+      recentEmojis: pushRecentEmoji(store.settings.recentEmojis, em),
+    ));
+    Navigator.of(context).pop(em);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recents = store.settings.recentEmojis;
+    final query = _search.text.trim();
+    final searching = query.isNotEmpty;
+    final shown = searching
+        ? searchEmojis(query)
+        : _cat == 'Récents'
+            ? (recents.isNotEmpty ? recents : emojiCategories['Travail & études']!)
+            : (emojiCategories[_cat] ?? emojiCategories.values.first);
+    final cats = ['Récents', ...emojiCategories.keys];
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              const Icon(Icons.emoji_emotions_outlined, size: 20),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('Choisir un emoji', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              IconButton(
+                tooltip: 'Fermer le sélecteur d’emoji',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            // recherche par mots-clés (ex. « lait », « sport », « cadeau »)
+            TextField(
+              controller: _search,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Rechercher… (ex. lait, sport, cadeau, anniversaire)',
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            if (!searching)
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final c in cats)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(c, style: const TextStyle(fontSize: 12)),
+                          selected: _cat == c,
+                          onSelected: (_) => setState(() => _cat = c),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (searching)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  shown.isEmpty ? 'Aucun emoji pour « $query »' : '${shown.length} résultat(s) pour « $query »',
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
+            const SizedBox(height: 6),
+            // grande grille scrollable (hauteur bornée, le reste défile)
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.42,
+              child: shown.isEmpty
+                  ? const Center(child: Text('Aucun résultat — essayez un autre mot-clé', style: TextStyle(color: Colors.grey)))
+                  : GridView.count(
+                      crossAxisCount: 8,
+                      mainAxisSpacing: 4,
+                      crossAxisSpacing: 4,
+                      children: [
+                        for (final em in shown)
+                          Pressable(
+                            radius: 10,
+                            glowColor: currentAccent(),
+                            onTap: () => _pick(em),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: widget.initial == em ? currentAccent().withValues(alpha: 0.3) : null,
+                                borderRadius: BorderRadius.circular(10),
+                                border: widget.initial == em ? Border.all(color: currentAccent(), width: 1.5) : null,
+                              ),
+                              child: Center(child: Text(em, style: const TextStyle(fontSize: 24))),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           ],
         ),

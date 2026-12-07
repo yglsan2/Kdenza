@@ -441,7 +441,9 @@ class _EventBlockState extends State<_EventBlock> {
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+                                      '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'
+                                      // progression de la checklist, ex. « · ☑ 2/4 »
+                                      '${e.subtasks.isNotEmpty ? ' · ☑ ${e.subtaskProgress.$1}/${e.subtaskProgress.$2}' : ''}',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
