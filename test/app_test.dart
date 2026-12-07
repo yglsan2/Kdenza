@@ -15,6 +15,8 @@ import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
+import 'package:agenda_libre/sounds.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -640,6 +642,41 @@ group('thèmes nommés', () {
     expect(find.byType(InboxPanel), findsOneWidget);
     expect(find.text('appeler le plombier'), findsOneWidget);
     expect(find.text('Boîte de réception'), findsOneWidget);
+  });
+
+  /// Vérifie que chaque son d'interface embarqué existe, est non vide et
+  /// contient bien une trame MP3 (synchro 0xFFEx ou tag ID3) — un asset
+  /// manquant ou corrompu ferait échouer le test, pas l'app (Safe.run).
+  group('sons d’interface embarqués (assets/sfx)', () {
+    for (final theme in uiSoundThemes.keys) {
+      for (final name in uiSounds.keys) {
+        test('asset présent et valide : $theme/$name', () async {
+          final path = theme == 'classique' ? 'assets/sfx/$name.mp3' : 'assets/sfx/$theme/$name.mp3';
+          final data = await rootBundle.load(path);
+          expect(data.lengthInBytes, greaterThan(1000), reason: '$path trop petit ou absent');
+          final b = data.buffer.asUint8List();
+          final isMp3 = (b[0] == 0x49 && b[1] == 0x44 && b[2] == 0x33) || // "ID3"
+              (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0); // synchro trame MPEG
+          expect(isMp3, isTrue, reason: '$path n’est pas un MP3 valide');
+        });
+      }
+    }
+
+    test('thème par défaut « classique », 9 sons, 5 thèmes', () {
+      expect(uiSoundThemes.keys, contains('classique'));
+      expect(uiSounds.length, 9);
+      expect(uiSoundThemes.length, 5);
+    });
+
+    test('playUi ne plante jamais (son inconnu, sons coupés)', () async {
+      store = PlannerStore();
+      await store.load();
+      await SoundService.instance.playUi('click');
+      store.updateSettings(store.settings.copyWith(uiSoundsEnabled: false));
+      await SoundService.instance.playUi('click'); // ignoré sans erreur
+      await SoundService.instance.playUi('n_existe_pas'); // nom inconnu : ignoré
+      expect(true, isTrue);
+    });
   });
 }
 
