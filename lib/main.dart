@@ -233,15 +233,20 @@ class _HomeShellState extends State<HomeShell> {
             child: Image.asset('assets/branding/kdanz_icon.png', width: 34, height: 34, fit: BoxFit.cover),
           ),
         ),
-        // nom de l'app à côté du logo + slogan discret en dessous
+        // le logo contient déjà le nom « Kdenza » : on affiche seulement le
+        // wordmark (pas de texte en double à côté) + slogan discret en dessous
         title: LayoutBuilder(
           builder: (ctx, c) {
-            final showSlogan = c.maxWidth > 420; // petit écran : on garde juste le nom
+            final showSlogan = c.maxWidth > 420;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(t('appTitle', s.locale), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Image.asset(
+                  th.dark ? 'assets/branding/kdenza_wordmark_dark.png' : 'assets/branding/kdenza_wordmark_light.png',
+                  height: 20,
+                  fit: BoxFit.fitHeight,
+                ),
                 if (showSlogan)
                   const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
               ],
