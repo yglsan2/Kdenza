@@ -342,6 +342,7 @@ class _InboxPanelState extends State<InboxPanel> {
               Text(DateFormat('d MMM', 'fr').format(item.createdAt!), style: TextStyle(fontSize: 9, color: Colors.grey.shade500)),
             IconButton(
               icon: const Icon(Icons.close, size: 14, color: Colors.grey),
+              tooltip: 'Retirer de la boîte de réception',
               visualDensity: VisualDensity.compact,
               onPressed: () => store.removeInboxItem(item.id),
             ),

@@ -197,7 +197,7 @@ class _EventEditorState extends State<_EventEditor> {
             Row(
               children: [
                 Expanded(child: Text(widget.event == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+                IconButton(icon: const Icon(Icons.close), tooltip: 'Fermer sans enregistrer', onPressed: () => Navigator.of(context).pop()),
               ],
             ),
             // Palette d'emojis par catégories (filtrable) + emojis récents en premier

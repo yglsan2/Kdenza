@@ -635,7 +635,9 @@ void showNowSheet(BuildContext context) {
                       endHour: s.gridEndHour > 0 ? s.gridEndHour : 20,
                       maxResults: 1,
                     ).firstOrNull;
-                    return InkWell(
+                    return Tooltip(
+                      message: 'Créer un bloc à ce créneau (ouvre l’éditeur)',
+                      child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: slot == null ? null : () => showEventEditor(context, store, initialDay: slot.day, initialStartMinutes: slot.startMinutes, onOpenDay: (_) {}),
                       child: _nowCard(
@@ -647,6 +649,7 @@ void showNowSheet(BuildContext context) {
                             : '${DateFormat('EEE d MMM', 'fr').format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
                         color: currentAccent(),
                       ),
+                    ),
                     );
                   }),
                   const SizedBox(height: 10),

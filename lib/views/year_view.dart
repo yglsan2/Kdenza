@@ -41,14 +41,14 @@ class _YearViewState extends State<YearView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _year--)),
+              IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Année précédente', onPressed: () => setState(() => _year--)),
               Expanded(
                 child: InkWell(
                   onTap: () => setState(() => _year = DateTime.now().year),
                   child: Text('$_year', style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => _year++)),
+              IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Année suivante', onPressed: () => setState(() => _year++)),
             ],
           ),
         ),
@@ -161,13 +161,16 @@ class _MiniMonth extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // tap sur le nom du mois → ouvre la vue Mois de ce mois
-        InkWell(
+        Tooltip(
+          message: 'Voir ce mois dans la vue Mois',
+          child: InkWell(
           onTap: onOpenMonth == null ? null : () => onOpenMonth!(month),
           borderRadius: BorderRadius.circular(6),
           child: Text(
             DateFormat('MMMM', 'fr').format(month),
             style: TextStyle(fontSize: 12 * s.fontScale, fontWeight: FontWeight.bold, color: onOpenMonth != null ? currentAccent() : null),
           ),
+        ),
         ),
         const SizedBox(height: 4),
         // en-tête des jours : L M M J V S D
@@ -205,7 +208,9 @@ class _MiniMonth extends StatelessWidget {
                       : count <= 4
                           ? (dark ? 0.62 : 0.78)
                           : (dark ? 0.88 : 0.97);
-              return InkWell(
+              return Tooltip(
+                message: 'Voir ce jour dans la vue Jour',
+                child: InkWell(
                 onTap: () => onOpenDay(day),
                 borderRadius: BorderRadius.circular(3),
                 child: Container(
@@ -227,6 +232,7 @@ class _MiniMonth extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
                 ),
               );
             },

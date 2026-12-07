@@ -81,7 +81,7 @@ class _WeekViewState extends State<WeekView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => _shift(-1)),
+              IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Semaine précédente', onPressed: () => _shift(-1)),
               Expanded(
                 child: InkWell(
                   onTap: () => setState(() => _weekStart = startOfWeekFor(DateTime.now(), s.startOfWeek)),
@@ -99,7 +99,7 @@ class _WeekViewState extends State<WeekView> {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
+              IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Semaine suivante', onPressed: () => _shift(1)),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
               // Tap = basculer de planning · appui long = renommer les deux.

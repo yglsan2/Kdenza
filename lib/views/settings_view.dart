@@ -292,6 +292,7 @@ class SettingsView extends StatelessWidget {
                 subtitle: Text('${(m.minutes ~/ 60).toString().padLeft(2, '0')}:${(m.minutes % 60).toString().padLeft(2, '0')}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
+                  tooltip: 'Supprimer ce marqueur horaire',
                   onPressed: () => store.updateSettings(s.copyWith(markers: store.settings.markers.where((x) => x != m).toList())),
                 ),
               )),
@@ -463,10 +464,12 @@ class SettingsView extends StatelessWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 20),
+                    tooltip: 'Modifier cette catégorie',
                     onPressed: () => _editCategory(context, c),
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                    tooltip: 'Supprimer cette catégorie',
                     onPressed: () => store.removeCategory(c.id),
                   ),
                 ],
@@ -486,6 +489,7 @@ class SettingsView extends StatelessWidget {
               title: Text(sh.name),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                tooltip: 'Supprimer ce magasin',
                 onPressed: () => store.removeShop(sh.id),
               ),
             ),
@@ -502,6 +506,7 @@ class SettingsView extends StatelessWidget {
               title: Text(p),
               trailing: IconButton(
                 icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+                tooltip: 'Retirer cette préférence culinaire',
                 onPressed: () => store.updateSettings(s.copyWith(
                       culinaryPrefs: store.settings.culinaryPrefs.where((x) => x != p).toList(),
                     )),

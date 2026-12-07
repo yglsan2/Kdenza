@@ -545,6 +545,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               subtitle: Text('série ${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
               secondary: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                tooltip: 'Supprimer cette habitude',
                 onPressed: () => store.removeHabit(h.id),
               ),
             ),
@@ -799,6 +800,7 @@ class _MiscTab extends StatelessWidget {
             ].join(' · ')),
             secondary: IconButton(
               icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+              tooltip: 'Supprimer cet élément',
               onPressed: () => store.removeMisc(m.id),
             ),
           ),

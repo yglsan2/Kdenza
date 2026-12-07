@@ -86,7 +86,9 @@ class _DayRect extends StatelessWidget {
     final accent = currentAccent();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.5),
-      child: InkWell(
+      child: Tooltip(
+        message: 'Ouvrir ce jour dans la vue Jour',
+        child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
         child: AnimatedScale(
@@ -157,6 +159,7 @@ class _DayRect extends StatelessWidget {
             ],
           ),
           ),
+        ),
         ),
       ),
     );

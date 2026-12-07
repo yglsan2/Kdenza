@@ -942,6 +942,65 @@ group('thèmes nommés', () {
       expect(tester.widget<Switch>(sw).value, !before); // ET le switch affiché a bougé
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('audit : chaque switch des réglages a un onChanged actif', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+      await tester.pumpAndSettle();
+      // liste lazy : on collecte les switches visibles à chaque palier de scroll
+      final scrollable = find.byType(Scrollable).first;
+      final seen = <Switch>{};
+      for (var i = 0; i < 40; i++) {
+        seen.addAll(tester.widgetList<Switch>(find.byType(Switch)));
+        await tester.drag(scrollable, const Offset(0, -600));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      seen.addAll(tester.widgetList<Switch>(find.byType(Switch)));
+      final switches = seen.toList();
+      expect(switches, isNotEmpty, reason: 'aucun switch trouvé dans les réglages');
+      for (final sw in switches) {
+        expect(sw.onChanged, isNotNull, reason: 'un switch des réglages est inactif (onChanged null)');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('audit accessibilité des boutons', () {
+    testWidgets('appbar : chaque IconButton a un handler ET une bulle d’aide (tooltip)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      final buttons = tester.widgetList<IconButton>(find.byType(IconButton)).toList();
+      expect(buttons, isNotEmpty);
+      for (final b in buttons) {
+        expect(b.onPressed, isNotNull, reason: 'IconButton sans action : ${b.icon}');
+        expect(b.tooltip != null && b.tooltip!.isNotEmpty, isTrue, reason: 'IconButton sans bulle d’aide : ${b.icon}');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vues Semaine/Jour/Mois/Année : boutons de navigation ont handler + bulle', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      for (final label in ['Jour', 'Mois', 'Année']) {
+        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        final buttons = tester.widgetList<IconButton>(find.byType(IconButton)).where((b) => b.onPressed != null || b.tooltip != null).toList();
+        // dans chaque vue, tout IconButton affiché doit avoir une bulle d'aide
+        for (final b in tester.widgetList<IconButton>(find.byType(IconButton))) {
+          expect(b.tooltip != null && b.tooltip!.isNotEmpty, isTrue, reason: 'vue $label : IconButton sans bulle d’aide (${b.icon})');
+        }
+        expect(buttons, isNotEmpty);
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('responsive téléphone', () {

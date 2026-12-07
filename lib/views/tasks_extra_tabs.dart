@@ -72,6 +72,7 @@ class WeekTemplatesTab extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                  tooltip: 'Supprimer cette semaine type',
                   onPressed: () => store.deleteWeekTemplate(n),
                 ),
               ],

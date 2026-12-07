@@ -118,9 +118,9 @@ class _DayViewState extends State<DayView> {
     );
     final navRow = Row(
       children: [
-        IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onDayChanged(addDays(day, -1))),
+        IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Jour précédent', onPressed: () => onDayChanged(addDays(day, -1))),
         titleBlock,
-        IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(addDays(day, 1))),
+        IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Jour suivant', onPressed: () => onDayChanged(addDays(day, 1))),
       ],
     );
 

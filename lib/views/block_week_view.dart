@@ -229,7 +229,9 @@ class _BlockColumnState extends State<_BlockColumn> {
       },
       builder: (context, candidate, rejected) {
         final hovering = candidate.isNotEmpty;
-        return GestureDetector(
+        return Tooltip(
+          message: 'Nouveau bloc à cet horaire (tapoter)',
+          child: GestureDetector(
           key: _key,
           // opaque : le tap sur une case horaire vide est toujours capté
           behavior: HitTestBehavior.opaque,
@@ -322,6 +324,7 @@ class _BlockColumnState extends State<_BlockColumn> {
               ],
             ),
           ),
+          ),
         );
       },
     );
@@ -394,7 +397,9 @@ class _EventBlockState extends State<_EventBlock> {
       left: 2.5,
       right: 2.5,
       height: height,
-      child: GestureDetector(
+      child: Tooltip(
+        message: 'Modifier ce bloc (tap) · déplacer : geste vertical · redimensionner : poignée du bas',
+        child: GestureDetector(
         // drag vertical du corps = déplacer le bloc dans la journée
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
         onVerticalDragEnd: (_) => _commit(),
@@ -487,6 +492,7 @@ class _EventBlockState extends State<_EventBlock> {
               ],
             );
           },
+        ),
         ),
       ),
     );
