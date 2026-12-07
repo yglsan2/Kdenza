@@ -1,6 +1,5 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../emojis.dart';
 import '../models.dart';

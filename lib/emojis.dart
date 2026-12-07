@@ -1,11 +1,11 @@
-/// ============================================================================
-/// Palette d'emojis de Kdenza, organisée par catégories avec filtre à puces
-/// ET recherche par mots-clés (français) — indispensable avec un grand panel.
-/// Les emojis récemment utilisés remontent en premier (« Récents »),
-/// persistés dans les réglages ([PlannerSettings.recentEmojis]).
+// ============================================================================
+// Palette d'emojis de Kdenza, organisée par catégories avec filtre à puces
+// ET recherche par mots-clés (français) — indispensable avec un grand panel.
+// Les emojis récemment utilisés remontent en premier (« Récents »),
+// persistés dans les réglages ([PlannerSettings.recentEmojis]).
 ///
-/// Le panel couvre trois usages : planning/agenda, todo-list et courses.
-/// ============================================================================
+// Le panel couvre trois usages : planning/agenda, todo-list et courses.
+// ============================================================================
 
 /// Catégories d'emojis : nom affiché sur la puce → emojis de la catégorie.
 const emojiCategories = <String, List<String>>{

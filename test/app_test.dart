@@ -18,7 +18,6 @@ import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/engine.dart';
-import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker;
 import 'package:agenda_libre/i18n.dart';
