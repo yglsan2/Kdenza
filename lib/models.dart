@@ -381,6 +381,7 @@ class PlannerSettings {
     this.uiSoundTheme = 'doux', // thème par défaut : « doux » = classique synthétisé, haute qualité, 100 % libre
     this.recentEmojis = const [], // emojis récemment utilisés (palette de l'éditeur)
     this.uiSoundVolume = 0.35, // volume des sons d'interface (0..1)
+    this.dayZoom = 1.0, // zoom du texte en vue Jour (0.8..2.5, réglable A-/A+)
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -433,6 +434,7 @@ class PlannerSettings {
   final String uiSoundTheme; // dossier du thème sonore d'interface sous assets/sfx/
   final List<String> recentEmojis; // emojis récents, affichés en premier dans la palette
   final double uiSoundVolume; // 0..1, slider dans les réglages
+  final double dayZoom; // zoom texte vue Jour
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -500,6 +502,7 @@ class PlannerSettings {
     String? uiSoundTheme,
     List<String>? recentEmojis,
     double? uiSoundVolume,
+    double? dayZoom,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -552,6 +555,7 @@ class PlannerSettings {
         uiSoundTheme: uiSoundTheme ?? this.uiSoundTheme,
         recentEmojis: recentEmojis ?? this.recentEmojis,
         uiSoundVolume: (uiSoundVolume ?? this.uiSoundVolume).clamp(0.0, 1.0),
+        dayZoom: (dayZoom ?? this.dayZoom).clamp(0.8, 2.5),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -605,6 +609,7 @@ class PlannerSettings {
         'uiSoundTheme': uiSoundTheme,
         'recentEmojis': recentEmojis,
         'uiSoundVolume': uiSoundVolume,
+        'dayZoom': dayZoom,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -628,7 +633,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 16,
+        'settingsVersion': 17,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -666,6 +671,7 @@ class PlannerSettings {
             : (j['uiSoundTheme'] as String?) ?? 'doux',
         recentEmojis: ((j['recentEmojis'] as List?)?.map((e) => e as String).toList() ?? const []), // migration v14
         uiSoundVolume: ((j['uiSoundVolume'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.35), // migration v15
+        dayZoom: ((j['dayZoom'] as num?)?.toDouble().clamp(0.8, 2.5) ?? 1.0), // migration v17
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,

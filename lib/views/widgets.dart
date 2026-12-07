@@ -66,12 +66,13 @@ String fmtTime(BuildContext context, int minutes, bool use24h) {
 
 /// Pastille d'événement colorée par catégorie, avec case à cocher si tâche.
 class EventTile extends StatelessWidget {
-  const EventTile({super.key, required this.event, required this.store, this.onTap, this.compact = false});
+  const EventTile({super.key, required this.event, required this.store, this.onTap, this.compact = false, this.zoom = 1.0});
 
   final PlannerEvent event;
   final PlannerStore store;
   final VoidCallback? onTap;
   final bool compact;
+  final double zoom; // zoom du texte en vue Jour (réglable +/-)
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +165,7 @@ class EventTile extends StatelessWidget {
                         maxLines: compact ? 2 : 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: (compact ? 11 : 12.5) * s.fontScale,
+                          fontSize: (compact ? 11 : 12.5) * s.fontScale * zoom,
                           decoration: event.done ? TextDecoration.lineThrough : null,
                           color: event.done ? Colors.grey : null,
                           fontWeight: event.isTask ? FontWeight.w400 : FontWeight.w600,
@@ -173,7 +174,7 @@ class EventTile extends StatelessWidget {
                       if (!event.isTask && event.startMinutes != null && !compact)
                         Text(
                           '${fmtTime(context, event.startMinutes!, s.use24h)}${event.endMinutes != null ? ' – ${fmtTime(context, event.endMinutes!, s.use24h)}' : ''}',
-                          style: TextStyle(fontSize: 10.5 * s.fontScale, color: Colors.black54),
+                          style: TextStyle(fontSize: 10.5 * s.fontScale * zoom, color: Colors.black54),
                         ),
                     ],
                   ),

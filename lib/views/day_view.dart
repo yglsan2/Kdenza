@@ -53,6 +53,18 @@ class DayView extends StatelessWidget {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(day.add(const Duration(days: 1)))),
+              // zoom du texte de la journée (A− / A+), persisté dans les réglages
+              IconButton(
+                tooltip: 'Zoom arrière (texte plus petit)',
+                icon: const Icon(Icons.text_decrease),
+                onPressed: () => store.updateSettings(s.copyWith(dayZoom: (s.dayZoom - 0.1).clamp(0.8, 2.5))),
+              ),
+              Text('${(s.dayZoom * 100).round()} %', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              IconButton(
+                tooltip: 'Zoom avant (texte plus gros)',
+                icon: const Icon(Icons.text_increase),
+                onPressed: () => store.updateSettings(s.copyWith(dayZoom: (s.dayZoom + 0.1).clamp(0.8, 2.5))),
+              ),
               // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
               if (isToday) ...[
                 IconButton(
@@ -113,7 +125,7 @@ class DayView extends StatelessWidget {
               if (tasks.isNotEmpty) ...[
                 _section(context, 'Tâches'),
                 for (final e in tasks)
-                  EventTile(event: e, store: store, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+                  EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
               ],
               // timeline horaire : même plage que la grille semaine (ex. 8 h → 0 h)
               _section(context, 'Horaires'),
@@ -133,7 +145,7 @@ class DayView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                    constraints: const BoxConstraints(minHeight: 40),
+                    constraints: BoxConstraints(minHeight: 40 * s.dayZoom), // la case grandit avec le zoom
                     decoration: BoxDecoration(
                       // case horaire façon bloc : bordure arrondie de la couleur du jour
                       color: dayColor.withValues(alpha: dark ? 0.08 : 0.10),
@@ -149,7 +161,7 @@ class DayView extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4, right: 6),
                             child: Text(
                               fmtTime(context, h * 60, s.use24h),
-                              style: TextStyle(fontSize: 11 * s.fontScale, color: dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600),
+                              style: TextStyle(fontSize: 11 * s.fontScale * s.dayZoom, color: dark ? Colors.white.withValues(alpha: 0.85) : Colors.grey.shade600),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -159,7 +171,7 @@ class DayView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (final e in slotEvents)
-                                EventTile(event: e, store: store, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+                                EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
                               const SizedBox(height: 4),
                             ],
                           ),

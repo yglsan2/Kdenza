@@ -691,6 +691,16 @@ group('thèmes nommés', () {
     });
   });
 
+  group('zoom vue Jour', () {
+    test('dayZoom clampé entre 0.8 et 2.5, défaut 1.0', () {
+      final s = PlannerSettings();
+      expect(s.dayZoom, 1.0);
+      expect(s.copyWith(dayZoom: 5).dayZoom, 2.5);
+      expect(s.copyWith(dayZoom: 0.1).dayZoom, 0.8);
+      expect(s.copyWith(dayZoom: 1.4).dayZoom, 1.4);
+    });
+  });
+
   group('assistant local : règles enrichies', () {
     setUp(() async {
       store = PlannerStore();
