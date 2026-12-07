@@ -41,6 +41,8 @@ click, toggle, swipe, drag, drop, pickup, confirm, tick, error) :
   gadget/ (Electrique) <- InMotionAudio (Medical Thermometer, USA Hotel
                          light switch, Instrument Case, Scratch Card, Velcro)
                          — partie 3 du bundle
+  glitch/ (Industriel) <- The Noisery (Rich Glitch UI, Moaning Metal,
+                         Transit Tunes train) — partie 5 du bundle
 
 Tous les WAV du bundle portent une pochette (image jointe) : elle est
 retiree a la conversion (-vn) pour alleger les MP3.
