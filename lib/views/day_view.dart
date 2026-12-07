@@ -1,5 +1,6 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -12,14 +13,30 @@ import 'week_strip.dart';
 import 'widgets.dart';
 
 /// Vue jour : timeline horaire + tâches, façon carnet.
-class DayView extends StatelessWidget {
+/// Zoom du texte : niveaux discrets à grands sauts (A−/A+), pincement à deux
+/// doigts (tactile) et Ctrl+molette (PC) — façon les zooms des concurrents.
+class DayView extends StatefulWidget {
   const DayView({super.key, required this.focusedDay, required this.onDayChanged});
 
   final DateTime focusedDay;
   final void Function(DateTime) onDayChanged;
 
   @override
+  State<DayView> createState() => _DayViewState();
+}
+
+class _DayViewState extends State<DayView> {
+  double? _pinchBaseZoom; // zoom de départ au début du pincement
+
+  void _setZoom(double z) {
+    final s = store.settings;
+    store.updateSettings(s.copyWith(dayZoom: z.clamp(0.8, 2.5)));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final focusedDay = widget.focusedDay;
+    final onDayChanged = widget.onDayChanged;
     final s = store.settings;
     final day = DateTime(focusedDay.year, focusedDay.month, focusedDay.day);
     final now = DateTime.now();
@@ -54,17 +71,19 @@ class DayView extends StatelessWidget {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(addDays(day, 1))),
-              // zoom du texte de la journée (A− / A+), persisté dans les réglages
+              // zoom du texte de la journée : niveaux discrets à GRANDS sauts
+              // (0,8 → 1,0 → 1,3 → 1,7 → 2,2 → 2,5), persisté dans les réglages.
+              // Tactile : pincement à deux doigts. PC : Ctrl + molette.
               IconButton(
-                tooltip: 'Zoom arrière (texte plus petit)',
+                tooltip: 'Zoom arrière (niveau inférieur, texte plus petit)',
                 icon: const Icon(Icons.text_decrease),
-                onPressed: () => store.updateSettings(s.copyWith(dayZoom: (s.dayZoom - 0.1).clamp(0.8, 2.5))),
+                onPressed: () => _setZoom(dayZoomOut(s.dayZoom)),
               ),
               Text('${(s.dayZoom * 100).round()} %', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
               IconButton(
-                tooltip: 'Zoom avant (texte plus gros)',
+                tooltip: 'Zoom avant (niveau supérieur, texte bien plus gros)',
                 icon: const Icon(Icons.text_increase),
-                onPressed: () => store.updateSettings(s.copyWith(dayZoom: (s.dayZoom + 0.1).clamp(0.8, 2.5))),
+                onPressed: () => _setZoom(dayZoomIn(s.dayZoom)),
               ),
               // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
               if (isToday) ...[
@@ -164,7 +183,21 @@ class DayView extends StatelessWidget {
                     }
                   }
                 : null,
-            child: ListView(
+            child: Listener(
+              // PC : Ctrl + molette de la souris = zoom avant/arrière
+              onPointerSignal: (sig) {
+                if (sig is PointerScrollEvent && HardwareKeyboard.instance.isControlPressed) {
+                  _setZoom(sig.scrollDelta.dy < 0 ? dayZoomIn(store.settings.dayZoom) : dayZoomOut(store.settings.dayZoom));
+                }
+              },
+              child: GestureDetector(
+                // tactile : pincement à deux doigts = zoom continu, borné 0,8..2,5
+                onScaleStart: (_) => _pinchBaseZoom = store.settings.dayZoom,
+                onScaleUpdate: (details) {
+                  final base = _pinchBaseZoom ?? store.settings.dayZoom;
+                  _setZoom(base * details.scale);
+                },
+                child: ListView(
             children: [
               // tâches (sans heure)
               if (tasks.isNotEmpty) ...[
@@ -269,6 +302,8 @@ class DayView extends StatelessWidget {
               }),
             ],
           ),
+                ),
+              ),
           ),
         ),
       ],

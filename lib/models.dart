@@ -734,6 +734,26 @@ DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.ho
 
 /// Calcule les jours de la semaine contenant [date], selon le premier jour
 /// de semaine choisi (lundi=1 … dimanche=7).
+/// Niveaux de zoom discrets de la vue Jour — sauts LARGES (façon concurrents) :
+/// pas de petits incréments de 10 %, on passe d'un niveau à l'autre d'un coup.
+const List<double> dayZoomLevels = [0.8, 1.0, 1.3, 1.7, 2.2, 2.5];
+
+/// Niveau de zoom juste au-dessus de [z] (ou le max).
+double dayZoomIn(double z) {
+  for (final l in dayZoomLevels) {
+    if (l > z + 1e-9) return l;
+  }
+  return dayZoomLevels.last;
+}
+
+/// Niveau de zoom juste en dessous de [z] (ou le min).
+double dayZoomOut(double z) {
+  for (final l in dayZoomLevels.reversed) {
+    if (l < z - 1e-9) return l;
+  }
+  return dayZoomLevels.first;
+}
+
 /// Aimante [minutes] sur la grille [snap] (15/30/60), borné à 0..1439.
 int snapMinutesOf(int minutes, int snap) {
   final s = snap <= 0 ? 15 : snap;

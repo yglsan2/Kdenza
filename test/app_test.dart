@@ -708,6 +708,19 @@ group('thèmes nommés', () {
   });
 
   group('zoom vue Jour', () {
+    test('niveaux discrets à grands sauts : zoomIn/zoomOut', () {
+      expect(dayZoomLevels, [0.8, 1.0, 1.3, 1.7, 2.2, 2.5]);
+      expect(dayZoomIn(1.0), 1.3);
+      expect(dayZoomIn(1.25), 1.3); // depuis une valeur intermédiaire (pincement)
+      expect(dayZoomIn(2.5), 2.5); // max atteint, on y reste
+      expect(dayZoomOut(1.0), 0.8);
+      expect(dayZoomOut(2.2), 1.7);
+      expect(dayZoomOut(0.8), 0.8); // min atteint
+      expect(dayZoomOut(0.9), 0.8);
+      // un appui sur A+ depuis 100 % grossit directement et fort (pas de +10 %)
+      expect(dayZoomIn(1.0), greaterThan(1.2));
+    });
+
     test('dayZoom clampé entre 0.8 et 2.5, défaut 1.0', () {
       final s = PlannerSettings();
       expect(s.dayZoom, 1.0);
