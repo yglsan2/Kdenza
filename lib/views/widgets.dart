@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
+import '../sounds.dart';
 import '../store.dart';
 
 String fmtTime(BuildContext context, int minutes, bool use24h) {
@@ -43,11 +44,17 @@ class EventTile extends StatelessWidget {
           ),
           child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
+          onTap: onTap == null
+              ? null
+              : () {
+                  SoundService.instance.playUi('click'); // son de tap
+                  onTap!();
+                },
           onLongPress: onTap == null
               ? null
               : () {
                   Feedback.forLongPress(context); // retour haptique au début du appui long
+                  SoundService.instance.playUi('pickup');
                   _showTileMenu(context, event, store, onTap);
                 },
           child: Padding(
@@ -64,7 +71,10 @@ class EventTile extends StatelessWidget {
                       fillColor: WidgetStateProperty.all(base),
                       checkColor: Colors.white,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      onChanged: (_) => store.toggleDone(event.id),
+                      onChanged: (_) {
+                        SoundService.instance.playUi('confirm'); // coche = confirmation douce
+                        store.toggleDone(event.id);
+                      },
                     ),
                   )
                 else

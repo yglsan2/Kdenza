@@ -20,10 +20,35 @@ const availableSounds = <String, String>{
   'flute_pan': 'Flûte de pan',
 };
 
+/// Sons d'interface tactiles (assets/sfx/*.mp3) issus du bundle gratuit
+/// Sonniss #GameAudioGDC (voir assets/sfx/NOTICE.txt pour la licence).
+///
+/// - click   : tap / sélection
+/// - toggle  : interrupteur on/off
+/// - swipe   : glissé horizontal (changement de semaine/jour)
+/// - drag    : déplacement d'un élément (whoosh métal)
+/// - drop    : dépose d'un bloc sur la grille
+/// - pickup  : prise d'un élément
+/// - confirm : validation / coche
+/// - tick    : minuteur (tic-tac)
+/// - error   : action refusée
+const uiSounds = <String, String>{
+  'click': 'Clic (touche)',
+  'toggle': 'Interrupteur',
+  'swipe': 'Glissé (whoosh)',
+  'drag': 'Déplacement (whoosh métal)',
+  'drop': 'Dépose (pose douce)',
+  'pickup': 'Prise en main',
+  'confirm': 'Confirmation (impact doux)',
+  'tick': 'Tic-tac (minuteur)',
+  'error': 'Refus (cliquetis)',
+};
+
 class SoundService {
   SoundService._();
   static final SoundService instance = SoundService._();
   AudioPlayer? _player; // créé paresseusement : aucun crash si le son est indisponible (tests, web…)
+  AudioPlayer? _uiPlayer; // lecteur dédié aux sons d'UI (indépendant des rappels)
 
   /// Joue le son choisi dans les réglages (si les sons sont activés).
   Future<void> play([String? name]) async {
@@ -37,6 +62,24 @@ class SoundService {
       await _player!.play(AssetSource('sounds/$n.wav'), volume: 0.6);
     } catch (_) {
       // pas de son disponible (ex. web, tests) : on ne plante jamais pour un son
+    }
+  }
+
+  /// Joue un son d'interface (clic, swipe, drop…).
+  ///
+  /// Court et discret (volume 0.35) ; respecte le réglage
+  /// « Sons de l’app » + le réglage dédié « Sons d’interface ».
+  /// Ne plante jamais : un son indisponible est simplement ignoré.
+  Future<void> playUi(String name) async {
+    try {
+      final s = store.settings;
+      if (!s.soundEnabled || !s.uiSoundsEnabled) return;
+      if (!uiSounds.containsKey(name)) return;
+      _uiPlayer ??= AudioPlayer();
+      await _uiPlayer!.stop();
+      await _uiPlayer!.play(AssetSource('sfx/$name.mp3'), volume: 0.35);
+    } catch (_) {
+      // un son d'UI ne doit jamais interrompre l'interaction
     }
   }
 }

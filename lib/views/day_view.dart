@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../sounds.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'week_strip.dart';
@@ -96,9 +97,11 @@ class DayView extends StatelessWidget {
                     final vx = details.velocity.pixelsPerSecond.dx;
                     if (vx < -250) {
                       HapticFeedback.lightImpact(); // retour tactile discret
+                      SoundService.instance.playUi('swipe'); // son de glissé
                       onDayChanged(day.add(const Duration(days: 1)));
                     } else if (vx > 250) {
                       HapticFeedback.lightImpact();
+                      SoundService.instance.playUi('swipe');
                       onDayChanged(day.subtract(const Duration(days: 1)));
                     }
                   }

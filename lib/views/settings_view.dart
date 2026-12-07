@@ -325,6 +325,14 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(soundName: v)) : null,
             ),
           ),
+          // sons d'interface tactiles (clics, swipes, déposes) — bundle Sonniss GDC, voir assets/sfx/NOTICE.txt
+          SwitchListTile(
+            secondary: const Icon(Icons.touch_app_outlined),
+            title: const Text('Sons d’interface (clics, swipes, déposes)'),
+            subtitle: const Text('Petits sons tactiles : tap, glissé, pose d’un bloc… (Sonniss GDC, licence libre)'),
+            value: s.uiSoundsEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(uiSoundsEnabled: v)),
+          ),
           _section(context, 'Rappels'),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),

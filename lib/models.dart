@@ -377,6 +377,7 @@ class PlannerSettings {
     this.carryOverTasks = false, // reporter les tâches non cochées au lendemain (« reporté »)
     this.soundEnabled = true,
     this.soundName = 'marimba',
+    this.uiSoundsEnabled = true, // sons d'interface (clics, swipes…) — assets/sfx, voir NOTICE.txt
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -425,6 +426,7 @@ class PlannerSettings {
   final bool carryOverTasks; // reporter les tâches non cochées au lendemain
   final bool soundEnabled;
   final String soundName;
+  final bool uiSoundsEnabled; // sons d'interface tactiles (clic, swipe, drop…) — assets/sfx/*.mp3
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -488,6 +490,7 @@ class PlannerSettings {
     bool? carryOverTasks,
     bool? soundEnabled,
     String? soundName,
+    bool? uiSoundsEnabled,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -536,6 +539,7 @@ class PlannerSettings {
         carryOverTasks: carryOverTasks ?? this.carryOverTasks,
         soundEnabled: soundEnabled ?? this.soundEnabled,
         soundName: soundName ?? this.soundName,
+        uiSoundsEnabled: uiSoundsEnabled ?? this.uiSoundsEnabled,
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -585,6 +589,7 @@ class PlannerSettings {
         'carryOverTasks': carryOverTasks,
         'soundEnabled': soundEnabled,
         'soundName': soundName,
+        'uiSoundsEnabled': uiSoundsEnabled,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -608,7 +613,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 11,
+        'settingsVersion': 12,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -638,6 +643,7 @@ class PlannerSettings {
         carryOverTasks: j['carryOverTasks'] as bool? ?? false,
         soundEnabled: j['soundEnabled'] as bool? ?? true,
         soundName: (j['soundName'] as String?) ?? 'marimba',
+        uiSoundsEnabled: j['uiSoundsEnabled'] as bool? ?? true, // migration v12 : sons d'interface activés par défaut
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,

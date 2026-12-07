@@ -220,7 +220,8 @@ class _BlockColumnState extends State<_BlockColumn> {
         } else {
           store.updateEvent(e.copyWith(date: widget.day, startMinutes: start, endMinutes: start + dur));
         }
-        SoundService.instance.play(); // bloc déposé = petit son
+        SoundService.instance.playUi('drop'); // bloc déposé = son de pose
+        SoundService.instance.play(); // + sonnerie de la catégorie
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('« ${e.title} » planifié à ${_hm(start)} le ${DateFormat('d MMM', 'fr').format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
@@ -236,6 +237,7 @@ class _BlockColumnState extends State<_BlockColumn> {
             if (box == null) return;
             final local = box.globalToLocal(d.globalPosition);
             final minutes = snapMinutesOf(widget.startHour * 60 + (local.dy / widget.hourH * 60).round(), snap);
+            SoundService.instance.playUi('click'); // son de tap sur une case horaire
             showEventEditor(context, store, initialDay: widget.day, initialStartMinutes: minutes, onOpenDay: widget.onOpenDay);
           },
           child: Container(

@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/sounds/
     - assets/branding/
+    - assets/sfx/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import 'quick_add_bar.dart';
+import '../sounds.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'block_week_view.dart';
@@ -125,9 +126,11 @@ class _WeekViewState extends State<WeekView> {
                     final vx = details.velocity.pixelsPerSecond.dx;
                     if (vx < -250) {
                       HapticFeedback.lightImpact(); // retour tactile discret
+                      SoundService.instance.playUi('swipe'); // son de glissé
                       _shift(1);
                     } else if (vx > 250) {
                       HapticFeedback.lightImpact();
+                      SoundService.instance.playUi('swipe');
                       _shift(-1);
                     }
                   }
@@ -266,6 +269,7 @@ class _DayColumn extends StatelessWidget {
                       for (final e in events)
                         LongPressDraggable<DragPayload>(
                           data: DragPayload(e),
+                          onDragStarted: () => SoundService.instance.playUi('pickup'), // prise en main
                           feedback: Material(
                             elevation: 4,
                             borderRadius: BorderRadius.circular(8),

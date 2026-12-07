@@ -1,0 +1,27 @@
+Sons d'interface de Kdanz (assets/sfx/*.mp3)
+=============================================
+
+Ces sons proviennent du bundle gratuit "#GameAudioGDC Bundle 2026" de
+Sonniss (https://sonniss.com), téléchargeable gratuitement.
+
+Licence : "Sonniss GDC Bundle Licensing Agreement" (EULA), version publiee
+sur sonniss.com/gdc-bundle-license/ — licence utilisateur illimitee,
+royalty-free, utilisable dans des projets personnels et commerciaux,
+y compris des applications, sans attribution requise.
+
+Fichiers sources (WAV) extraits du bundle, puis convertis (recadres,
+rognes, fondus, encodes en MP3 mono 96 kbps) pour alleger l'application :
+
+  click.mp3    <- 344 Audio - Antique Typewriter (touche espace)
+  toggle.mp3   <- 344 Audio - Car Foley Vol. 1 (contacteur, relache)
+  swipe.mp3    <- 344 Audio - Elemental Palette Designed Vol. 1 (whoosh vent)
+  drag.mp3     <- 344 Audio - Elemental Palette Designed Vol. 1 (whoosh metal)
+  drop.mp3     <- 344 Audio - Car Foley Vol. 1 (relachement, pose douce)
+  pickup.mp3   <- 344 Audio - Casino Cards Vol. 1 (prise de cartes)
+  confirm.mp3  <- 344 Audio - Elemental Palette Designed Vol. 1 (impact sci-fi)
+  tick.mp3     <- 344 Audio - Antique Clocks (tic-tac)
+  error.mp3    <- 344 Audio - Antique Small Metals (cliquetis metal)
+
+Restrictions de la licence respectees : les sons sont incorpores a un
+projet fini (l'application Kdanz) — ils ne sont pas redistribues en tant
+que banque de sons autonome — et ne servent a aucun entrainement d'IA.
