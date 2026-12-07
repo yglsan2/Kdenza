@@ -77,6 +77,9 @@ class AgendaLibreApp extends StatelessWidget {
         return MaterialApp(
           title: 'Kdanz',
           debugShowCheckedModeBanner: false,
+          // transition animée douce quand on change de thème (effet premium)
+          themeAnimationDuration: const Duration(milliseconds: 350),
+          themeAnimationCurve: Curves.easeInOut,
           // RGAA : on autorise le grossissement de texte du système
           // (accessibilité), mais on le plafonne pour éviter de casser la grille.
           builder: (context, child) {
@@ -181,22 +184,34 @@ class _HomeShellState extends State<HomeShell> {
     final page = Color(th.page); // couleur de fond (pour les dégradés)
     // Bouton « néon » : contour violet + fond transparent + effet premium
     // à l'appui (léger scale + halo lumineux) via [Pressable].
-    Widget neon(Widget child) => th.neon
-        ? Pressable(
-            glowColor: accent,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.2),
-                color: accent.withValues(alpha: 0.08), // transparent : le fond noir transparaît
+    // Boîte de taille FIXE 40×40 centrée pour que TOUS les boutons de la
+    // barre aient exactement la même taille visuelle (drapeau FR compris).
+    Widget neon(Widget child) {
+      final box = SizedBox(
+        width: 40,
+        height: 40,
+        child: Center(child: child),
+      );
+      return th.neon
+          ? Pressable(
+              glowColor: accent,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.2),
+                  color: accent.withValues(alpha: 0.08), // transparent : le fond noir transparaît
+                ),
+                child: box,
               ),
-              child: child,
-            ),
-          )
-        : child;
+            )
+          : box;
+    }
     return Scaffold(
       appBar: AppBar(
+        // ombre portée légère sous la barre en mode sombre (profondeur premium)
+        elevation: th.dark ? 2 : 0,
+        shadowColor: Colors.black.withValues(alpha: 0.4),
         // logo Kdanz (tuile) à gauche, marges équilibrées
         leading: Padding(
           padding: const EdgeInsets.only(left: 14, right: 2),
@@ -317,7 +332,8 @@ class _HomeShellState extends State<HomeShell> {
           IconButton(
             tooltip: 'Langue',
             onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
-            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 20)),
+            // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 40×40 de neon()
+            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
           ),
           // cloche = rappels
           IconButton(
