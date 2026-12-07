@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../log.dart';
 import 'package:flutter/foundation.dart';
 
 import '../ai_key_local.dart';
@@ -117,7 +118,7 @@ Future<List<PlannerEvent>> aiParse(String input) async {
     final model = s.aiModel.trim().isNotEmpty ? s.aiModel.trim() : defaultModelFor(provider);
     // garde-fou "jamais payant" : modèle non listé gratuit → refusé, local seul
     if (!isFreeModel(provider, model)) {
-      debugPrint('assistant IA : modèle payant refusé ($model) — 100 % local');
+      log.warn('assistant IA : modèle payant refusé ($model) — 100 % local');
       return const [];
     }
 
@@ -176,10 +177,10 @@ Réponds UNIQUEMENT un JSON strict :
         } else {
           final dateH = resp.headers.value(HttpHeaders.dateHeader);
           until = DateTime.now().add(const Duration(hours: 1));
-          debugPrint('assistant IA : 429, retry-after absent (date=$dateH)');
+          log.warn('assistant IA : 429, retry-after absent (date=$dateH)');
         }
         _blockUntil(until);
-        debugPrint('assistant IA : 429 → indisponible jusqu\'à $until');
+        log.warn('assistant IA : 429 → indisponible jusqu\'à $until');
         return const [];
       }
       if (resp.statusCode != 200) return const [];

@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'engine.dart';
+import 'log.dart';
 import 'models.dart';
 import 'recurrence.dart';
 import 'sounds.dart';
@@ -78,6 +79,12 @@ class PlannerStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- load/save
 
+  /// Charge toutes les données persistées (SharedPreferences).
+  ///
+  /// Pattern « 4 blocs » : [try] lecture+parse → [on FormatException] JSON corrompu
+  /// → [catch] toute autre erreur → [finally] état par défaut + notification UI.
+  /// **Jamais** d'exception qui remonte : l'app démarre toujours, même avec des
+  /// données illisibles (elles sont alors simplement ignorées et loguées).
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -142,16 +149,28 @@ class PlannerStore extends ChangeNotifier {
           ..clear()
           ..addAll((j['monthGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
       }
-    } catch (_) {
-      // données corrompues : on repart proprement plutôt que de planter
+    } on FormatException catch (e, st) {
+      // JSON corrompu : log + on repart sur des données vierges
+      log.error('load: stockage illisible (JSON invalide), données ignorées', e, st);
+    } catch (e, st) {
+      // toute autre erreur (plugin indisponible, etc.) : log + on continue
+      log.error('load: échec inattendu du chargement', e, st);
+    } finally {
+      // quoi qu'il arrive : valeurs par défaut + flag + notification de l'UI
+      if (categories.isEmpty) categories.addAll(defaultCategories());
+      if (favFoods.isEmpty) favFoods.addAll(defaultFavFoods());
+      loaded = true;
+      notifyListeners();
+      log.info('load: ${events.length} événement(s), ${inbox.length} inbox, ${weekMenus.length} jour(s) de menus, ${misc.length} factures/anniv.');
     }
-    if (categories.isEmpty) categories.addAll(defaultCategories());
-    if (favFoods.isEmpty) favFoods.addAll(defaultFavFoods());
-    loaded = true;
-    notifyListeners();
-    // tâches non cochées des jours passés → aujourd'hui (« reporté »)
-    if (settings.carryOverTasks) await carryOverTo(DateTime.now());
-    await scheduleStandingNotifications();
+    // post-chargement (hors try : ne doit jamais empêcher le démarrage)
+    try {
+      // tâches non cochées des jours passés → aujourd'hui (« reporté »)
+      if (settings.carryOverTasks) await carryOverTo(DateTime.now());
+      await scheduleStandingNotifications();
+    } catch (e, st) {
+      log.error('load: post-traitement (report tâches / rappels)', e, st);
+    }
   }
 
   Future<void> _save() async {
@@ -179,13 +198,21 @@ class PlannerStore extends ChangeNotifier {
           'monthGoals': monthGoals,
         }),
       );
-    } catch (_) {
-      // échec d'écriture : on garde l'état en mémoire, on ne plante pas
+      log.debug('save: ${events.length} événements écrits');
+    } on Exception catch (e, st) {
+      // plugin SharedPreferences indisponible, disque plein… : log + on garde l'état en mémoire
+      log.error('_save: échec d’écriture (state conservé en mémoire)', e, st);
+    } catch (e, st) {
+      // attrape TOUT (même les Error) : une sauvegarde ne doit jamais planter l'app
+      log.error('_save: erreur inattendue', e, st);
+    } finally {
+      // rien à libérer ici (SharedPreferences est stateless), bloc présent pour la méthode
     }
   }
 
   // ---------------------------------------------------------------- helpers
 
+  /// Catégorie d'un événement (null si aucune / « Divers » implicite à l'affichage).
   Category? categoryOf(PlannerEvent e) {
     for (final c in categories) {
       if (c.id == e.categoryId) return c;
@@ -248,22 +275,40 @@ class PlannerStore extends ChangeNotifier {
     if (recentTitles.length > 8) recentTitles.removeRange(8, recentTitles.length);
   }
 
+  /// Ajoute un événement : l'enregistre, programme son rappel local,
+  /// persiste, puis notifie l'UI. Toute erreur est loguée et n'empêche pas
+  /// l'ajout en mémoire (l'UI reste cohérente).
   Future<void> addEvent(PlannerEvent e) async {
-    events.add(e);
-    _rememberTitle(e.title);
-    await _scheduleReminder(e);
-    await _save();
-    notifyListeners();
+    try {
+      events.add(e);
+      _rememberTitle(e.title);
+      await _scheduleReminder(e);
+      await _save();
+      log.debug('addEvent: « ${e.title} » le ${e.date}');
+    } catch (err, st) {
+      log.error('addEvent: « ${e.title} »', err, st);
+    } finally {
+      // dans tous les cas, l'UI reflète l'état réel du store
+      notifyListeners();
+    }
   }
 
+  /// Met à jour un événement existant (même id) : reprogramme le rappel,
+  /// persiste, notifie. Pattern try/catch/finally identique à [addEvent].
   Future<void> updateEvent(PlannerEvent e) async {
-    final i = events.indexWhere((x) => x.id == e.id);
-    if (i >= 0) events[i] = e;
-    _rememberTitle(e.title);
-    await _cancelReminder(e.id);
-    await _scheduleReminder(e);
-    await _save();
-    notifyListeners();
+    try {
+      final i = events.indexWhere((x) => x.id == e.id);
+      if (i >= 0) events[i] = e;
+      _rememberTitle(e.title);
+      await _cancelReminder(e.id);
+      await _scheduleReminder(e);
+      await _save();
+      log.debug('updateEvent: « ${e.title} »');
+    } catch (err, st) {
+      log.error('updateEvent: « ${e.title} »', err, st);
+    } finally {
+      notifyListeners();
+    }
   }
 
   // ---------------------------------------------------------------- boîte de réception (inbox)
@@ -536,13 +581,22 @@ class PlannerStore extends ChangeNotifier {
 
   PlannerEvent? _lastRemoved; // pour « Annuler » après suppression
 
+  /// Supprime un événement et annule son rappel. L'événement supprimé est
+  /// gardé dans [_lastRemoved] pour permettre « Annuler » ([undoRemove]).
+  /// Pattern try/catch/finally : la suppression est toujours notifiée à l'UI.
   Future<void> removeEvent(String id) async {
-    final i = events.indexWhere((x) => x.id == id);
-    if (i >= 0) _lastRemoved = events[i];
-    events.removeWhere((x) => x.id == id);
-    await _cancelReminder(id);
-    await _save();
-    notifyListeners();
+    try {
+      final i = events.indexWhere((x) => x.id == id);
+      if (i >= 0) _lastRemoved = events[i];
+      events.removeWhere((x) => x.id == id);
+      await _cancelReminder(id);
+      await _save();
+      log.debug('removeEvent: id=$id');
+    } catch (err, st) {
+      log.error('removeEvent: id=$id', err, st);
+    } finally {
+      notifyListeners();
+    }
   }
 
   /// Annule la dernière suppression (bouton « Annuler » de la snackbar).
@@ -554,17 +608,27 @@ class PlannerStore extends ChangeNotifier {
     return true;
   }
 
+  /// Coche/décoche une tâche : joue la sonnerie de sa catégorie (ou celle de
+  /// l'app), persiste, notifie l'UI et met à jour la notification permanente.
+  /// Pattern try/catch/finally : la coche est toujours reflétée même si la
+  /// sauvegarde échoue (loguée).
   Future<void> toggleDone(String id) async {
-    final i = events.indexWhere((x) => x.id == id);
-    if (i < 0) return;
-    events[i] = events[i].copyWith(done: !events[i].done);
-    if (events[i].done) {
-      final cat = categoryOf(events[i]);
-      SoundService.instance.play(cat != null && cat.sound.isNotEmpty ? cat.sound : 'cloche'); // sonnerie de la tâche (ou de l'app)
+    try {
+      final i = events.indexWhere((x) => x.id == id);
+      if (i < 0) return;
+      events[i] = events[i].copyWith(done: !events[i].done);
+      if (events[i].done) {
+        final cat = categoryOf(events[i]);
+        SoundService.instance.play(cat != null && cat.sound.isNotEmpty ? cat.sound : 'cloche'); // sonnerie de la tâche (ou de l'app)
+      }
+      await _save();
+      await updateOngoingNotification();
+      log.debug('toggleDone: id=$id → ${events[i].done}');
+    } catch (err, st) {
+      log.error('toggleDone: id=$id', err, st);
+    } finally {
+      notifyListeners();
     }
-    await _save();
-    notifyListeners();
-    await updateOngoingNotification();
   }
 
   // ---------------------------------------------------------------- report de tâches

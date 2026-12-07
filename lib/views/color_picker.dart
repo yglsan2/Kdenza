@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../palette.dart';
 import '../palettes_gpl.dart';
 import '../pipette.dart';
 import '../store.dart';

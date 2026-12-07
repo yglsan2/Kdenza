@@ -143,22 +143,6 @@ class _EventEditorState extends State<_EventEditor> {
     );
   }
 
-  Future<void> _pickTime(bool isStart) async {
-    final initial = TimeOfDay(hour: (isStart ? _start : _end) ~/ 60, minute: (isStart ? _start : _end) % 60);
-    final picked = await showTimePicker(context: context, initialTime: initial);
-    if (picked != null) {
-      setState(() {
-        final m = picked.hour * 60 + picked.minute;
-        if (isStart) {
-          _start = m;
-          if (_end <= _start) _end = _start + 60;
-        } else {
-          _end = m > _start ? m : _start + 60;
-        }
-      });
-    }
-  }
-
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));

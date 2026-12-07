@@ -10,7 +10,6 @@ import 'i18n.dart';
 import 'models.dart';
 import 'palette.dart';
 import 'store.dart';
-import 'views/week_view.dart';
 import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
@@ -22,8 +21,9 @@ import 'views/lock_view.dart';
 import 'views/panels.dart';
 import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
-import 'views/week_view.dart' show weekBoundaryKey;
+import 'views/week_view.dart';
 import 'export.dart';
+import 'log.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
 
@@ -285,10 +285,12 @@ class _HomeShellState extends State<HomeShell> {
                 switch (v) {
                   case 'png':
                     final f = await exportWeekPng(weekBoundaryKey, now);
+                    log.info('export PNG: ${f.path}');
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image exportée ✓')));
                     break;
                   case 'pdf':
                     final f = await exportWeekPdf(now);
+                    log.info('export PDF: ${f.path}');
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF exporté ✓')));
                     break;
                   case 'search': setState(() => _index = 5); break;

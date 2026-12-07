@@ -56,3 +56,13 @@ lib/views/        — UI (quick_add_bar, éditeur, inbox, vues semaine/jour/mois
 jamais de créneau. Garde-fous : allowlist de modèles gratuits uniquement (jamais payant),
 quota 25 appels/jour, rate-limit 3 s, gestion propre des 429 (Retry-After), timeout 8 s,
 et **l'app fonctionne intégralement hors ligne** même si l'IA est indisponible.
+
+## Robustesse
+
+- Logger local `lib/log.dart` (niveaux debug/info/warn/error, rien sur le réseau).
+- Pattern « 4 blocs » (try / catch typé / catch-all / finally) sur les points critiques :
+  chargement et sauvegarde du store, ajout/modification/suppression d'événements,
+  coche de tâches, client IA. Aucune exception ne remonte à l'UI : tout est logué
+  et l'app continue avec l'état en mémoire.
+- Javadoc sur les API publiques (store, couche assistant, moteur engine).
+- `flutter analyze` : 0 erreur, 0 warning.

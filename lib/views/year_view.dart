@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../models.dart';
 import '../store.dart';
 
 /// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
@@ -28,7 +27,6 @@ class _YearViewState extends State<YearView> {
 
   @override
   Widget build(BuildContext context) {
-    final s = store.settings;
     final today = DateTime.now();
     final todayDay = DateTime(today.year, today.month, today.day);
     final dark = Theme.of(context).brightness == Brightness.dark;

@@ -8,7 +8,6 @@ import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
-import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/assistant/ai_client.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/engine.dart';

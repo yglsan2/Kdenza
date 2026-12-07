@@ -62,7 +62,6 @@ bool matchesOn(Recurrence r, DateTime seriesStart, DateTime day) {
       final years = d.year - s.year;
       return years % r.interval == 0 && d.month == s.month && d.day == s.day;
   }
-  return false;
 }
 
 DateTime _weekStart(DateTime d) {
