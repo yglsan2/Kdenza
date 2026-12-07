@@ -10,6 +10,8 @@ import 'package:agenda_libre/recurrence.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/assistant/ai_client.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
+import 'package:agenda_libre/assistant/parser.dart';
+import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/store.dart' show defaultCategories;
 import 'package:agenda_libre/views/inbox_panel.dart';
@@ -678,6 +680,80 @@ group('thèmes nommés', () {
       expect(true, isTrue);
     });
 
+    test('cache IA : store puis lookup rend la réponse sans appel API', () async {
+      final ev = PlannerEvent(id: 'e1', title: 'test', date: DateTime(2026, 12, 8));
+      await aiCacheStore('  Réunion   demain  10h ', [ev]);
+      final hit = aiCacheLookup('réunion demain 10h'); // casse/espaces différents = même clé
+      expect(hit, isNotNull);
+      expect(hit!.single.title, 'test');
+    });
+  });
+
+  group('assistant local : règles enrichies', () {
+    setUp(() async {
+      store = PlannerStore();
+      await store.load();
+    });
+
+    test('« dans 3 jours » décale la date', () {
+      final ev = parseLocal('réunion dans 3 jours');
+      expect(ev, isNotNull);
+      expect(ev!.date.day, DateTime.now().add(const Duration(days: 3)).day);
+      expect(ev.date.month, DateTime.now().add(const Duration(days: 3)).month);
+    });
+
+    test('« ce week-end » → samedi', () {
+      final ev = parseLocal('barbecue ce week-end');
+      expect(ev, isNotNull);
+      expect(ev!.date.weekday, 6);
+    });
+
+    test('« tous les jours » → récurrence quotidienne', () {
+      final ev = parseLocal('sport tous les jours à 18h');
+      expect(ev, isNotNull);
+      expect(ev!.recurrence.freq, RecurrenceFreq.daily);
+      expect(ev.startMinutes, 18 * 60);
+      expect(ev.title.toLowerCase(), isNot(contains('tous les jours')));
+    });
+
+    test('« tous les vendredis 18h » → hebdo le vendredi', () {
+      final ev = parseLocal('apéro tous les vendredis 18h');
+      expect(ev, isNotNull);
+      expect(ev!.recurrence.freq, RecurrenceFreq.weekly);
+      expect(ev.recurrence.weekdays, [5]);
+      expect(ev.startMinutes, 18 * 60);
+    });
+
+    test('« chaque semaine » → hebdo ; « mensuel » → mensuel', () {
+      expect(parseLocal('ménage chaque semaine')!.recurrence.freq, RecurrenceFreq.weekly);
+      expect(parseLocal('impôts mensuel')!.recurrence.freq, RecurrenceFreq.monthly);
+    });
+
+    test('splitLeadingEmoji : emoji simple, ZWJ, drapeau OK — mais PAS un chiffre', () {
+      expect(splitLeadingEmoji('😀 courses'), ('😀', 'courses'));
+      expect(splitLeadingEmoji('🧑‍💼 réunion'), ('🧑‍💼', 'réunion'));
+      expect(splitLeadingEmoji('🇫🇷 voyage'), ('🇫🇷', 'voyage'));
+      // un titre commençant par un chiffre n'est PAS un emoji (« 18h » reste « 18h »)
+      expect(splitLeadingEmoji('18h dentiste').$1, isNull);
+      expect(splitLeadingEmoji('18h dentiste').$2, '18h dentiste');
+      expect(splitLeadingEmoji('courses').$1, isNull);
+    });
+
+    test('pushRecentEmoji : tête de liste, sans doublon, tronqué à 12', () {
+      var r = <String>[];
+      for (final e in ['😀', '😎', '😀']) {
+        r = pushRecentEmoji(r, e);
+      }
+      expect(r, ['😀', '😎']);
+      for (var i = 0; i < 20; i++) {
+        r = pushRecentEmoji(r, '$i');
+      }
+      expect(r.length, 12);
+      expect(r.first, '19');
+    });
+  });
+
+  group('sons : callbacks', () {
     test('callbacks onPlayed/onError : un son qui échoue appelle onError sans planter', () async {
       store = PlannerStore();
       await store.load();

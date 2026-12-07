@@ -379,6 +379,7 @@ class PlannerSettings {
     this.soundName = 'marimba',
     this.uiSoundsEnabled = true, // sons d'interface (clics, swipes…) — assets/sfx, voir NOTICE.txt
     this.uiSoundTheme = 'classique', // thème sonore d'interface : classique | neon | meca | papier | nature
+    this.recentEmojis = const [], // emojis récemment utilisés (palette de l'éditeur)
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -429,6 +430,7 @@ class PlannerSettings {
   final String soundName;
   final bool uiSoundsEnabled; // sons d'interface tactiles (clic, swipe, drop…) — assets/sfx/*.mp3
   final String uiSoundTheme; // dossier du thème sonore d'interface sous assets/sfx/
+  final List<String> recentEmojis; // emojis récents, affichés en premier dans la palette
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -494,6 +496,7 @@ class PlannerSettings {
     String? soundName,
     bool? uiSoundsEnabled,
     String? uiSoundTheme,
+    List<String>? recentEmojis,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -544,6 +547,7 @@ class PlannerSettings {
         soundName: soundName ?? this.soundName,
         uiSoundsEnabled: uiSoundsEnabled ?? this.uiSoundsEnabled,
         uiSoundTheme: uiSoundTheme ?? this.uiSoundTheme,
+        recentEmojis: recentEmojis ?? this.recentEmojis,
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -595,6 +599,7 @@ class PlannerSettings {
         'soundName': soundName,
         'uiSoundsEnabled': uiSoundsEnabled,
         'uiSoundTheme': uiSoundTheme,
+        'recentEmojis': recentEmojis,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -618,7 +623,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 13,
+        'settingsVersion': 14,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -650,6 +655,7 @@ class PlannerSettings {
         soundName: (j['soundName'] as String?) ?? 'marimba',
         uiSoundsEnabled: j['uiSoundsEnabled'] as bool? ?? true, // migration v12 : sons d'interface activés par défaut
         uiSoundTheme: (j['uiSoundTheme'] as String?) ?? 'classique', // migration v13 : thème sonore « classique »
+        recentEmojis: ((j['recentEmojis'] as List?)?.map((e) => e as String).toList() ?? const []), // migration v14
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,

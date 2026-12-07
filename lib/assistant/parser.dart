@@ -1,5 +1,6 @@
 import '../engine.dart';
 import '../models.dart';
+import '../emojis.dart';
 import '../store.dart';
 
 /// ============================================================================
@@ -65,6 +66,21 @@ PlannerEvent? parseLocal(String input) {
     } else if (RegExp(r'\bdemain\b').hasMatch(lower)) {
       date = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
       text = text.replaceFirst(RegExp(r'demain', caseSensitive: false), '');
+    }
+    // « dans X jours » (relatif)
+    final dansJours = RegExp(r'\bdans\s*(\d{1,3})\s*jour', caseSensitive: false).firstMatch(lower);
+    if (dansJours != null) {
+      date = DateTime(now.year, now.month, now.day).add(Duration(days: int.parse(dansJours.group(1)!)));
+      text = text.replaceFirst(dansJours.group(0)!, '');
+    }
+    // « ce week-end » → samedi de cette semaine (ou le prochain samedi)
+    if (RegExp(r'week.?end').hasMatch(lower)) {
+      date = nextDateForWeekday(6, now);
+      text = text.replaceFirst(RegExp(r'ce\s*week.?end|week.?end', caseSensitive: false), '');
+    }
+    // « lundi prochain » : strictement la semaine prochaine si on est ce jour-là
+    if (RegExp(r'prochain').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
+      date = date.add(const Duration(days: 7));
     }
 
     // --- heure ---
@@ -187,6 +203,28 @@ PlannerEvent? parseLocal(String input) {
       }
     }
 
+    // --- récurrence : « tous les jours », « chaque semaine », « tous les lundis », « mensuel »… ---
+    var recurrence = const Recurrence();
+    if (RegExp(r'quotidien|tous les jours|chaque jour').hasMatch(lower)) {
+      recurrence = const Recurrence(freq: RecurrenceFreq.daily);
+      text = text.replaceAll(RegExp(r'quotidien|tous les jours|chaque jour', caseSensitive: false), ' ');
+    } else if (RegExp(r'mensuel|tous les mois|chaque mois').hasMatch(lower)) {
+      recurrence = Recurrence(freq: RecurrenceFreq.monthly, monthDay: date.day);
+      text = text.replaceAll(RegExp(r'mensuel|tous les mois|chaque mois', caseSensitive: false), ' ');
+    } else if (RegExp(r'hebdo|toutes? les semaines|chaque semaine').hasMatch(lower)) {
+      recurrence = const Recurrence(freq: RecurrenceFreq.weekly);
+      text = text.replaceAll(RegExp(r'hebdo|toutes? les semaines|chaque semaine', caseSensitive: false), ' ');
+    } else {
+      // « tous les lundis » / « chaque mardi » / « les vendredis » → hebdo ce jour-là
+      for (final e in dayWords.entries) {
+        if (RegExp('(tous les|chaque|les)\\s*${e.key}s?\\b').hasMatch(lower)) {
+          recurrence = Recurrence(freq: RecurrenceFreq.weekly, weekdays: [e.value]);
+          text = text.replaceFirst(RegExp('(tous les|chaque|les)\\s*${e.key}s?', caseSensitive: false), ' ');
+          break;
+        }
+      }
+    }
+
     // --- nettoyage du titre ---
     text = text
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -196,11 +234,10 @@ PlannerEvent? parseLocal(String input) {
 
     // un emoji en début de saisie devient l'emoji de l'événement
     String? emoji;
-    final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(text);
+    final (em, rest) = splitLeadingEmoji(text);
     if (em != null) {
-      emoji = em.group(1);
-      text = text.substring(em.end).trim();
-      if (text.isEmpty) text = 'Nouvelle entrée';
+      emoji = em;
+      text = rest.isEmpty ? 'Nouvelle entrée' : rest;
     }
 
     final ev = PlannerEvent(
@@ -212,6 +249,7 @@ PlannerEvent? parseLocal(String input) {
       endMinutes: end,
       categoryId: categoryId,
       priority: priority,
+      recurrence: recurrence,
       owner: store.settings.profile,
     );
     // le moteur Dart normalise toujours (aimantation, bornes, catégorie) — jamais le modèle

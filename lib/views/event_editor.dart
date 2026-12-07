@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../palette.dart';
+import '../emojis.dart';
 import 'color_picker.dart';
 import '../store.dart';
 import 'widgets.dart';
@@ -59,6 +60,7 @@ class _EventEditorState extends State<_EventEditor> {
   String? _categoryId;
   int? _customColor;
   String? _emoji;
+  String _emojiCat = 'Récents'; // catégorie affichée dans la palette d'emojis
   Recurrence _rec = const Recurrence();
   int? _reminder;
   bool _done = false;
@@ -151,10 +153,10 @@ class _EventEditorState extends State<_EventEditor> {
     // un emoji en tête du titre est extrait dans le champ dédié (affiché une seule fois)
     var title = _title.text.trim();
     String? emoji = _emoji;
-    final em = RegExp(r'^(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)\s*', unicode: true).firstMatch(title);
+    final (em, rest) = splitLeadingEmoji(title);
     if (em != null) {
-      emoji = em.group(1);
-      title = title.substring(em.end).trim();
+      emoji = em;
+      title = rest;
     }
     final e = PlannerEvent(
       id: widget.event?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
@@ -198,57 +200,74 @@ class _EventEditorState extends State<_EventEditor> {
                 IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
-            // très grande palette d'emojis façon planner (défilable, ~160 emojis)
-            SizedBox(
-              height: 132,
-              child: GridView.count(
-                crossAxisCount: 10,
-                mainAxisSpacing: 2,
-                crossAxisSpacing: 2,
+            // Palette d'emojis par catégories (filtrable) + emojis récents en premier
+            Builder(builder: (context) {
+              final recents = store.settings.recentEmojis;
+              final cats = ['Récents', ...emojiCategories.keys];
+              final shown = _emojiCat == 'Récents'
+                  ? (recents.isNotEmpty ? recents : emojiCategories['Travail']!)
+                  : (emojiCategories[_emojiCat] ?? emojiCategories.values.first);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final em in const [
-                    // ⭐ priorities & travail
-                    '⭐','💼','🏠','💻','📚','📝','🗂️','📊','📈','✉️','📞','🧑‍💼','👔','🎯','💡','🧠',
-                    // 🍽️ quotidien
-                    '🍽️','☕','🍵','🍺','🍷','🧃','🍞','🧀','🍎','🥗','🍕','🍔','🍩','🍪','🧁','🥐','🍫',
-                    // 💊 santé & sport
-                    '💊','🩹','🧴','🪥','🚿','🏥','🩺','💉','🧘','🏃','🚶','🚴','🏋️','🤸','⚽','🏀','🎾','🏐',
-                    // 🎮 loisirs
-                    '🎮','🎲','🃏','🎯','🎵','🎸','🎹','🥁','🎤','🎬','📺','🎧','🎨','🧵','🪡','📷','🎥','🪄',
-                    // ✈️ voyages & objets
-                    '✈️','🚗','🚕','🚌','🚑','🚒','🚜','🛵','🚲','🧳','🗺️','🏖️','⛰️','🏕️','🌋','🏰','🗼','🌉',
-                    // 🎁 & fêtes
-                    '🎁','🎂','🍾','🎉','🎊','🎈','🎏','🎃','🎄','🕎','🪔','🎗️','🏆','🥇','🥈','🥉','🎖️','🎫','🎟️',
-                    // 🌱 nature & animaux
-                    '🌱','🌿','🌳','🌻','🌹','🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🦁','🐸','🐵','🦄','🐝','🦋','🐢',
-                    // 😊 smileys & gestes
-                    '😊','😄','😁','🤣','😂','😉','😍','🤩','😎','🤔','😴','🤯','😴','👍','🙏','👏','💪','🫶','🤝','✌️','👋',
-                    // ❤️ & symboles
-                    '❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','✨','🔥','❄️','🌧️','☀️','🌙','⭐','⚡','🚨','✅','❌','❓','❗','💯','🔒','🔓',
-                  ])
-                    GestureDetector(
-                      onTap: () => setState(() {
-                        _emoji = _emoji == em ? null : em;
-                        // l'emoji tapé s'insère dans le titre (au début), pour bien le voir
-                        if (_emoji != null && !_title.text.startsWith(em)) {
-                          _title.text = '$em ${_title.text}';
-                          _title.selection = TextSelection.collapsed(offset: _title.text.length);
-                        } else if (_emoji == null) {
-                          _title.text = _title.text.replaceFirst('$em ', '');
-                        }
-                      }),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
-                          borderRadius: BorderRadius.circular(8),
-                          border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
-                        ),
-                        child: Center(child: Text(em, style: const TextStyle(fontSize: 17))),
-                      ),
+                  SizedBox(
+                    height: 32,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final c in cats)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(c, style: const TextStyle(fontSize: 11)),
+                              selected: _emojiCat == c,
+                              onSelected: (_) => setState(() => _emojiCat = c),
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 132,
+                    child: GridView.count(
+                      crossAxisCount: 10,
+                      mainAxisSpacing: 2,
+                      crossAxisSpacing: 2,
+                      children: [
+                        for (final em in shown)
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              _emoji = _emoji == em ? null : em;
+                              // l'emoji tapé remplace proprement l'ancien emoji en tête du titre (pas d'accumulation)
+                              if (_emoji != null) {
+                                _title.text = '$em ${stripLeadingEmoji(_title.text)}';
+                                _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                              } else {
+                                _title.text = stripLeadingEmoji(_title.text);
+                              }
+                              // mémorise dans les récents (persisté, max 12)
+                              if (_emoji != null) {
+                                store.updateSettings(store.settings.copyWith(
+                                  recentEmojis: pushRecentEmoji(store.settings.recentEmojis, em),
+                                ));
+                              }
+                            }),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
+                                borderRadius: BorderRadius.circular(8),
+                                border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
+                              ),
+                              child: Center(child: Text(em, style: const TextStyle(fontSize: 17))),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
-            ),
+              );
+            }),
             const SizedBox(height: 10),
             TextField(
               controller: _title,

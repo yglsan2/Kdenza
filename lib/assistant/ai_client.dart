@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import '../log.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai_key_local.dart';
 import '../engine.dart';
 import '../models.dart';
 import '../store.dart';
+import 'parser.dart' show normText;
 
 /// ============================================================================
 /// COUCHE ASSISTANT — niveau 3 : client API (SECOURS uniquement).
@@ -99,10 +102,74 @@ void _blockUntil(DateTime until) {
   store.updateSettings(store.settings.copyWith(aiRetryAfterUntil: until.toIso8601String()));
 }
 
+/// ============================================================================
+/// Cache local des réponses IA (économie de quota tier gratuit) :
+/// la même question posée deux fois ne consomme AUCUN appel API.
+/// LRU de [_kAiCacheMax] entrées, persisté dans SharedPreferences.
+/// ============================================================================
+const int _kAiCacheMax = 30;
+const String _kAiCachePrefsKey = 'kdanz_ai_cache_v1';
+final Map<String, List<PlannerEvent>> _aiCache = {};
+bool _aiCacheLoaded = false;
+
+String _cacheKey(String input) => normText(input).replaceAll(RegExp(r'\s+'), ' ').trim();
+
+Future<void> _loadAiCache() async {
+  if (_aiCacheLoaded) return;
+  _aiCacheLoaded = true;
+  try {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_kAiCachePrefsKey);
+    if (raw == null) return;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    for (final e in j.entries) {
+      try {
+        _aiCache[e.key] = (e.value as List).map((x) => PlannerEvent.fromJson(x as Map<String, dynamic>)).toList();
+      } catch (_) {
+        // entrée illisible : ignorée
+      }
+    }
+  } catch (_) {
+    // cache illisible : on repart à vide, sans jamais bloquer
+  }
+}
+
+/// Retourne la réponse IA déjà connue pour [input], ou null.
+List<PlannerEvent>? aiCacheLookup(String input) {
+  final k = _cacheKey(input);
+  final hit = _aiCache.remove(k);
+  if (hit != null) _aiCache[k] = hit; // on remet en fin (LRU)
+  return hit;
+}
+
+/// Enregistre [events] comme réponse IA pour [input] (persiste en arrière-plan).
+Future<void> aiCacheStore(String input, List<PlannerEvent> events) async {
+  if (events.isEmpty) return;
+  final k = _cacheKey(input);
+  _aiCache.remove(k);
+  _aiCache[k] = events;
+  while (_aiCache.length > _kAiCacheMax) {
+    _aiCache.remove(_aiCache.keys.first);
+  }
+  try {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kAiCachePrefsKey, jsonEncode(_aiCache.map((k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()))));
+  } catch (_) {
+    // persistance best-effort : le cache mémoire suffit
+  }
+}
+
 /// Appelle le fournisseur IA (Gemini ou Mistral) pour parser [input] en JSON.
 /// Retourne la liste des événements parsés (vide si échec — jamais d'exception).
+/// Une réponse déjà en cache est renvoyée sans consommer de quota.
 Future<List<PlannerEvent>> aiParse(String input) async {
   try {
+    await _loadAiCache();
+    final cached = aiCacheLookup(input);
+    if (cached != null) {
+      log.info('assistant IA : réponse en cache (0 appel API) pour « $input »');
+      return cached;
+    }
     if (!aiAvailableNow()) return const [];
     // rate-limit : appels trop rapprochés → on ignore silencieusement
     final now = DateTime.now();
@@ -229,6 +296,7 @@ Réponds UNIQUEMENT un JSON strict :
           // ignore un élément mal formé
         }
       }
+      unawaited(aiCacheStore(input, out)); // mémorise pour la prochaine fois (0 quota)
       return out;
     } finally {
       client.close();
