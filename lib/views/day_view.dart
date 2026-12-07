@@ -144,7 +144,7 @@ class DayView extends StatelessWidget {
             );
           },
         ),
-        WeekStrip(weekStart: day, onOpenDay: onDayChanged),
+        WeekStrip(weekStart: day, onOpenDay: onDayChanged, selectedDay: day),
         Expanded(
           // swipe horizontal pour passer au jour précédent/suivant (si activé)
           child: GestureDetector(

@@ -874,6 +874,27 @@ group('thèmes nommés', () {
       expect(find.textContaining('prochain : RDV futur'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('vue Jour : le jour sélectionné est mis en évidence (échelle + anneau)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jour'));
+      await tester.pumpAndSettle();
+      // exactement un rectangle de la bande est « sélectionné » (agrandi à 1.08)
+      final scales = tester.widgetList<AnimatedScale>(find.byType(AnimatedScale)).map((w) => w.scale).toList();
+      expect(scales.where((s) => s > 1.0).length, 1, reason: 'un seul jour sélectionné, bien visible');
+      // un tap sur un autre jour de la bande déplace la sélection
+      final rects = find.descendant(of: find.byType(WeekStrip), matching: find.byType(InkWell));
+      await tester.tapAt(tester.getCenter(rects.last));
+      await tester.pumpAndSettle();
+      final scales2 = tester.widgetList<AnimatedScale>(find.byType(AnimatedScale)).map((w) => w.scale).toList();
+      expect(scales2.where((s) => s > 1.0).length, 1, reason: 'toujours un seul jour sélectionné après le tap');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('mentions légales / licence / conformité', () {
