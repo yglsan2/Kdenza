@@ -55,6 +55,7 @@ const uiSoundThemes = <String, String>{
   'meca': 'Mécanique',
   'papier': 'Papier / cartonné',
   'nature': 'Nature / organique',
+  'gadget': 'Gadget / électrique',
 };
 
 class SoundService {

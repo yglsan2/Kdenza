@@ -76,6 +76,7 @@ flutter:
     - assets/sfx/meca/
     - assets/sfx/papier/
     - assets/sfx/nature/
+    - assets/sfx/gadget/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

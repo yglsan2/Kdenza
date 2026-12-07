@@ -38,6 +38,9 @@ click, toggle, swipe, drag, drop, pickup, confirm, tick, error) :
   nature/ (Organique) <- CB_Sounddesign - Applicable Sounds (Organic UI),
                          Epic Stock Media (Synthesized Nature Loops, Elemental
                          Mutation Whooshes)
+  gadget/ (Electrique) <- InMotionAudio (Medical Thermometer, USA Hotel
+                         light switch, Instrument Case, Scratch Card, Velcro)
+                         — partie 3 du bundle
 
 Tous les WAV du bundle portent une pochette (image jointe) : elle est
 retiree a la conversion (-vn) pour alleger les MP3.
