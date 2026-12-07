@@ -60,12 +60,15 @@ const uiSoundThemes = <String, String>{
   'boite': 'Boîte à musique / vintage',
   'doux': 'Doux (synthétique classique)',
   'retro': 'Rétro 8-bit (synthétique)',
-  'marimba': 'Marimba',
-  'vibra': 'Vibraphone',
-  'carillon': 'Carillon',
-  'piano': 'Piano doux',
-  'harpe': 'Harpe',
-  'flute': 'Flûte',
+  // Thèmes « instrument » : chaque GESTE = une courte note de l'instrument
+  // (standard UI sound design : one-shot percussif par interaction, jamais
+  // de mélodie) — clic = note aiguë, swipe = gliss, coche = mini-accord.
+  'marimba': 'Marimba — touches en bois',
+  'vibra': 'Vibraphone — touches métal doux',
+  'carillon': 'Carillon — touches de cloche',
+  'piano': 'Piano — touches douces',
+  'harpe': 'Harpe — touches pincées',
+  'flute': 'Flûte — touches soufflées',
 };
 
 class SoundService {
