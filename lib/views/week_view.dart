@@ -40,6 +40,32 @@ class _WeekViewState extends State<WeekView> {
     setState(() => _weekStart = _weekStart.add(Duration(days: 7 * weeks)));
   }
 
+  /// Renomme les deux plannings locaux (ex. « Moi » / « Sarah »).
+  Future<void> _renameProfiles(BuildContext context, PlannerSettings s) async {
+    final moi = TextEditingController(text: s.profileNameMoi);
+    final invite = TextEditingController(text: s.profileNameInvite);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nommer les deux plannings'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: moi, decoration: const InputDecoration(labelText: 'Premier planning (vous)'), autofocus: true),
+            TextField(controller: invite, decoration: const InputDecoration(labelText: 'Second planning (ex. Sarah, coloc…)')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      store.updateSettings(s.copyWith(profileNameMoi: moi.text, profileNameInvite: invite.text));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
@@ -74,14 +100,25 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
-              // deux plannings locaux façon Aviniti (« Toi / Sarah ») : bascule Toi / Invité
-              ActionChip(
-                avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
-                label: Text(s.profile == 'moi' ? 'Toi' : 'Invité', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                backgroundColor: currentAccent().withValues(alpha: 0.12),
-                side: BorderSide(color: currentAccent().withValues(alpha: 0.6)),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => store.updateSettings(s.copyWith(profile: s.profile == 'moi' ? 'invite' : 'moi')),
+              // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
+              // chaque événement est enregistré dans le planning actif.
+              // Tap = basculer de planning · appui long = renommer les deux.
+              Tooltip(
+                message: 'Deux plannings locaux : touchez pour basculer, appui long pour renommer',
+                child: GestureDetector(
+                  onLongPress: () => _renameProfiles(context, s),
+                  child: ActionChip(
+                    avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
+                    label: Text(
+                      s.profile == 'moi' ? s.profileNameMoi : s.profileNameInvite,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                    backgroundColor: currentAccent().withValues(alpha: 0.12),
+                    side: BorderSide(color: currentAccent().withValues(alpha: 0.6)),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => store.updateSettings(s.copyWith(profile: s.profile == 'moi' ? 'invite' : 'moi')),
+                  ),
+                ),
               ),
               // menu compact (responsif) : jours affichés, vue, panneau tâches
               PopupMenuButton<String>(

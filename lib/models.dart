@@ -382,6 +382,8 @@ class PlannerSettings {
     this.recentEmojis = const [], // emojis récemment utilisés (palette de l'éditeur)
     this.uiSoundVolume = 0.35, // volume des sons d'interface (0..1)
     this.dayZoom = 1.0, // zoom du texte en vue Jour (0.8..2.5, réglable A-/A+)
+    this.profileNameMoi = 'Moi', // nom du 1er planning local
+    this.profileNameInvite = 'Invité', // nom du 2e planning local (ex. 'Sarah')
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -435,6 +437,8 @@ class PlannerSettings {
   final List<String> recentEmojis; // emojis récents, affichés en premier dans la palette
   final double uiSoundVolume; // 0..1, slider dans les réglages
   final double dayZoom; // zoom texte vue Jour
+  final String profileNameMoi; // nom du planning « moi »
+  final String profileNameInvite; // nom du planning invité
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -503,6 +507,8 @@ class PlannerSettings {
     List<String>? recentEmojis,
     double? uiSoundVolume,
     double? dayZoom,
+    String? profileNameMoi,
+    String? profileNameInvite,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -556,6 +562,14 @@ class PlannerSettings {
         recentEmojis: recentEmojis ?? this.recentEmojis,
         uiSoundVolume: (uiSoundVolume ?? this.uiSoundVolume).clamp(0.0, 1.0),
         dayZoom: (dayZoom ?? this.dayZoom).clamp(0.8, 2.5),
+        profileNameMoi: () {
+          final v = (profileNameMoi ?? this.profileNameMoi).trim();
+          return v.isEmpty ? 'Moi' : v;
+        }(),
+        profileNameInvite: () {
+          final v = (profileNameInvite ?? this.profileNameInvite).trim();
+          return v.isEmpty ? 'Invité' : v;
+        }(),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -610,6 +624,8 @@ class PlannerSettings {
         'recentEmojis': recentEmojis,
         'uiSoundVolume': uiSoundVolume,
         'dayZoom': dayZoom,
+        'profileNameMoi': profileNameMoi,
+        'profileNameInvite': profileNameInvite,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -633,7 +649,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 17,
+        'settingsVersion': 18,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -672,6 +688,8 @@ class PlannerSettings {
         recentEmojis: ((j['recentEmojis'] as List?)?.map((e) => e as String).toList() ?? const []), // migration v14
         uiSoundVolume: ((j['uiSoundVolume'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.35), // migration v15
         dayZoom: ((j['dayZoom'] as num?)?.toDouble().clamp(0.8, 2.5) ?? 1.0), // migration v17
+        profileNameMoi: (j['profileNameMoi'] as String?) ?? 'Moi',
+        profileNameInvite: (j['profileNameInvite'] as String?) ?? 'Invité', // migration v18
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,
