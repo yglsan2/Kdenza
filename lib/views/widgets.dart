@@ -5,6 +5,56 @@ import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
 
+/// Bouton « premium » : à l'appui, la tuile se rétrécit légèrement
+/// (scale 0.92) et émet un halo de la couleur d'accent.
+/// Utilise [Listener] (événements pointeur bruts) pour ne JAMAIS
+/// entrer en compétition avec les gestes des boutons enfants.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, this.onTap, this.glowColor, this.radius = 12});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? glowColor; // halo à l'appui (couleur d'accent du thème)
+  final double radius;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = widget.glowColor;
+    return Listener(
+      onPointerDown: (_) {
+        setState(() => _down = true);
+        widget.onTap?.call();
+      },
+      onPointerUp: (_) => setState(() => _down = false),
+      onPointerCancel: (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? 0.92 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: glow == null
+                ? null
+                : _down
+                    ? [BoxShadow(color: glow.withValues(alpha: 0.55), blurRadius: 18, spreadRadius: 1)]
+                    : [BoxShadow(color: glow.withValues(alpha: 0.16), blurRadius: 8)],
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
 String fmtTime(BuildContext context, int minutes, bool use24h) {
   final h = minutes ~/ 60;
   final m = minutes % 60;
@@ -37,6 +87,9 @@ class EventTile extends StatelessWidget {
       child: Material(
         color: base.withValues(alpha: event.done ? 0.30 : (dark ? 0.22 : 0.14)),
         borderRadius: BorderRadius.circular(10),
+        // ombre colorée sous la tuile en mode sombre (effet premium)
+        elevation: dark ? 3 : 0,
+        shadowColor: base.withValues(alpha: dark ? 0.35 : 0),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),

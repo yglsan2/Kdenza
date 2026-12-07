@@ -22,6 +22,7 @@ import 'views/panels.dart';
 import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
+import 'views/widgets.dart' show Pressable;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -105,10 +106,11 @@ class AgendaLibreApp extends StatelessWidget {
               titleLarge: TextStyle(fontSize: 20 * s.fontScale, fontWeight: FontWeight.bold),
             ),
             cardTheme: CardThemeData(
-              // thème Jour clair : cartes blanches légèrement translucides avec ombre douce
+              // thème Jour clair : cartes blanches légèrement translucides avec ombre douce ;
+              // thème sombre : carte relevée avec ombre noire profonde (effet premium)
               color: dark ? const Color(0xFF14141A) : Colors.white.withValues(alpha: 0.85),
-              elevation: dark ? 0 : 1,
-              shadowColor: dark ? null : Colors.black.withValues(alpha: 0.08),
+              elevation: dark ? 4 : 1,
+              shadowColor: dark ? Colors.black.withValues(alpha: 0.55) : Colors.black.withValues(alpha: 0.08),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             checkboxTheme: CheckboxThemeData(
@@ -176,16 +178,21 @@ class _HomeShellState extends State<HomeShell> {
     final s = store.settings;
     final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
     final accent = Color(th.accent);
-    // Bouton « néon » : contour violet + fond transparent qui laisse voir le noir (thème Aviniti)
+    final page = Color(th.page); // couleur de fond (pour les dégradés)
+    // Bouton « néon » : contour violet + fond transparent + effet premium
+    // à l'appui (léger scale + halo lumineux) via [Pressable].
     Widget neon(Widget child) => th.neon
-        ? Container(
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.2),
-              color: accent.withValues(alpha: 0.08), // transparent : le fond noir transparaît
+        ? Pressable(
+            glowColor: accent,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.2),
+                color: accent.withValues(alpha: 0.08), // transparent : le fond noir transparaît
+              ),
+              child: child,
             ),
-            child: child,
           )
         : child;
     return Scaffold(
@@ -207,10 +214,36 @@ class _HomeShellState extends State<HomeShell> {
             const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
           ],
         ),
-        // contour violet « néon » sous la barre en mode sombre
+        // appbar en dégradé subtil (thèmes sombres) : le haut est très légèrement éclairci
+        flexibleSpace: th.dark
+            ? Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      HSLColor.fromColor(page).withLightness((HSLColor.fromColor(page).lightness + 0.045).clamp(0, 1)).toColor(),
+                      page,
+                    ],
+                  ),
+                ),
+              )
+            : null,
+        // contour « néon » en dégradé sous la barre en mode sombre (s'estompe sur les côtés)
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: th.dark ? accent.withValues(alpha: 0.4) : Colors.transparent),
+          preferredSize: const Size.fromHeight(1.5),
+          child: Container(
+            height: 1.5,
+            decoration: BoxDecoration(
+              gradient: th.dark
+                  ? LinearGradient(colors: [
+                      accent.withValues(alpha: 0),
+                      accent.withValues(alpha: 0.8),
+                      accent.withValues(alpha: 0),
+                    ])
+                  : const LinearGradient(colors: [Colors.transparent, Colors.transparent]),
+            ),
+          ),
         ),
         // chaque bouton est enveloppé dans le « néon » violet si le thème l'exige
         actions: [
@@ -375,7 +408,25 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: LayoutBuilder(
+      body: Stack(
+        children: [
+          // fond en dégradé vertical subtil sur les thèmes sombres (effet premium) ;
+          // les thèmes clairs restent plats pour la lisibilité
+          if (th.dark)
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    HSLColor.fromColor(page).withLightness((HSLColor.fromColor(page).lightness + 0.035).clamp(0, 1)).toColor(),
+                    page,
+                    HSLColor.fromColor(page).withLightness((HSLColor.fromColor(page).lightness - 0.02).clamp(0, 1)).toColor(),
+                  ],
+                ),
+              ),
+            ),
+          LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 860;
           return Row(
@@ -415,6 +466,8 @@ class _HomeShellState extends State<HomeShell> {
             ],
           );
         },
+          ),
+        ],
       ),
       // écran étroit (téléphone) : la même boîte de réception s'ouvre en tiroir
       endDrawer: InboxPanel(onClose: () {

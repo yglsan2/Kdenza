@@ -91,27 +91,40 @@ class AppThemeDef {
 }
 
 /// Thèmes prêts à l'emploi. « perso » = couleurs réglées à la main (page/accent).
+///
+/// Les thèmes CLAIRS sont volontairement colorés et bien distincts (lagon,
+/// ciel, prairie, miel, pêche, lilas, ardoise…) : « jour » ne veut pas dire
+/// « blanc » — chaque thème a sa propre teinte de fond saturée mais douce.
 const appThemes = <String, AppThemeDef>{
+  // ===== Thèmes sombres =====
   'purple_neon': AppThemeDef(name: 'PurpleNeon — noir profond + néon violet', dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
-  'jour': AppThemeDef(name: 'Jour — clair chaud, violet profond', dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
-  'papier': AppThemeDef(name: 'Papier — crème encre bleue', dark: false, page: 0xFFFBF6EC, accent: 0xFF2563EB),
-  'sunset': AppThemeDef(name: 'Coucher de soleil — pêche clair', dark: false, page: 0xFFFBEFE6, accent: 0xFFE11D48),
   'ocean': AppThemeDef(name: 'Océan — sombre bleu nuit', dark: true, page: 0xFF060A12, accent: 0xFF38BDF8),
   'foret': AppThemeDef(name: 'Forêt — sombre vert sapin', dark: true, page: 0xFF070B08, accent: 0xFF4ADE80),
+  'minuit': AppThemeDef(name: 'Minuit — bleu ardoise profond', dark: true, page: 0xFF020617, accent: 0xFF818CF8),
+  'ardoise': AppThemeDef(name: 'Ardoise — gris bleuté sombre', dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
   // Déclinaisons « néon sombre »
   'dark_blue_neon': AppThemeDef(name: 'DarkBlueNeon — noir + néon bleu', dark: true, page: 0xFF04070F, accent: 0xFF38BDF8, neon: true),
   'fresh_green_neon': AppThemeDef(name: 'FreshGreenNeon — noir + néon vert menthe', dark: true, page: 0xFF050A07, accent: 0xFF34D399, neon: true),
   'hot_pink_neon': AppThemeDef(name: 'HotPinkNeon — noir + néon rose', dark: true, page: 0xFF0F0509, accent: 0xFFF472B6, neon: true),
   'amber_neon': AppThemeDef(name: 'AmberNeon — noir + néon ambre', dark: true, page: 0xFF0C0803, accent: 0xFFFBBF24, neon: true),
-  // Équivalents « néon clair »
-  'jour_neon': AppThemeDef(name: 'JourNéon — clair lavande + contour violet', dark: false, page: 0xFFF6F2FF, accent: 0xFF8B5CF6, neon: true),
-  'jour_mint': AppThemeDef(name: 'JourMenthe — clair menthe + néon vert', dark: false, page: 0xFFF0FDF8, accent: 0xFF10B981, neon: true),
-  'jour_peche': AppThemeDef(name: 'JourPêche — clair pêche + néon orange', dark: false, page: 0xFFFFF4EC, accent: 0xFFFB923C, neon: true),
-  // Variantes thématiques
-  'minuit': AppThemeDef(name: 'Minuit — bleu ardoise profond', dark: true, page: 0xFF020617, accent: 0xFF818CF8),
-  'aurore': AppThemeDef(name: 'Aurore — clair rose poudré', dark: false, page: 0xFFFFF1F2, accent: 0xFFF43F5E),
-  'lavande': AppThemeDef(name: 'Lavande — clair lilas', dark: false, page: 0xFFFAF5FF, accent: 0xFFA855F7),
-  'ardoise': AppThemeDef(name: 'Ardoise — gris bleuté sombre', dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
+  // ===== Thèmes clairs colorés (bien distincts les uns des autres) =====
+  'jour': AppThemeDef(name: 'Jour — blanc chaud + violet profond', dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
+  'lagon': AppThemeDef(name: 'Lagon — turquoise clair + teal profond', dark: false, page: 0xFFD8F0EC, accent: 0xFF0F766E),
+  'ciel': AppThemeDef(name: 'Ciel — bleu ciel + bleu roi', dark: false, page: 0xFFDFEDFB, accent: 0xFF1D4ED8),
+  'prairie': AppThemeDef(name: 'Prairie — vert d’eau + vert sapin', dark: false, page: 0xFFE3F2DE, accent: 0xFF15803D),
+  'miel': AppThemeDef(name: 'Miel — ambre clair + orange brûlé', dark: false, page: 0xFFFCEFD4, accent: 0xFFC2410C),
+  'peche': AppThemeDef(name: 'Pêche — abricot + corail', dark: false, page: 0xFFFDE9DC, accent: 0xFFE11D48),
+  'lilas': AppThemeDef(name: 'Lilas — lavande vive + violet', dark: false, page: 0xFFECE6FB, accent: 0xFF7C3AED),
+  'ardoise_clair': AppThemeDef(name: 'Ardoise clair — bleu acier + ardoise', dark: false, page: 0xFFE3E9F2, accent: 0xFF334155),
+  // Équivalents « néon clair » (contour coloré sur fond pastel vif)
+  'jour_neon': AppThemeDef(name: 'Néon lilas — lavande vif + contour violet', dark: false, page: 0xFFEDE9FE, accent: 0xFF8B5CF6, neon: true),
+  'jour_mint': AppThemeDef(name: 'Néon menthe — menthe vive + contour vert', dark: false, page: 0xFFD9F2E7, accent: 0xFF10B981, neon: true),
+  'jour_peche': AppThemeDef(name: 'Néon pêche — pêche vive + contour orange', dark: false, page: 0xFFFFE7D6, accent: 0xFFFB923C, neon: true),
+  // Variantes historiques (clés conservées pour ne pas casser les réglages)
+  'papier': AppThemeDef(name: 'Papier — crème + encre bleue', dark: false, page: 0xFFF6F1E7, accent: 0xFF2563EB),
+  'sunset': AppThemeDef(name: 'Sunset — pêche doré + orange', dark: false, page: 0xFFFDEBD8, accent: 0xFFEA580C),
+  'aurore': AppThemeDef(name: 'Aurore — rose vif + rose profond', dark: false, page: 0xFFFCE7F0, accent: 0xFFDB2777),
+  'lavande': AppThemeDef(name: 'Brume — gris mauve + violet', dark: false, page: 0xFFEDEBF2, accent: 0xFF9333EA),
 };
 
 /// Thème effectif : nommé, ou « perso » (couleurs manuelles des réglages).
