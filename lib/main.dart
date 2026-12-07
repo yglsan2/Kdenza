@@ -478,11 +478,11 @@ class _HomeShellState extends State<HomeShell> {
                     LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5), // Recherche
                     LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyI): () => _toggleInbox(), // Ctrl+I = inbox
                     LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
-                          _focusedDay = _focusedDay.subtract(const Duration(days: 1));
+                          _focusedDay = addDays(_focusedDay, -1);
                           if (_index == 0) _index = 1;
                         }),
                     LogicalKeySet(LogicalKeyboardKey.arrowRight): () => setState(() {
-                          _focusedDay = _focusedDay.add(const Duration(days: 1));
+                          _focusedDay = addDays(_focusedDay, 1);
                           if (_index == 0) _index = 1;
                         }),
                   },

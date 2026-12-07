@@ -34,7 +34,7 @@ class DayView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onDayChanged(day.subtract(const Duration(days: 1)))),
+              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onDayChanged(addDays(day, -1))),
               Expanded(
                 child: InkWell(
                   onTap: () => onDayChanged(DateTime(now.year, now.month, now.day)),
@@ -53,7 +53,7 @@ class DayView extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(day.add(const Duration(days: 1)))),
+              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => onDayChanged(addDays(day, 1))),
               // zoom du texte de la journée (A− / A+), persisté dans les réglages
               IconButton(
                 tooltip: 'Zoom arrière (texte plus petit)',
@@ -156,11 +156,11 @@ class DayView extends StatelessWidget {
                     if (vx < -250) {
                       HapticFeedback.lightImpact(); // retour tactile discret
                       SoundService.instance.playUi('swipe'); // son de glissé
-                      onDayChanged(day.add(const Duration(days: 1)));
+                      onDayChanged(addDays(day, 1));
                     } else if (vx > 250) {
                       HapticFeedback.lightImpact();
                       SoundService.instance.playUi('swipe');
-                      onDayChanged(day.subtract(const Duration(days: 1)));
+                      onDayChanged(addDays(day, -1));
                     }
                   }
                 : null,

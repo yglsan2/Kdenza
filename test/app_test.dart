@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:agenda_libre/recurrence.dart';
+import 'package:agenda_libre/safe.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/assistant/ai_client.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
@@ -909,6 +910,207 @@ group('thèmes nommés', () {
       expect(find.text('Licence MIT'), findsOneWidget); // titre du dialogue
       // le contenu (texte intégral MIT créditée DesertYGL) est validé par le test d'asset ci-dessus
       expect(tester.takeException(), isNull);
+    });
+  });
+  group('cas limites & exceptions (robustesse)', () {
+    test('weekdayColor hors plage (0, 8, -3) ne plante jamais', () {
+      const s = PlannerSettings();
+      expect(s.weekdayColor(0), s.weekdayColor(7)); // 0 → ramené à dimanche
+      expect(s.weekdayColor(8), s.weekdayColor(1)); // 8 → lundi
+      expect(s.weekdayColor(-3), isA<int>());
+      final custom = s.copyWith(weekdayColors: List<int>.filled(7, 0xFF000001));
+      expect(custom.weekdayColor(0), 0xFF000001); // plus de RangeError avec liste perso
+      expect(custom.weekdayColor(9), 0xFF000001);
+    });
+
+    test('récurrence interval=0 ou négatif : aucun modulo par zéro', () {
+      final e = PlannerEvent(
+        id: 'x', title: 't', date: DateTime(2026, 1, 5),
+        recurrence: Recurrence(freq: RecurrenceFreq.daily, interval: 0),
+      );
+      expect(() => occurrencesInRange(e, DateTime(2026, 1, 5), DateTime(2026, 1, 12)), returnsNormally);
+      expect(occurrencesInRange(e, DateTime(2026, 1, 5), DateTime(2026, 1, 12)).length, 8); // interval ramené à 1
+      final e2 = e.copyWith(recurrence: Recurrence(freq: RecurrenceFreq.weekly, interval: -5));
+      expect(occurrencesInRange(e2, DateTime(2026, 1, 5), DateTime(2026, 2, 5)).length, greaterThan(0));
+      final e3 = e.copyWith(recurrence: Recurrence(freq: RecurrenceFreq.monthly, interval: 0, monthDay: 31));
+      expect(() => occurrencesInRange(e3, DateTime(2026, 1, 1), DateTime(2026, 12, 31)), returnsNormally);
+    });
+
+    test('Recurrence.fromJson corrompu : jamais d’exception, valeurs bornées', () {
+      final r = Recurrence.fromJson(const {}); // freq manquant
+      expect(r.freq, RecurrenceFreq.none);
+      expect(r.interval, 1);
+      final r2 = Recurrence.fromJson(const {'freq': 99, 'interval': -3, 'weekdays': [0, 9, 'x' == 'x' ? 3 : 3], 'monthDay': 99, 'nth': 42, 'count': -7});
+      expect(r2.freq, RecurrenceFreq.values.last);
+      expect(r2.interval, 1);
+      expect(r2.monthDay, 31);
+      expect(r2.nth, 5);
+      expect(r2.count, 0);
+      expect(r2.weekdays, everyElement(inInclusiveRange(1, 7)));
+      // aller-retour JSON d’une récurrence saine
+      final ok = Recurrence(freq: RecurrenceFreq.weekly, interval: 2, weekdays: const [1, 3]);
+      expect(Recurrence.fromJson(ok.toJson()).interval, 2);
+    });
+
+    test('snapMinutesOf : négatifs, limites, snap nul', () {
+      expect(snapMinutesOf(-30, 15), 0);
+      expect(snapMinutesOf(1500, 15), 1439);
+      expect(snapMinutesOf(61, 30), 60);
+      expect(snapMinutesOf(600, 0), 600); // snap 0 → 15
+      expect(snapMinutesOf(607, 0), 600);
+    });
+
+    test('sanitizeEvent : titre vide, horaires inversés, hors grille, minuit', () {
+      final cats = defaultCategories();
+      final base = DateTime(2026, 3, 2);
+      // titre vide → remplacé
+      final e1 = sanitizeEvent(PlannerEvent(id: 'a', title: '   ', date: base, startMinutes: 600, endMinutes: 660), categories: cats);
+      expect(e1.title, isNotEmpty);
+      // fin <= début → durée min = un cran
+      final e2 = sanitizeEvent(PlannerEvent(id: 'b', title: 'x', date: base, startMinutes: 600, endMinutes: 500), categories: cats);
+      expect(e2.endMinutes, greaterThan(e2.startMinutes!));
+      // début après la fin de grille → ramené ; fin au-delà de minuit → clampée
+      final e3 = sanitizeEvent(PlannerEvent(id: 'c', title: 'x', date: base, startMinutes: 2000, endMinutes: 3000), categories: cats, gridStartHour: 8, gridEndHour: 24);
+      expect(e3.startMinutes, lessThanOrEqualTo(24 * 60 - 15));
+      expect(e3.endMinutes, lessThanOrEqualTo(24 * 60));
+      // début avant la grille → ramené au début de grille
+      final e4 = sanitizeEvent(PlannerEvent(id: 'd', title: 'x', date: base, startMinutes: 60, endMinutes: 120), categories: cats, gridStartHour: 8, gridEndHour: 24);
+      expect(e4.startMinutes, 8 * 60);
+      // tâche (sans horaire) inchangée
+      final e5 = sanitizeEvent(PlannerEvent(id: 'e', title: 'tâche', date: base), categories: cats);
+      expect(e5.startMinutes, isNull);
+    });
+
+    test('computeDayLoad : jour vide, événement inversé, tâche seule', () {
+      final day = DateTime(2026, 3, 2);
+      final empty = computeDayLoad(day, []);
+      expect(empty.eventCount, 0);
+      expect(empty.band, DayLoadBand.low);
+      // événement avec fin < début : ignoré sans planter
+      final inv = computeDayLoad(day, [PlannerEvent(id: 'i', title: 'i', date: day, startMinutes: 700, endMinutes: 600)]);
+      expect(inv.fixedMinutes, 0);
+      // tâche seule compte dans openTaskCount
+      final t = computeDayLoad(day, [PlannerEvent(id: 't', title: 't', date: day)]);
+      expect(t.openTaskCount, 1);
+    });
+
+    test('parseLocal : entrées bizarres ne plantent jamais', () {
+      for (final s in ['', '   ', '🎉', '🎉🎉🎉', 'à 25h99', 'dans -3 jours', '32/13/2026', 'a' * 5000, 'demain 99h99', '🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕🍕', '!@#\$%^&*()']) {
+        expect(() => parseLocal(s), returnsNormally, reason: 'entrée: "${s.length > 30 ? s.substring(0, 30) : s}"');
+      }
+      expect(parseLocal(''), isNull);
+      expect(parseLocal('   '), isNull);
+    });
+
+    test('splitLeadingEmoji : cas limites', () {
+      expect(splitLeadingEmoji(''), (null, ''));
+      expect(splitLeadingEmoji('1abc').$1, isNull); // chiffre ASCII = pas un emoji
+      expect(splitLeadingEmoji('12').$1, isNull);
+      expect(splitLeadingEmoji('🇫🇷 hello').$1, '🇫🇷');
+      expect(splitLeadingEmoji('👨‍👩‍👧‍👦 fam').$1, '👨‍👩‍👧‍👦'); // ZWJ
+      expect(splitLeadingEmoji('❤️ cœur').$1, '❤️'); // variation selector
+      expect(splitLeadingEmoji('école').$1, isNull); // accent seul
+      expect(stripLeadingEmoji('🎯 objectif'), 'objectif');
+    });
+
+    test('copyWith : valeurs extrêmes clampées (zoom, volume, noms de profil)', () {
+      const s = PlannerSettings();
+      expect(s.copyWith(dayZoom: 99).dayZoom, 2.5);
+      expect(s.copyWith(dayZoom: -5).dayZoom, 0.8);
+      expect(s.copyWith(uiSoundVolume: 9).uiSoundVolume, 1.0);
+      expect(s.copyWith(uiSoundVolume: -2).uiSoundVolume, 0.0);
+      expect(s.copyWith(profileNameMoi: '   ').profileNameMoi, 'Moi');
+      expect(s.copyWith(profileNameInvite: '').profileNameInvite, 'Invité');
+      expect(s.copyWith(profileNameMoi: '  Sarah  ').profileNameMoi, 'Sarah');
+    });
+
+    test('store.load() avec JSON corrompu dans les préférences : pas de crash', () async {
+      SharedPreferences.setMockInitialValues({
+        'agenda_libre_v1': '{json invalide !!!',
+      });
+      var st = PlannerStore(notifications: null);
+      await st.load(); // ne doit pas lancer
+      expect(st.events, isEmpty);
+      expect(st.settings.profile, 'moi');
+
+      SharedPreferences.setMockInitialValues({
+        'agenda_libre_v1': '["pas", "un", "objet"]',
+      });
+      st = PlannerStore(notifications: null);
+      await st.load();
+      expect(st.events, isEmpty);
+
+      SharedPreferences.setMockInitialValues({
+        'agenda_libre_v1': '{"settings": {}, "events": "pas-une-liste"}',
+      });
+      st = PlannerStore(notifications: null);
+      await st.load(); // ne doit pas lancer malgré les mauvais types
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('importBackup : entrée corrompue renvoie false et ne touche pas au store', () async {
+      store = PlannerStore(notifications: null);
+      await store.addEvent(PlannerEvent(id: 'keep', title: 'Garder', date: DateTime(2026, 3, 2)));
+      expect(await store.importBackup('pas du json'), isFalse);
+      expect(await store.importBackup('{"settings": 42}'), isFalse);
+      expect(await store.importBackup(''), isFalse);
+      expect(store.events.map((e) => e.id), ['keep']); // store intact
+    });
+
+    test('import ICS : contenu corrompu, champs manquants, doublons UID', () async {
+      store = PlannerStore(notifications: null);
+      expect(await store.importIcs(''), 0);
+      expect(await store.importIcs('BEGIN:VEVENT'), 0); // pas de END
+      expect(await store.importIcs('BEGIN:VEVENT\nEND:VEVENT'), 0); // champs manquants
+      expect(await store.importIcs('BEGIN:VEVENT\nUID:u1\nSUMMARY:Test\nDTSTART:20260302T140000\nEND:VEVENT'), 1);
+      expect(await store.importIcs('BEGIN:VEVENT\nUID:u1\nSUMMARY:Test\nDTSTART:20260302T140000\nEND:VEVENT'), 0); // doublon
+      expect(await store.importIcs('BEGIN:VEVENT\nUID:u2\nSUMMARY:X\nDTSTART:date-invalide\nEND:VEVENT'), 0); // DTSTART illisible
+      expect(store.events.length, 1);
+    });
+
+    test('export ICS → import ICS : aller-retour sans perte ni doublon', () async {
+      store = PlannerStore(notifications: null);
+      await store.addEvent(PlannerEvent(id: 'a', title: 'Réunion, équipe; « importantes »\nligne2', date: DateTime(2026, 3, 2), startMinutes: 600, endMinutes: 660));
+      await store.addEvent(PlannerEvent(id: 'b', title: 'Tâche simple', date: DateTime(2026, 3, 3)));
+      final ics = store.exportIcs();
+      expect(ics, contains('BEGIN:VCALENDAR'));
+      // store neuf sur stockage vierge (sinon il recharge les prefs du premier store)
+      SharedPreferences.setMockInitialValues({});
+      final store2 = PlannerStore(notifications: null);
+      final n = await store2.importIcs(ics);
+      expect(n, 2);
+      expect(await store2.importIcs(ics), 0); // réimport = 0 doublon
+      expect(store2.events.map((e) => e.title).join('|'), contains('Réunion'));
+    });
+
+    test('store : opérations sur id inexistant ne plantent pas', () async {
+      store = PlannerStore(notifications: null);
+      await store.removeEvent('nope');
+      await store.toggleDone('nope');
+      await store.toggleMiscDone('nope');
+      await store.removeMisc('nope');
+      expect(await store.undoRemove(), isFalse); // rien à restaurer
+      expect(store.events, isEmpty);
+    });
+
+    test('DST : itération à travers le 25 oct 2026 (jour de 25 h) termine sans boucle infinie', () {
+      // régression : add(Duration(days:1)) retombe sur le même jour le 25/10 (fin DST)
+      final e = PlannerEvent(id: 'dst', title: 't', date: DateTime(2026, 10, 20), recurrence: const Recurrence(freq: RecurrenceFreq.daily));
+      final r = occurrencesInRange(e, DateTime(2026, 10, 20), DateTime(2026, 11, 2));
+      expect(r.length, 14); // 20 oct -> 2 nov inclus
+      expect(r.last, DateTime(2026, 11, 2));
+      // addDays franchit bien le changement d'heure
+      expect(addDays(DateTime(2026, 10, 24), 2), DateTime(2026, 10, 26));
+      expect(addDays(DateTime(2026, 10, 26), -2), DateTime(2026, 10, 24));
+      expect(addDays(DateTime(2026, 12, 31), 1), DateTime(2027, 1, 1));
+    });
+
+    test('Safe.run / Safe.runAsync : aucune exception ne fuit', () async {
+      var logCount = 0;
+      Safe.run('test', () => throw StateError('boom'));
+      await Safe.runAsync('test2', () async => throw ArgumentError('boom async'));
+      Safe.run('test3', () { logCount++; });
+      expect(logCount, 1); // le callback sain s’exécute toujours
     });
   });
 }

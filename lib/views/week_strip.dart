@@ -25,7 +25,7 @@ class WeekStrip extends StatelessWidget {
     final today = DateTime.now();
     final todayDay = DateTime(today.year, today.month, today.day);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final days = List.generate(7, (i) => startOfWeekFor(weekStart, s.startOfWeek).add(Duration(days: i)));
+    final days = List.generate(7, (i) => addDays(startOfWeekFor(weekStart, s.startOfWeek), i));
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

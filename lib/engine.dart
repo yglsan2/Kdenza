@@ -72,7 +72,7 @@ class DayLoad {
 DayLoad computeDayLoad(DateTime day, List<PlannerEvent> events) {
   try {
     final startDay = DateTime(day.year, day.month, day.day);
-    final endDay = startDay.add(const Duration(days: 1));
+    final endDay = addDays(startDay, 1);
     final dayEvents = events.where((e) => occurrencesInRange(e, startDay, endDay).isNotEmpty).toList();
 
     // segments horaires fusionnés
@@ -175,7 +175,7 @@ List<FreeSlot> findFreeSlots({
     final out = <FreeSlot>[];
     final first = DateTime(from.year, from.month, from.day);
     for (var d = 0; d < daysAhead && out.length < maxResults; d++) {
-      final day = first.add(Duration(days: d));
+      final day = addDays(first, d);
       // bornes du jour : aujourd'hui → à partir de maintenant
       var dayStart = startHour * 60;
       if (d == 0) {

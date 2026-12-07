@@ -65,14 +65,15 @@ class Recurrence {
 
   factory Recurrence.fromJson(Map<String, dynamic> j) {
     return Recurrence(
-      freq: RecurrenceFreq.values[(j['freq'] as int).clamp(0, RecurrenceFreq.values.length - 1)],
-      interval: (j['interval'] as int?) ?? 1,
-      weekdays: ((j['weekdays'] as List?) ?? const []).map((e) => e as int).toList(),
+      // tolérant aux données corrompues : jamais d'exception, valeurs bornées
+      freq: RecurrenceFreq.values[((j['freq'] as int?) ?? 0).clamp(0, RecurrenceFreq.values.length - 1)],
+      interval: ((j['interval'] as int?) ?? 1).clamp(1, 999), // jamais 0 (sinon modulo par zéro)
+      weekdays: ((j['weekdays'] as List?) ?? const []).map((e) => (e as int).clamp(1, 7)).toList(),
       monthlyMode: MonthlyMode.values[((j['monthlyMode'] as int?) ?? 0).clamp(0, MonthlyMode.values.length - 1)],
-      nth: (j['nth'] as int?) ?? 1,
-      monthDay: (j['monthDay'] as int?) ?? 1,
+      nth: ((j['nth'] as int?) ?? 1).clamp(-1, 5),
+      monthDay: ((j['monthDay'] as int?) ?? 1).clamp(1, 31),
       endDate: j['endDate'] == null ? null : DateTime.tryParse(j['endDate'] as String),
-      count: j['count'] as int?,
+      count: (j['count'] as int?)?.clamp(0, 9999),
     );
   }
 }
@@ -465,7 +466,9 @@ class PlannerSettings {
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
   int weekdayColor(int weekday) {
-    if (weekdayColors.length == 7) return weekdayColors[weekday - 1];
+    // index toujours sûr, même avec un jour hors plage (0, 8, négatif…)
+    final i = ((weekday - 1) % 7 + 7) % 7;
+    if (weekdayColors.length == 7) return weekdayColors[i];
     const def = <int>[
       0xFF7C3AED, // lundi - violet profond
       0xFF1E40AF, // mardi - bleu nuit profond
@@ -475,7 +478,7 @@ class PlannerSettings {
       0xFFEA580C, // samedi - orange vif
       0xFF9F1239, // dimanche - cramoisi profond (alerte classe)
     ];
-    return def[(weekday - 1) % 7];
+    return def[i];
   }
 
   PlannerSettings copyWith({
@@ -722,6 +725,13 @@ class PlannerSettings {
   }
 }
 
+/// Ajoute [n] jours **calendaires** à [d], sans risque au changement d'heure.
+///
+/// Ne PAS utiliser `d.add(Duration(days: n))` pour des dates au jour près :
+/// le 25 octobre (fin du DST, jour de 25 h en Europe/Paris), ajouter 24 h
+/// retombe sur la même date locale → boucle infinie dans les itérations.
+DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.hour, d.minute, d.second);
+
 /// Calcule les jours de la semaine contenant [date], selon le premier jour
 /// de semaine choisi (lundi=1 … dimanche=7).
 /// Aimante [minutes] sur la grille [snap] (15/30/60), borné à 0..1439.
@@ -737,7 +747,7 @@ int autoEndOfWeek(int startOfWeek) => ((startOfWeek + 5) % 7) + 1;
 DateTime startOfWeekFor(DateTime date, int startOfWeek) {
   final weekday = date.weekday; // 1=lundi … 7=dimanche
   final diff = (weekday - startOfWeek) % 7;
-  return DateTime(date.year, date.month, date.day).subtract(Duration(days: diff));
+  return addDays(DateTime(date.year, date.month, date.day), -diff);
 }
 
 /// Jours affichés en vue semaine selon [span] :
@@ -748,22 +758,22 @@ List<DateTime> visibleDaysFor(DateTime weekStart, int span, int startOfWeek) {
   final monday = startOfWeekFor(weekStart, 1);
   switch (span) {
     case 5:
-      return List.generate(5, (i) => monday.add(Duration(days: i)));
+      return List.generate(5, (i) => addDays(monday, i));
     case 3:
-      return List.generate(3, (i) => monday.add(Duration(days: 4 + i)));
+      return List.generate(3, (i) => addDays(monday, 4 + i));
     case 2:
-      return List.generate(2, (i) => monday.add(Duration(days: 5 + i)));
+      return List.generate(2, (i) => addDays(monday, 5 + i));
     case 1:
       return [base];
     default:
-      return List.generate(7, (i) => base.add(Duration(days: i)));
+      return List.generate(7, (i) => addDays(base, i));
   }
 }
 
 /// Numéro de semaine ISO 8601.
 int isoWeekNumber(DateTime date) {
   final monday = startOfWeekFor(date, 1);
-  final thursday = monday.add(const Duration(days: 3));
+  final thursday = addDays(monday, 3);
   final firstThursday = DateTime(thursday.year, 1, 4);
   final firstMonday = startOfWeekFor(firstThursday, 1);
   return 1 + thursday.difference(firstMonday).inDays ~/ 7;

@@ -16,8 +16,8 @@ import 'store.dart';
 Future<File> exportWeekPdf(DateTime weekStart) async {
   final s = store.settings;
   final monday = startOfWeekFor(weekStart, s.startOfWeek);
-  final weekNum = isoWeekNumber(monday.add(const Duration(days: 3)));
-  final days = List.generate(7, (i) => monday.add(Duration(days: i)));
+  final weekNum = isoWeekNumber(addDays(monday, 3));
+  final days = List.generate(7, (i) => addDays(monday, i));
 
   final doc = pw.Document();
   doc.addPage(

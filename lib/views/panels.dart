@@ -133,7 +133,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
   final weekStart = startOfWeekFor(now, s.startOfWeek);
   final range = month
       ? [DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1)]
-      : [weekStart, weekStart.add(const Duration(days: 7))];
+      : [weekStart, addDays(weekStart, 7)];
   final evs = store.eventsBetween(range[0], range[1]);
   final tasks = evs.where((e) => e.isTask && !e.done).toList();
   final timed = evs.where((e) => !e.isTask).toList();

@@ -31,14 +31,14 @@ class _MenusViewState extends State<MenusView> {
     _weekStart = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
   }
 
-  DateTime get _shownWeek => _weekStart.subtract(Duration(days: 7 * _weekOffset));
+  DateTime get _shownWeek => addDays(_weekStart, -7 * _weekOffset);
 
   void _shift(int weeks) => setState(() => _weekOffset = (_weekOffset + weeks).clamp(0, 12));
 
   @override
   Widget build(BuildContext context) {
     final shown = _shownWeek;
-    final days = List.generate(7, (i) => shown.add(Duration(days: i)));
+    final days = List.generate(7, (i) => addDays(shown, i));
     final isCurrentWeek = _weekOffset == 0;
     final noMenus = store.weekHasNoMenus(shown);
     final accent = currentAccent();

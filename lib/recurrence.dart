@@ -14,7 +14,9 @@ List<DateTime> occurrencesInRange(PlannerEvent e, DateTime rangeStart, DateTime 
   var count = 0;
   final endDate = e.recurrence.endDate;
   final maxCount = e.recurrence.count;
-  for (var cursor = start; !cursor.isAfter(rangeEndDay); cursor = DateTime(cursor.year, cursor.month, cursor.day).add(const Duration(days: 1))) {
+  // itération au jour calendaire (DateTime(y, m, d+1)) : JAMAIS add(Duration(days:1)),
+  // qui boucle à l'infini le jour du changement d'heure (25 h ce jour-là).
+  for (var cursor = start; !cursor.isAfter(rangeEndDay); cursor = DateTime(cursor.year, cursor.month, cursor.day + 1)) {
     if (endDate != null) {
       final end = DateTime(endDate.year, endDate.month, endDate.day);
       if (cursor.isAfter(end)) break;
@@ -35,20 +37,21 @@ bool matchesOn(Recurrence r, DateTime seriesStart, DateTime day) {
   final s = DateTime(seriesStart.year, seriesStart.month, seriesStart.day);
   final d = DateTime(day.year, day.month, day.day);
   if (d.isBefore(s)) return false;
+  final interval = r.interval <= 0 ? 1 : r.interval; // jamais de modulo par zéro
   switch (r.freq) {
     case RecurrenceFreq.none:
       return d == s;
     case RecurrenceFreq.daily:
-      return (d.difference(s).inDays) % r.interval == 0;
+      return (d.difference(s).inDays) % interval == 0;
     case RecurrenceFreq.weekly:
       final weekStartS = _weekStart(s);
       final weekStartD = _weekStart(d);
       final weeks = weekStartD.difference(weekStartS).inDays ~/ 7;
-      if (weeks % r.interval != 0) return false;
+      if (weeks % interval != 0) return false;
       return r.weekdays.isEmpty || r.weekdays.contains(d.weekday);
     case RecurrenceFreq.monthly:
       final months = (d.year - s.year) * 12 + (d.month - s.month);
-      if (months % r.interval != 0) return false;
+      if (months % interval != 0) return false;
       if (r.monthlyMode == MonthlyMode.dayOfMonth) {
         return d.day == r.monthDay;
       }
@@ -60,26 +63,26 @@ bool matchesOn(Recurrence r, DateTime seriesStart, DateTime day) {
       return d.day + 7 > daysInMonth; // dernier <jour de semaine> du mois
     case RecurrenceFreq.yearly:
       final years = d.year - s.year;
-      return years % r.interval == 0 && d.month == s.month && d.day == s.day;
+      return years % interval == 0 && d.month == s.month && d.day == s.day;
   }
 }
 
 DateTime _weekStart(DateTime d) {
   final day = DateTime(d.year, d.month, d.day);
-  return day.subtract(Duration(days: day.weekday - 1)); // lundi
+  return addDays(day, -(day.weekday - 1)); // lundi
 }
 
 /// 1er, 2e… occurrence du jour de semaine de [d] dans son mois.
 int nthWeekdayOfMonth(DateTime d) {
   final first = DateTime(d.year, d.month, 1);
-  final firstSameWeekday = first.add(Duration(days: (d.weekday - first.weekday) % 7));
+  final firstSameWeekday = addDays(first, (d.weekday - first.weekday) % 7);
   return (d.day - firstSameWeekday.day) ~/ 7 + 1;
 }
 
 /// Dernier n-ième (ex. « dernier vendredi » = -1).
 int lastNthWeekdayOfMonth(DateTime d) {
   final nextMonth = DateTime(d.year, d.month + 1, 1);
-  final lastSameWeekday = nextMonth.subtract(Duration(days: (nextMonth.weekday - d.weekday) % 7 + 1));
+  final lastSameWeekday = addDays(nextMonth, -((nextMonth.weekday - d.weekday) % 7 + 1));
   // compte depuis la fin : dernier = 1 depuis la fin
-  return -(((nextMonth.subtract(Duration(days: 1)).day - lastSameWeekday.day) ~/ 7) + 1);
+  return -(((addDays(nextMonth, -1).day - lastSameWeekday.day) ~/ 7) + 1);
 }

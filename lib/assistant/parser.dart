@@ -25,7 +25,7 @@ DateTime nextDateForWeekday(int weekday, DateTime from) {
   final today = DateTime(from.year, from.month, from.day);
   var diff = (weekday - today.weekday) % 7;
   if (diff < 0) diff += 7;
-  return today.add(Duration(days: diff));
+  return addDays(today, diff);
 }
 
 /// Parse LOCALEMENT une saisie en langage naturel → PlannerEvent (non encore
@@ -64,13 +64,13 @@ PlannerEvent? parseLocal(String input) {
     if (RegExp(r'\baujourd.?hui\b').hasMatch(lower)) {
       text = text.replaceFirst(RegExp(r"aujourd.?hui", caseSensitive: false), '');
     } else if (RegExp(r'\bdemain\b').hasMatch(lower)) {
-      date = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      date = addDays(DateTime(now.year, now.month, now.day), 1);
       text = text.replaceFirst(RegExp(r'demain', caseSensitive: false), '');
     }
     // « dans X jours » (relatif)
     final dansJours = RegExp(r'\bdans\s*(\d{1,3})\s*jour', caseSensitive: false).firstMatch(lower);
     if (dansJours != null) {
-      date = DateTime(now.year, now.month, now.day).add(Duration(days: int.parse(dansJours.group(1)!)));
+      date = addDays(DateTime(now.year, now.month, now.day), int.parse(dansJours.group(1)!));
       text = text.replaceFirst(dansJours.group(0)!, '');
     }
     // « ce week-end » → samedi de cette semaine (ou le prochain samedi)
@@ -80,7 +80,7 @@ PlannerEvent? parseLocal(String input) {
     }
     // « lundi prochain » : strictement la semaine prochaine si on est ce jour-là
     if (RegExp(r'prochain').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
-      date = date.add(const Duration(days: 7));
+      date = addDays(date, 7);
     }
 
     // --- heure ---

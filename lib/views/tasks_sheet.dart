@@ -45,7 +45,7 @@ String fmtDur(int minutes) {
 /// Temps planifié (en minutes) par catégorie sur la semaine [weekStart..+7[.
 Map<String, int> categoryMinutesOfWeek(PlannerStore store, DateTime weekStart) {
   final out = <String, int>{};
-  for (final e in store.eventsBetween(weekStart, weekStart.add(const Duration(days: 7)))) {
+  for (final e in store.eventsBetween(weekStart, addDays(weekStart, 7))) {
     if (e.isTask || e.startMinutes == null) continue;
     final dur = (e.endMinutes ?? (e.startMinutes! + 60)) - e.startMinutes!;
     if (dur <= 0) continue;
@@ -382,8 +382,8 @@ class _GoalsTabState extends State<_GoalsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final weekEnd = widget.weekStart.add(const Duration(days: 6));
-    final weekEvents = store.eventsBetween(widget.weekStart, widget.weekStart.add(const Duration(days: 7)));
+    final weekEnd = addDays(widget.weekStart, 6);
+    final weekEvents = store.eventsBetween(widget.weekStart, addDays(widget.weekStart, 7));
     final done = weekEvents.where((e) => e.done).length;
     final planned = weekEvents.where((e) => !e.isTask).length;
     return ListView(

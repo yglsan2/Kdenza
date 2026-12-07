@@ -463,7 +463,7 @@ class PlannerStore extends ChangeNotifier {
       final now = DateTime.now();
       final first = DateTime((from ?? now).year, (from ?? now).month, (from ?? now).day);
       for (var i = 0; i < count; i++) {
-        var day = first.add(Duration(days: i));
+        var day = addDays(first, i);
         var start = 9 * 60;
         // éviter les chevauchements : avancer tant qu'un bloc existe déjà à ce créneau
         bool overlaps(DateTime d, int s, int e) => eventsOn(d).any((x) =>
@@ -569,7 +569,7 @@ class PlannerStore extends ChangeNotifier {
       final e = events[i];
       if (!e.isTask) return;
       final now = DateTime.now();
-      final tomorrow = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+      final tomorrow = addDays(DateTime(now.year, now.month, now.day), 1);
       events[i] = e.copyWith(date: tomorrow, carried: true);
       await _save();
       notifyListeners();
@@ -656,7 +656,7 @@ class PlannerStore extends ChangeNotifier {
   /// Supprime les événements (sans récurrence) de la semaine [weekStart..+7[.
   Future<int> resetWeek(DateTime weekStart) async {
     final a = DateTime(weekStart.year, weekStart.month, weekStart.day);
-    final b = a.add(const Duration(days: 7));
+    final b = addDays(a, 7);
     final doomed = events
         .where((e) => e.recurrence.isNone && !DateTime(e.date.year, e.date.month, e.date.day).isBefore(a) && DateTime(e.date.year, e.date.month, e.date.day).isBefore(b))
         .map((e) => e.id)
@@ -904,12 +904,12 @@ class PlannerStore extends ChangeNotifier {
     var add = (weekday - d.weekday) % 7;
     if (add == 0 && (d.hour > hour || (d.hour == hour && d.minute >= 0))) add = 7;
     d = DateTime(d.year, d.month, d.day + add, hour, 0);
-    return _tzDateTime(d.isBefore(DateTime.now()) ? d.add(const Duration(days: 7)) : d);
+    return _tzDateTime(addDays(d, 7).isBefore(DateTime.now()) ? addDays(d, 7) : d);
   }
 
   tz.TZDateTime _nextDaily(int hour) {
     var d = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, hour, 0);
-    if (d.isBefore(DateTime.now())) d = d.add(const Duration(days: 1));
+    if (d.isBefore(DateTime.now())) d = addDays(d, 1);
     return _tzDateTime(d);
   }
 
@@ -1048,10 +1048,10 @@ class PlannerStore extends ChangeNotifier {
     final done = (habitDone[id] ?? const []).toSet();
     var streak = 0;
     var d = DateTime.now();
-    if (!done.contains(_dayKey(d))) d = d.subtract(const Duration(days: 1)); // aujourd'hui pas encore cochée
+    if (!done.contains(_dayKey(d))) d = addDays(d, -1); // aujourd'hui pas encore cochée
     while (done.contains(_dayKey(d))) {
       streak++;
-      d = d.subtract(const Duration(days: 1));
+      d = addDays(d, -1);
     }
     return streak;
   }
@@ -1258,7 +1258,7 @@ Future<void> setMenu(DateTime day, String slot, String text) async {
 /// Vrai si toute la semaine [weekStart..+6] est vide (RAS partout).
 bool weekHasNoMenus(DateTime weekStart) {
   for (var i = 0; i < 7; i++) {
-    final m = weekMenus[menuDayKey(weekStart.add(Duration(days: i)))];
+    final m = weekMenus[menuDayKey(addDays(weekStart, i))];
     if (m != null && m.values.any((v) => v.trim().isNotEmpty)) return false;
   }
   return true;
@@ -1356,7 +1356,7 @@ List<String> splitMenuCourses(String text) {
   Future<void> saveWeekAsTemplate(String name, DateTime weekStart) async {
     final evs = <Map<String, dynamic>>[];
     for (var i = 0; i < 7; i++) {
-      final d = weekStart.add(Duration(days: i));
+      final d = addDays(weekStart, i);
       for (final e in eventsOn(d)) {
         evs.add(e.copyWith(date: d).toJson());
       }
@@ -1375,7 +1375,7 @@ List<String> splitMenuCourses(String text) {
       try {
         final e = PlannerEvent.fromJson(j);
         final offset = e.date.difference(weekStart).inDays; // position relative dans la semaine modèle
-        final target = weekStart.add(Duration(days: offset.clamp(0, 6)));
+        final target = addDays(weekStart, offset.clamp(0, 6));
         await addEvent(e.copyWith(id: 'e_${DateTime.now().microsecondsSinceEpoch}_$n', date: target));
         n++;
       } catch (_) {}

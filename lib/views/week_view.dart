@@ -37,7 +37,7 @@ class _WeekViewState extends State<WeekView> {
   }
 
   void _shift(int weeks) {
-    setState(() => _weekStart = _weekStart.add(Duration(days: 7 * weeks)));
+    setState(() => _weekStart = addDays(_weekStart, 7 * weeks));
   }
 
   /// Renomme les deux plannings locaux (ex. « Moi » / « Sarah »).
@@ -72,7 +72,7 @@ class _WeekViewState extends State<WeekView> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final days = visibleDaysFor(_weekStart, s.daySpan.clamp(1, 7), s.startOfWeek);
-    final weekNum = isoWeekNumber(_weekStart.add(const Duration(days: 3)));
+    final weekNum = isoWeekNumber(addDays(_weekStart, 3));
 
     return Column(
       children: [
