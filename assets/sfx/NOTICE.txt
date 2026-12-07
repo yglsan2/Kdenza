@@ -63,8 +63,10 @@ aucune source externe) :
                                pentatonique C (click=E6, drop=G4,
                                confirm=accord C5+E5+G5, error=A4 grave…).
 
-Tous les sons sont normalises en loudness (loudnorm I=-24 LUFS) avec fondu
-de sortie de 0,35 s : volume percu homogene d'un son a l'autre.
+Tous les sons sont normalises par PIC (volumedetect -> gain fixe vers
+-3 dBFS) avec fondu de sortie doux : meme niveau maximal partout, aucun
+risque d'ecretage, durees exactes conservees (loudnorm tronque les sons
+tres courts, il n'est donc PAS utilise).
 
 Tous les WAV du bundle portent une pochette (image jointe) : elle est
 retiree a la conversion (-vn) pour alleger les MP3.
