@@ -1,5 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 
+import 'log.dart';
+import 'safe.dart';
 import 'store.dart';
 
 /// Service de sons de l'app : petits WAV synthétisés localement
@@ -61,18 +63,55 @@ class SoundService {
   AudioPlayer? _player; // créé paresseusement : aucun crash si le son est indisponible (tests, web…)
   AudioPlayer? _uiPlayer; // lecteur dédié aux sons d'UI (indépendant des rappels)
 
-  /// Joue le son choisi dans les réglages (si les sons sont activés).
-  Future<void> play([String? name]) async {
+  /// Callback appelé quand un son est joué avec succès.
+  /// Enveloppé dans Safe.run : un callback qui plante ne fait jamais planter l'app.
+  void Function(String name)? onPlayed;
+
+  /// Callback appelé quand un son échoue (asset absent, codec indisponible…).
+  /// L'app peut s'en servir pour logger, afficher un retour discret, basculer
+  /// de thème… sans jamais bloquer l'interface. Voir aussi le repli automatique
+  /// de [playUi] sur le thème « classique ».
+  void Function(String name, Object error)? onError;
+
+  /// Tente de jouer [path] ; retourne true si OK, false sinon.
+  /// Pattern 4 blocs : try / catch typé+catch-all / finally, plus les callbacks.
+  Future<bool> _tryPlay(AudioPlayer player, String path, String name, double volume) async {
     try {
-      final s = store.settings;
+      await player.stop();
+      await player.play(AssetSource(path), volume: volume);
+      Safe.run('sound.onPlayed', () => onPlayed?.call(name), quiet: true);
+      return true;
+    } catch (e) {
+      // toute erreur de lecture (asset absent, codec indisponible, plateforme
+      // sans audio…) est absorbée ici et remontée via le callback onError.
+      log.warn('son "$path" indisponible', e);
+      Safe.run('sound.onError', () => onError?.call(name, e), quiet: true);
+      return false;
+    } finally {
+      // point de nettoyage : rien à libérer tant que le player est réutilisé,
+      // mais le bloc garantit la symétrie du pattern 4 blocs.
+    }
+  }
+
+  /// Joue le son choisi dans les réglages (si les sons sont activés).
+  /// En cas d'échec, repli sur le son « marimba » ; jamais d'exception qui fuit.
+  Future<void> play([String? name]) async {
+    final String n;
+    try {
+      final s = store.settings; // peut échouer si le store n'est pas encore init (tests)
       if (!s.soundEnabled) return;
-      final n = name ?? s.soundName;
-      if (!availableSounds.containsKey(n)) return;
+      n = name ?? s.soundName;
+    } catch (e) {
+      log.warn('play: réglages illisibles, son ignoré', e);
+      Safe.run('sound.onError', () => onError?.call(name ?? 'settings', e), quiet: true);
+      return;
+    }
+    if (!availableSounds.containsKey(n)) return;
+    _player ??= AudioPlayer();
+    final ok = await _tryPlay(_player!, 'sounds/$n.wav', n, 0.6);
+    if (!ok && n != 'marimba') {
       _player ??= AudioPlayer();
-      await _player!.stop();
-      await _player!.play(AssetSource('sounds/$n.wav'), volume: 0.6);
-    } catch (_) {
-      // pas de son disponible (ex. web, tests) : on ne plante jamais pour un son
+      await _tryPlay(_player!, 'sounds/marimba.wav', 'marimba', 0.6); // repli sûr
     }
   }
 
@@ -80,20 +119,28 @@ class SoundService {
   ///
   /// Court et discret (volume 0.35) ; respecte le réglage
   /// « Sons de l’app » + le réglage dédié « Sons d’interface ».
-  /// Ne plante jamais : un son indisponible est simplement ignoré.
+  /// Ne plante jamais : si le son du thème choisi échoue, on repli
+  /// automatiquement sur le thème « classique » (racine de assets/sfx/).
   Future<void> playUi(String name) async {
+    final String theme;
     try {
-      final s = store.settings;
+      final s = store.settings; // peut échouer si le store n'est pas encore init (tests)
       if (!s.soundEnabled || !s.uiSoundsEnabled) return;
       if (!uiSounds.containsKey(name)) return;
       // thème choisi : dossier sfx/<theme>/ ; « classique » = racine de sfx/
-      final theme = uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique';
-      final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
+      theme = uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'classique';
+    } catch (e) {
+      log.warn('playUi: réglages illisibles, son ignoré', e);
+      Safe.run('sound.onError', () => onError?.call(name, e), quiet: true);
+      return;
+    }
+    final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
+    _uiPlayer ??= AudioPlayer();
+    final ok = await _tryPlay(_uiPlayer!, path, name, 0.35);
+    if (!ok && theme != 'classique') {
+      log.info('repli du thème "$theme" vers "classique" pour "$name"');
       _uiPlayer ??= AudioPlayer();
-      await _uiPlayer!.stop();
-      await _uiPlayer!.play(AssetSource(path), volume: 0.35);
-    } catch (_) {
-      // un son d'UI ne doit jamais interrompre l'interaction
+      await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, 0.35); // repli sur le thème par défaut
     }
   }
 }

@@ -25,6 +25,7 @@ import 'views/week_view.dart';
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
+import 'sounds.dart';
 
 final _notifications = FlutterLocalNotificationsPlugin();
 
@@ -43,6 +44,10 @@ void main() async {
   store = PlannerStore(notifications: _notifications);
   // Les notifications sont un plus, pas un requis : un échec ne bloque pas le démarrage.
   await Safe.runAsync('initNotifications', () => store.initNotifications());
+  // Callback « son en échec » : on logue seulement, aucun message intrusif —
+  // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
+  SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);
+  SoundService.instance.onPlayed = (name) => log.debug('son joué : $name');
   // Widget d'écran d'accueil Android : rafraîchi à chaque changement du store
   // (activable/désactivable dans les réglages). Le widget ne doit jamais
   // faire planter l'app.

@@ -677,6 +677,25 @@ group('thèmes nommés', () {
       await SoundService.instance.playUi('n_existe_pas'); // nom inconnu : ignoré
       expect(true, isTrue);
     });
+
+    test('callbacks onPlayed/onError : un son qui échoue appelle onError sans planter', () async {
+      store = PlannerStore();
+      await store.load();
+      final played = <String>[];
+      final errors = <String>[];
+      SoundService.instance.onPlayed = played.add;
+      SoundService.instance.onError = (n, e) => errors.add(n);
+      // en environnement de test, la lecture audio échoue côté plateforme :
+      // soit onPlayed, soit onError doit être appelé — et jamais d'exception.
+      await SoundService.instance.playUi('click');
+      expect(played.length + errors.length, greaterThan(0));
+      // un callback qui plante ne fait pas planter l'app (Safe.run interne)
+      SoundService.instance.onError = (n, e) => throw StateError('callback cassé');
+      await SoundService.instance.playUi('click');
+      SoundService.instance.onError = null;
+      SoundService.instance.onPlayed = null;
+      expect(true, isTrue);
+    });
   });
 }
 
