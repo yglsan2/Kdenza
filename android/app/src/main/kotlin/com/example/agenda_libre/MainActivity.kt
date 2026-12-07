@@ -9,7 +9,7 @@ class MainActivity : FlutterActivity() {
     // Canal pour activer/désactiver FLAG_SECURE : quand l'app est verrouillée,
     // elle n'apparaît plus dans les captures d'écran ni dans le sélecteur
     // d'applications récentes (confidentialité de l'agenda).
-    private val secureChannel = "kdanz/secure"
+    private val secureChannel = "kdenza/secure"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

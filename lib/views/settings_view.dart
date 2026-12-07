@@ -740,7 +740,7 @@ class SettingsView extends StatelessWidget {
               context,
               'Vos droits — RGPD',
               const Text(
-                'Responsable du traitement : DesertYGL, développeur indépendant de Kdanz.\n\n'
+                'Responsable du traitement : DesertYGL, développeur indépendant de Kdenza.\n\n'
                 'Données traitées : uniquement celles que vous saisissez, stockées localement sur votre appareil. '
                 'Aucune collecte côté serveur, aucun profilage, aucune publicité ciblée. '
                 'Si vous activez l’assistant IA, seules les phrases que vous dictez sont envoyées au fournisseur que '
@@ -770,7 +770,7 @@ class SettingsView extends StatelessWidget {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: const Text('Tout effacer ?'),
-                  content: const Text('Toutes les données de Kdanz sur cet appareil seront supprimées définitivement.'),
+                  content: const Text('Toutes les données de Kdenza sur cet appareil seront supprimées définitivement.'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
                     FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Tout effacer')),
@@ -789,7 +789,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.badge_outlined),
             title: const Text('Licence MIT — texte intégral'),
-            subtitle: const Text('Kdanz est un logiciel libre : vous pouvez l’utiliser, le copier, le modifier et le redistribuer librement'),
+            subtitle: const Text('Kdenza est un logiciel libre : vous pouvez l’utiliser, le copier, le modifier et le redistribuer librement'),
             onTap: () => _showLegalDialog(
               context,
               'Licence MIT',
@@ -814,12 +814,12 @@ class SettingsView extends StatelessWidget {
               context,
               'Mentions légales',
               const Text(
-                'Éditeur : DesertYGL — application « Kdanz » créée par DesertYGL, distribuée gratuitement.\n'
+                'Éditeur : DesertYGL — application « Kdenza » créée par DesertYGL, distribuée gratuitement.\n'
                 'Directeur de la publication : DesertYGL.\n\n'
-                'Hébergement : aucun. Kdanz fonctionne intégralement en local sur votre appareil ; '
+                'Hébergement : aucun. Kdenza fonctionne intégralement en local sur votre appareil ; '
                 'aucune donnée n’est transmise à un serveur de l’éditeur (il n’y en a pas).\n\n'
                 'Propriété intellectuelle : le code source est distribué sous licence MIT (voir la licence ci-dessus). '
-                'Le nom « Kdanz », le logo et les visuels de l’app sont © 2026 DesertYGL. '
+                'Le nom « Kdenza », le logo et les visuels de l’app sont © 2026 DesertYGL. '
                 'Les sons de l’interface proviennent de la licence Sonniss #GameAudioGDC (voir assets/sfx/NOTICE.txt).\n\n'
                 'Garantie et responsabilité : le logiciel est fourni « tel quel », sans aucune garantie, '
                 'conformément à la licence MIT. Dans la limite autorisée par la loi applicable, la responsabilité '
@@ -837,7 +837,7 @@ class SettingsView extends StatelessWidget {
               context,
               'Déclaration d’accessibilité — RGAA 4.1',
               const Text(
-                'Kdanz s’engage à rendre son application accessible, conformément au RGAA 4.1 (niveau AA visé).\n\n'
+                'Kdenza s’engage à rendre son application accessible, conformément au RGAA 4.1 (niveau AA visé).\n\n'
                 'Moyens mis en œuvre :\n'
                 '• contrastes de couleurs élevés (thèmes sombre et clair) ;\n'
                 '• textes redimensionnables (taille de police + zoom dédié en vue Jour) ;\n'
@@ -854,7 +854,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('À propos'),
-            subtitle: const Text('Kdanz — visual time planner libre (MIT), créé par DesertYGL. 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
+            subtitle: const Text('Kdenza — visual time planner libre (MIT), créé par DesertYGL. 100 % gratuit, sans publicité, sans compte. Données locales uniquement.'),
             onTap: () => showDialog<void>(
               context: context,
               builder: (ctx) => AlertDialog(
@@ -868,7 +868,7 @@ class SettingsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Kdanz — visual time planner\nCréée par DesertYGL · Version 1.0.0\nLibre (licence MIT) · 100 % gratuit, sans publicité, sans compte.\nToutes les données restent locales.',
+                      'Kdenza — visual time planner\nCréée par DesertYGL · Version 1.0.0\nLibre (licence MIT) · 100 % gratuit, sans publicité, sans compte.\nToutes les données restent locales.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),

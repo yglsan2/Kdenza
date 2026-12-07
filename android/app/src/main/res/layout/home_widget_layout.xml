@@ -14,7 +14,7 @@
         android:textColor="#FFB388FF"
         android:textSize="14sp"
         android:textStyle="bold"
-        android:text="Kdanz" />
+        android:text="Kdenza" />
 
     <TextView
         android:id="@+id/widget_body"

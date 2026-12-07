@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// ============================================================================
-/// Logger minimal de Kdanz.
+/// Logger minimal de Kdenza.
 ///
 /// Niveaux : debug / info / warn / error. Tout passe par `debugPrint`
 /// (visible dans la console Flutter ; rien n'est envoyé sur le réseau).

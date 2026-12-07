@@ -20,7 +20,7 @@ class AgendaWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
-        val title = widgetData.getString("widget_title", "Kdanz") ?: "Kdanz"
+        val title = widgetData.getString("widget_title", "Kdenza") ?: "Kdenza"
         val body = widgetData.getString("widget_body", "…") ?: "…"
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.home_widget_layout).apply {

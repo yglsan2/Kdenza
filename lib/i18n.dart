@@ -12,7 +12,7 @@ const supportedLocales = <String, String>{
 /// Chaînes de l'interface. Clé → traduction par langue.
 const Map<String, Map<String, String>> strings = {
   'fr': {
-    'appTitle': 'Kdanz',
+    'appTitle': 'Kdenza',
     'tabWeek': 'Semaine',
     'tabDay': 'Jour',
     'tabMonth': 'Mois',

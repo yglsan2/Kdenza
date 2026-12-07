@@ -75,7 +75,7 @@ class AgendaLibreApp extends StatelessWidget {
         final page = Color(th.page);
         final accent = Color(th.accent);
         return MaterialApp(
-          title: 'Kdanz',
+          title: 'Kdenza',
           debugShowCheckedModeBanner: false,
           // transition animée douce quand on change de thème (effet premium)
           themeAnimationDuration: const Duration(milliseconds: 350),
@@ -225,7 +225,7 @@ class _HomeShellState extends State<HomeShell> {
         // ombre portée légère sous la barre en mode sombre (profondeur premium)
         elevation: th.dark ? 2 : 0,
         shadowColor: Colors.black.withValues(alpha: 0.4),
-        // logo Kdanz (tuile) à gauche, marges équilibrées
+        // logo Kdenza (tuile) à gauche, marges équilibrées
         leading: Padding(
           padding: const EdgeInsets.only(left: 14, right: 2),
           child: ClipRRect(

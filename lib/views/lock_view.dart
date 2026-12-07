@@ -9,7 +9,7 @@ import '../store.dart';
 /// Canal natif (Android) pour poser FLAG_SECURE quand l'app est verrouillée :
 /// l'agenda n'apparaît alors ni dans les captures d'écran, ni dans les
 /// vignettes du sélecteur d'applications récentes.
-const MethodChannel _secureChannel = MethodChannel('kdanz/secure');
+const MethodChannel _secureChannel = MethodChannel('kdenza/secure');
 
 /// Active/désactive FLAG_SECURE. Ne fait jamais échouer l'app (ex. sur
 /// Windows, où le canal n'existe pas : on logue et on ignore).
@@ -65,7 +65,7 @@ class _LockGateState extends State<LockGate> {
     try {
       final localAuth = LocalAuthentication();
       final ok = await localAuth.authenticate(
-        localizedReason: 'Déverrouiller Kdanz',
+        localizedReason: 'Déverrouiller Kdenza',
         options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
       if (ok && mounted) setState(() {
@@ -112,7 +112,7 @@ class _LockGateState extends State<LockGate> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // logo Kdanz (tuile) au-dessus du cadenas
+            // logo Kdenza (tuile) au-dessus du cadenas
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
               child: Image.asset('assets/branding/kdanz_icon.png', width: 72, height: 72, fit: BoxFit.cover),
@@ -120,7 +120,7 @@ class _LockGateState extends State<LockGate> {
             const SizedBox(height: 10),
             const Icon(Icons.lock_outline, size: 40),
             const SizedBox(height: 12),
-            const Text('Kdanz est verrouillé', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Kdenza est verrouillé', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!, style: const TextStyle(color: Colors.red)),

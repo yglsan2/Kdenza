@@ -76,12 +76,12 @@ String aiUnavailableMessage() {
   if (until != null && until.isAfter(DateTime.now())) {
     final h = until.hour.toString().padLeft(2, '0');
     final m = until.minute.toString().padLeft(2, '0');
-    return 'Assistant IA temporairement indisponible (quota gratuit atteint) — de nouveau dispo à $h:$m. Kdanz reste 100 % fonctionnel en local.';
+    return 'Assistant IA temporairement indisponible (quota gratuit atteint) — de nouveau dispo à $h:$m. Kdenza reste 100 % fonctionnel en local.';
   }
   if (aiCallsLeftToday() <= 0) {
-    return 'Quota IA gratuit atteint pour aujourd’hui ($kAiDailyQuota appels). Disponible demain. Kdanz reste 100 % fonctionnel en local.';
+    return 'Quota IA gratuit atteint pour aujourd’hui ($kAiDailyQuota appels). Disponible demain. Kdenza reste 100 % fonctionnel en local.';
   }
-  return 'Assistant IA désactivé — Kdanz fonctionne 100 % en local.';
+  return 'Assistant IA désactivé — Kdenza fonctionne 100 % en local.';
 }
 
 String _todayKey() {
@@ -199,7 +199,7 @@ Réponds UNIQUEMENT un JSON strict :
 {"events":[{"title":string,"date":"YYYY-MM-DD","startMinutes":number|null,"endMinutes":number|null,"category":string|null,"priority":0|1|2}]}
 - matin=540, midi=720, après-midi=900, soir=1140 ; « pendant 2h » = durée
 - startMinutes/endMinutes = minutes depuis minuit, null si tâche sans heure
-- NE propose PAS de créneau : le moteur local de Kdanz calcule les trous libres
+- NE propose PAS de créneau : le moteur local de Kdenza calcule les trous libres
 - category = la catégorie la plus proche, sinon null
 - si plusieurs actions dans la phrase, mets plusieurs objets dans "events"''';
 

@@ -1,5 +1,5 @@
 /// ============================================================================
-/// Palette d'emojis de Kdanz, organisée par catégories avec filtre à puces.
+/// Palette d'emojis de Kdenza, organisée par catégories avec filtre à puces.
 /// Les emojis récemment utilisés remontent en premier (« Récents »),
 /// persistés dans les réglages ([PlannerSettings.recentEmojis]).
 /// ============================================================================

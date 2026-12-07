@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'log.dart';
 
 /// ============================================================================
-/// Couche de « gestion douce des erreurs » de Kdanz.
+/// Couche de « gestion douce des erreurs » de Kdenza.
 ///
 /// Objectif : **aucun plantage visible pour l'utilisateur**. Toute erreur est
 ///  1. loguée en console via [log] (avec stack trace),
