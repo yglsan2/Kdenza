@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -36,12 +37,11 @@ class _MenusViewState extends State<MenusView> {
 
   @override
   Widget build(BuildContext context) {
-    final s = store.settings;
     final shown = _shownWeek;
     final days = List.generate(7, (i) => shown.add(Duration(days: i)));
     final isCurrentWeek = _weekOffset == 0;
     final noMenus = store.weekHasNoMenus(shown);
-    final accent = Color(s.accentColor);
+    final accent = currentAccent();
 
     return Scaffold(
       appBar: AppBar(

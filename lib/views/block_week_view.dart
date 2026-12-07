@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -39,7 +40,7 @@ class BlockWeekGrid extends StatelessWidget {
       decoration: BoxDecoration(
         // cadre « néon » violet autour de la grille en mode sombre
         border: Theme.of(context).brightness == Brightness.dark
-            ? Border.all(color: Color(s.accentColor).withValues(alpha: 0.45), width: 1.2)
+            ? Border.all(color: currentAccent().withValues(alpha: 0.45), width: 1.2)
             : null,
         borderRadius: BorderRadius.circular(16),
       ),
@@ -221,7 +222,7 @@ class _BlockColumnState extends State<_BlockColumn> {
           store.updateEvent(e.copyWith(date: widget.day, startMinutes: start, endMinutes: start + dur));
         }
         SoundService.instance.playUi('drop'); // bloc déposé = son de pose
-        SoundService.instance.play(); // + sonnerie de la catégorie
+        // (plus de son joué au dépôt : bruit de geste « drop » uniquement)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('« ${e.title} » planifié à ${_hm(start)} le ${DateFormat('d MMM', 'fr').format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
@@ -369,7 +370,7 @@ class _EventBlockState extends State<_EventBlock> {
     var end = snapMinutesOf(_end, snap);
     if (end <= start) end = start + snap;
     store.updateEvent(widget.event.copyWith(startMinutes: start, endMinutes: end));
-    SoundService.instance.play(); // bloc déplacé/étiré = petit son
+    // (bruit de geste uniquement, via playUi)
     setState(() {
       _dragDelta = 0;
       _resizeDelta = 0;

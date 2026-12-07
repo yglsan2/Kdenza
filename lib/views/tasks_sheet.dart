@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -81,7 +82,7 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) {
-    final accent = Color(store.settings.accentColor);
+    final accent = currentAccent();
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -575,7 +576,7 @@ class _GoalsTabState extends State<_GoalsTab> {
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          border: emoji == e ? Border.all(color: Colors.deepPurple) : null,
+                          border: emoji == e ? Border.all(color: currentAccent()) : null,
                         ),
                         child: Text(e, style: const TextStyle(fontSize: 18)),
                       ),

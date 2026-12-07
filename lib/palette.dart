@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'store.dart';
+
 /// Palettes façon planner papier (Wickely-like) : pastels doux, page crème.
 class Palette {
   /// Code couleur des 7 jours de la semaine (index = weekday-1, lundi=0).
@@ -126,6 +128,25 @@ const appThemes = <String, AppThemeDef>{
   'aurore': AppThemeDef(name: 'Aurore — rose vif + rose profond', dark: false, page: 0xFFFCE7F0, accent: 0xFFDB2777),
   'lavande': AppThemeDef(name: 'Brume — gris mauve + violet', dark: false, page: 0xFFEDEBF2, accent: 0xFF9333EA),
 };
+
+/// Thème effectivement appliqué (nommé, ou « perso » depuis les réglages).
+///
+/// ⚠️ Toutes les vues doivent passer par [currentTheme]/[currentAccent]/
+/// [currentPage] — JAMAIS par `settings.accentColor`/`pageColor`/`darkMode`
+/// directement (ce ne sont que les valeurs du thème « perso » : un thème
+/// nommé type Lagon/Prairie aurait sinon des boutons/bordures hors thème).
+AppThemeDef currentTheme() => resolveTheme(
+      store.settings.appTheme,
+      darkMode: store.settings.darkMode,
+      pageColor: store.settings.pageColor,
+      accentColor: store.settings.accentColor,
+    );
+
+/// Couleur d'accent du thème courant (boutons, bordures, sélections…).
+Color currentAccent() => Color(currentTheme().accent);
+
+/// Fond de page du thème courant.
+Color currentPage() => Color(currentTheme().page);
 
 /// Thème effectif : nommé, ou « perso » (couleurs manuelles des réglages).
 AppThemeDef resolveTheme(String appTheme, {required bool darkMode, required int pageColor, required int accentColor}) {

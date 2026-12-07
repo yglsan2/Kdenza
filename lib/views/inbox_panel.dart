@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -44,7 +45,7 @@ class _InboxPanelState extends State<InboxPanel> {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final accent = Color(s.accentColor);
+    final accent = currentAccent();
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: 300,

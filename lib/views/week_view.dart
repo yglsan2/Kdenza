@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -75,10 +76,10 @@ class _WeekViewState extends State<WeekView> {
               IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => _shift(1)),
               // deux plannings locaux façon Aviniti (« Toi / Sarah ») : bascule Toi / Invité
               ActionChip(
-                avatar: Icon(Icons.person_outline, size: 16, color: Color(s.accentColor)),
+                avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
                 label: Text(s.profile == 'moi' ? 'Toi' : 'Invité', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                backgroundColor: Color(s.accentColor).withValues(alpha: 0.12),
-                side: BorderSide(color: Color(s.accentColor).withValues(alpha: 0.6)),
+                backgroundColor: currentAccent().withValues(alpha: 0.12),
+                side: BorderSide(color: currentAccent().withValues(alpha: 0.6)),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => store.updateSettings(s.copyWith(profile: s.profile == 'moi' ? 'invite' : 'moi')),
               ),
@@ -172,7 +173,7 @@ class _DayColumn extends StatelessWidget {
     final s = store.settings;
     final events = store.eventsOn(day);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = Color(s.accentColor);
+    final accent = currentAccent();
     // la carte prend la couleur du jour (code couleur personnalisable)
     final cardTint = s.weekdayColor(day.weekday);
     return DragTarget<DragPayload>(
@@ -357,7 +358,7 @@ class CategoryStrip extends StatelessWidget {
             tooltip: 'Objectifs de la semaine',
             iconSize: 17,
             visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.flag_outlined, color: Color(store.settings.accentColor)),
+            icon: Icon(Icons.flag_outlined, color: currentAccent()),
             onPressed: () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 2),
           ),
         ],

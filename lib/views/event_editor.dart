@@ -255,9 +255,9 @@ class _EventEditorState extends State<_EventEditor> {
                             }),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: _emoji == em ? Color(s.accentColor).withValues(alpha: 0.3) : null,
+                                color: _emoji == em ? currentAccent().withValues(alpha: 0.3) : null,
                                 borderRadius: BorderRadius.circular(8),
-                                border: _emoji == em ? Border.all(color: Color(s.accentColor)) : null,
+                                border: _emoji == em ? Border.all(color: currentAccent()) : null,
                               ),
                               child: Center(child: Text(em, style: const TextStyle(fontSize: 17))),
                             ),
@@ -433,7 +433,7 @@ class _EventEditorState extends State<_EventEditor> {
                   onTap: () => setState(() => _customColor = null),
                   child: Chip(
                     label: const Text('Celle de la catégorie'),
-                    backgroundColor: _customColor == null ? Color(s.accentColor).withValues(alpha: 0.25) : null,
+                    backgroundColor: _customColor == null ? currentAccent().withValues(alpha: 0.25) : null,
                   ),
                 ),
               ],

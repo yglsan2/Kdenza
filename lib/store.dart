@@ -11,7 +11,6 @@ import 'engine.dart';
 import 'log.dart';
 import 'models.dart';
 import 'recurrence.dart';
-import 'sounds.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -617,10 +616,7 @@ class PlannerStore extends ChangeNotifier {
       final i = events.indexWhere((x) => x.id == id);
       if (i < 0) return;
       events[i] = events[i].copyWith(done: !events[i].done);
-      if (events[i].done) {
-        final cat = categoryOf(events[i]);
-        SoundService.instance.play(cat != null && cat.sound.isNotEmpty ? cat.sound : 'cloche'); // sonnerie de la tâche (ou de l'app)
-      }
+      // plus de « son joué » au cochage : seuls les bruits de gestes (playUi) restent
       await _save();
       await updateOngoingNotification();
       log.debug('toggleDone: id=$id → ${events[i].done}');
@@ -1040,7 +1036,7 @@ class PlannerStore extends ChangeNotifier {
       list.remove(key);
     } else {
       list.add(key);
-      SoundService.instance.play('cloche');
+      // plus de son joué à la coche d'habitude (bruits de gestes uniquement)
     }
     habitDone[id] = list;
     await _save();

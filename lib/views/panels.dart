@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -5,7 +6,6 @@ import '../models.dart';
 import 'dart:async';
 
 import '../engine.dart';
-import '../sounds.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
@@ -15,7 +15,7 @@ import 'widgets.dart' show fmtTime;
 /// rappels groupés par jour avec pastille colorée du jour, cartes arrondies.
 void showRemindersSheet(BuildContext context) {
   final s = store.settings;
-  final accent = Color(s.accentColor);
+  final accent = currentAccent();
   final reminders = store.events
       .where((e) => e.reminderMinutes != null && e.startMinutes != null && !e.done)
       .toList()
@@ -128,7 +128,7 @@ void showRemindersSheet(BuildContext context) {
 /// compteurs en pastilles, activités groupées par jour avec pastille colorée.
 void showFocusSheet(BuildContext context, {required bool month}) {
   final s = store.settings;
-  final accent = Color(s.accentColor);
+  final accent = currentAccent();
   final now = DateTime.now();
   final weekStart = startOfWeekFor(now, s.startOfWeek);
   final range = month
@@ -409,7 +409,7 @@ class _FocusTimerState extends State<_FocusTimer> {
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (_remaining <= 1) {
           _timer?.cancel();
-          SoundService.instance.play('carillon');
+          // plus de son joué (bruits de gestes uniquement)
           setState(() {
             _running = false;
             _remaining = 0;
@@ -439,7 +439,7 @@ class _FocusTimerState extends State<_FocusTimer> {
     final evs = store.eventsOn(day).where((e) => !e.done).toList();
     final tasks = evs.where((e) => e.isTask).toList();
     final timed = evs.where((e) => !e.isTask).toList();
-    final accent = Color(store.settings.accentColor);
+    final accent = currentAccent();
     final mm = (_remaining / 60).floor().toString().padLeft(2, '0');
     final ss = (_remaining % 60).toString().padLeft(2, '0');
     return SafeArea(
@@ -535,7 +535,7 @@ class _FocusTimerState extends State<_FocusTimer> {
 /// et top des tâches ouvertes (★ d'abord).
 void showNowSheet(BuildContext context) {
   final s = store.settings;
-  final accent = Color(s.accentColor);
+  final accent = currentAccent();
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final todayEvents = store.eventsOn(today);
@@ -645,7 +645,7 @@ void showNowSheet(BuildContext context) {
                         body: slot == null
                             ? 'Aucun créneau de 1 h sur 7 jours'
                             : '${DateFormat('EEE d MMM', 'fr').format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
-                        color: const Color(0xFF8B5CF6),
+                        color: currentAccent(),
                       ),
                     );
                   }),

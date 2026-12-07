@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -46,7 +47,7 @@ class DayView extends StatelessWidget {
                       if (s.showWeekNumber)
                         Text('Semaine ${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
                       if (isToday)
-                        Text('Aujourd’hui', style: TextStyle(fontSize: 10, color: Color(s.accentColor), fontWeight: FontWeight.w600)),
+                        Text('Aujourd’hui', style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),

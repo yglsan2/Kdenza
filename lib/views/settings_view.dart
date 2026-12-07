@@ -27,7 +27,7 @@ class SettingsView extends StatelessWidget {
     final s = store.settings;
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
-      body: ListView(
+      body: ListenableBuilder(listenable: store, builder: (context, _) => ListView(
         children: [
           _section(context, 'Apparence'),
           // sélecteur de thèmes nommés avec aperçu (Aviniti noir+néon, Jour clair, etc.)
@@ -309,27 +309,21 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(locale: v)) : null,
             ),
           ),
-          _section(context, 'Sons de l’app'),
+          _section(context, 'Bruits de l’interface'),
+          // interrupteur général : ne concerne QUE les bruits de gestes (playUi)
           SwitchListTile(
             secondary: const Icon(Icons.music_note_outlined),
-            title: const Text('Sons activés'),
+            title: const Text('Bruits activés (touches, glissements…)'),
+            subtitle: const Text('Aucun son « joué » dans l’app : uniquement les bruits des interactions tactiles'),
             value: s.soundEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(soundEnabled: v)),
           ),
-          ListTile(
-            leading: const Icon(Icons.library_music_outlined),
-            title: const Text('Son joué (tâche cochée, bloc posé…)'),
-            trailing: DropdownButton<String>(
-              value: s.soundName,
-              items: availableSounds.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(soundName: v)) : null,
-            ),
-          ),
-          // sons d'interface tactiles (clics, swipes, déposes) — bundle Sonniss GDC, voir assets/sfx/NOTICE.txt
+          // bruits d'interface UNIQUEMENT (touches, glissements, déposes) :
+          // l'app ne « joue » aucun son (plus de marimba/cloche au cochage).
           SwitchListTile(
             secondary: const Icon(Icons.touch_app_outlined),
-            title: const Text('Sons d’interface (clics, swipes, déposes)'),
-            subtitle: const Text('Petits sons tactiles : tap, glissé, pose d’un bloc… (Sonniss GDC, licence libre)'),
+            title: const Text('Bruits d’interface (touches, glissements, déposes)'),
+            subtitle: const Text('Petits bruits tactiles uniquement : tap, glissé, pose d’un bloc… — aucun son joué'),
             value: s.uiSoundsEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(uiSoundsEnabled: v)),
           ),
@@ -798,6 +792,7 @@ class SettingsView extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -133,7 +134,7 @@ class _MiniMonth extends StatelessWidget {
                         : color.withValues(alpha: dark ? 0.18 : 0.30),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
-                      color: isToday ? Color(s.accentColor) : color.withValues(alpha: 0.65),
+                      color: isToday ? currentAccent() : color.withValues(alpha: 0.65),
                       width: isToday ? 2 : 0.8,
                     ),
                   ),
