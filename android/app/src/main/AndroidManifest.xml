@@ -3,6 +3,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Pièces jointes : prendre une photo (caméra) -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Pièces jointes : lire images/fichiers locaux (galerie / fichiers) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <application
         android:label="Kdenza"
         android:name="${applicationName}"
