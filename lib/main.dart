@@ -356,9 +356,13 @@ class _HomeShellState extends State<HomeShell> {
         titleSpacing: 8,
         // le logo contient déjà le nom « Kdenza » : on affiche seulement le
         // wordmark (pas de texte en double) + slogan, le tout dans un encadré
-        // de la couleur d'accent du thème (effet « uni », façon néon)
+        // de la couleur d'accent du thème (effet « uni », façon néon).
+        // HAUTEUR FIXE 44 px = même hauteur que les boutons de l'appbar
+        // (boîtes néon 44×44) : l'encadré est aligné avec tous les autres.
         title: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          key: const ValueKey('brand_box'),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: accent.withValues(alpha: th.dark ? 0.85 : 0.6), width: 1.2),
@@ -366,18 +370,38 @@ class _HomeShellState extends State<HomeShell> {
           ),
           child: LayoutBuilder(
             builder: (ctx, c) {
-              final showSlogan = c.maxWidth > 420;
+              // largeur intérieure de l'encart (padding horizontal 8 de chaque côté)
+              final innerW = (c.maxWidth - 16).clamp(30.0, double.infinity);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    th.dark ? 'assets/branding/kdenza_wordmark_dark.png' : 'assets/branding/kdenza_wordmark_light.png',
-                    height: 20,
-                    fit: BoxFit.fitHeight,
+                  // wordmark ENTIER : FittedBox.scaleDown réduit l'image pour
+                  // qu'elle tienne dans la largeur de l'encart — plus jamais
+                  // de « K » ou de « a » rogné (le PNG fait 1255×55, très large)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: innerW, maxHeight: 22),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Image.asset(
+                        th.dark ? 'assets/branding/kdenza_wordmark_dark.png' : 'assets/branding/kdenza_wordmark_light.png',
+                        key: const ValueKey('brand_wordmark'),
+                      ),
+                    ),
                   ),
-                  if (showSlogan)
-                    const Text('planifier. organiser. maîtriser son temps.', style: TextStyle(fontSize: 9, fontWeight: FontWeight.normal, letterSpacing: 0.4)),
+                  const SizedBox(height: 1),
+                  // slogan sur deux lignes, assez petit pour loger dans l'encart
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: innerW),
+                    child: const Text(
+                      'Planifier, organiser,\nmaîtriser son temps',
+                      style: TextStyle(fontSize: 6.5, height: 1.15, fontWeight: FontWeight.w500, letterSpacing: 0.2),
+                      maxLines: 2,
+                      softWrap: true,
+                    ),
+                  ),
                 ],
               );
             },

@@ -1569,6 +1569,29 @@ group('thèmes nommés', () {
       expect(tester.takeException(), isNull);
       expect(find.byType(BlockWeekGrid), findsOneWidget);
     });
+
+    testWidgets('appbar : l’encadré logo fait 44 px de haut comme les boutons, wordmark entier + slogan 2 lignes', (tester) async {
+      await pumpPhone(tester);
+      final box = find.byKey(const ValueKey('brand_box'));
+      expect(box, findsOneWidget);
+      final boxSize = tester.getSize(box);
+      // même hauteur que les boutons d'action (boîtes néon 44×44)
+      expect(boxSize.height, 44);
+      final btn = find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)).first;
+      expect(tester.getSize(btn).height, 44);
+      // le wordmark tient ENTIER dans la largeur intérieure de l'encadré (K et « a » visibles)
+      // NB : on mesure le FittedBox (taille réellement affichée après scaleDown),
+      // pas l'Image dont la RenderBox garde la taille naturelle du PNG
+      final img = find.byKey(const ValueKey('brand_wordmark'));
+      expect(img, findsOneWidget);
+      final fitted = find.ancestor(of: img, matching: find.byType(FittedBox)).first;
+      final imgSize = tester.getSize(fitted);
+      expect(imgSize.width, lessThanOrEqualTo(boxSize.width - 16 + 0.5));
+      expect(imgSize.height, lessThanOrEqualTo(22 + 0.5));
+      // slogan présent sur deux lignes
+      expect(find.text('Planifier, organiser,\nmaîtriser son temps'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('mentions légales / licence / conformité', () {
