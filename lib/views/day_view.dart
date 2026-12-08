@@ -223,7 +223,7 @@ class _DayViewState extends State<DayView> {
               if (tasks.isNotEmpty) ...[
                 _section(context, 'Tâches'),
                 for (final e in tasks)
-                  EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+                  EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {}))),
               ],
               // timeline horaire : même plage que la grille semaine (ex. 8 h → 0 h)
               _section(context, 'Horaires'),
@@ -310,7 +310,7 @@ class _DayViewState extends State<DayView> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       )
-                                    : EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+                                    : EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {}))),
                               const SizedBox(height: 4),
                             ],
                           ),

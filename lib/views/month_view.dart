@@ -334,7 +334,7 @@ class _MonthViewState extends State<MonthView> {
                   Text('${evts.length} bloc(s)', style: const TextStyle(fontSize: 10, color: Colors.grey)),
                 ]),
                 const SizedBox(height: 4),
-                for (final e in evts) EventTile(event: e, store: store, onTap: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: widget.onOpenDay)),
+                for (final e in evts) EventTile(event: e, store: store, onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: widget.onOpenDay))),
                 for (final m in misc)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),

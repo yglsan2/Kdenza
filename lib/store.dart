@@ -1390,6 +1390,28 @@ List<String> splitMenuCourses(String text) {
     notifyListeners();
   }
 
+  /// Fiche contact de l'invité : enregistre sa date de naissance et crée/met à jour
+  /// l'anniversaire récurrent 🎂 (affiché chaque année à cette date, rappels hors tableau).
+  Future<void> setInviteBirthday(String inviteName, DateTime birth) async {
+    const id = 'anniv_invite';
+    final item = MiscItem(id: id, title: '🎂 Anniversaire de $inviteName', kind: 'anniversaire', date: birth);
+    final i = misc.indexWhere((m) => m.id == id);
+    if (i >= 0) {
+      misc[i] = item;
+    } else {
+      misc.add(item);
+    }
+    await _save();
+    notifyListeners();
+  }
+
+  /// Supprime l'anniversaire auto de l'invité (si la date de naissance est retirée).
+  Future<void> clearInviteBirthday() async {
+    misc.removeWhere((m) => m.id == 'anniv_invite');
+    await _save();
+    notifyListeners();
+  }
+
   /// Enregistre la semaine [weekStart] comme semaine type [name].
   Future<void> saveWeekAsTemplate(String name, DateTime weekStart) async {
     final evs = <Map<String, dynamic>>[];

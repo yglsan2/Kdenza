@@ -19,7 +19,7 @@ import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
-import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker;
+import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
@@ -430,25 +430,26 @@ group('édition des horaires', () {
     ))));
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.textContaining('Appel 15 min'));
+    await tester.ensureVisible(find.textContaining('📞 Appel · 15 min'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Appel 15 min'));
+    await tester.tap(find.textContaining('📞 Appel · 15 min'));
     await tester.pumpAndSettle();
     // titre rempli + mode horaire + fin = début + 15 min (le menu Fin l'affiche)
-    expect(find.widgetWithText(TextField, 'Appel'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '📞 Appel'), findsOneWidget);
     final finField = find.byType(DropdownButtonFormField<int>).at(1); // [0]=Début, [1]=Fin, [2]=Priorité
     final finBtn = find.descendant(of: finField, matching: find.byType(DropdownButton<int>));
     expect(tester.widget<DropdownButton<int>>(finBtn).value, 9 * 60 + 15);
     // et le TEXTE affiché dans le menu Fin est bien « 09:15 » (rien ne « bugue » visuellement)
     expect(find.descendant(of: finBtn, matching: find.text('09:15')), findsOneWidget); // début par défaut 9 h
     // enregistrer : persisté
-    await tester.enterText(find.widgetWithText(TextField, 'Appel'), 'Appel client');
+    await tester.enterText(find.widgetWithText(TextField, '📞 Appel'), '📞 Appel client');
     await tester.ensureVisible(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     final e = store.events.single;
     expect(e.title, 'Appel client');
+    expect(e.emoji, '📞'); // l'emoji de la puce est extrait dans le champ emoji
     expect(e.endMinutes! - e.startMinutes!, 15);
     expect(tester.takeException(), isNull);
   });
@@ -1668,6 +1669,120 @@ group('thèmes nommés', () {
       expect(logCount, 1); // le callback sain s’exécute toujours
     });
   });
+group('fiche détail zoom (tap) & catalogue produits', () {
+  testWidgets('tap sur un bloc = fiche détail zoomée ; Modifier rouvre l’éditeur ; sous-tâche cochable', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(
+      id: 'ev_zoom',
+      title: 'Cours de tennis',
+      date: DateTime(today.year, today.month, today.day),
+      startMinutes: 9 * 60,
+      endMinutes: 10 * 60,
+      emoji: '🎾',
+      reminderMinutes: 30,
+      subtasks: const [SubTask(id: 'st1', text: 'Préparer le sac'), SubTask(id: 'st2', text: 'Réserver le court')],
+    ));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showEventDetailSheet(ctx, store, store.events.single, onEdit: () => showEventEditor(ctx, store, event: store.events.single, onOpenDay: (_) {})),
+        child: const Text('zoom'),
+      )),
+    ))));
+    await tester.tap(find.text('zoom'));
+    await tester.pumpAndSettle();
+    // fiche zoom : grand titre + emoji + pastilles (rappel, sous-tâches)
+    expect(find.text('🎾'), findsOneWidget); // grand emoji du zoom
+    expect(find.text('Cours de tennis'), findsOneWidget); // grand titre
+    expect(find.textContaining('Rappel'), findsOneWidget);
+    expect(find.text('☑ Sous-tâches 0/2'), findsOneWidget);
+    // cocher une sous-tâche dans la fiche met à jour le store
+    await tester.tap(find.byType(Checkbox).at(1)); // tap direct sur la case de la 2e sous-tâche
+    await tester.pumpAndSettle();
+    expect(store.events.single.subtaskProgress, (1, 2));
+    expect(find.text('☑ Sous-tâches 1/2'), findsOneWidget);
+    // Modifier -> ouvre l'éditeur (bouton Enregistrer)
+    await tester.ensureVisible(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modifier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('catalogue produits d’un magasin : un tap ajoute le produit à l’inbox avec le shopId', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addShop('Carrefour', 0xFF1E88E5);
+    final shop = store.shops.single;
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showProductCatalogDialog(ctx, store, shop.id),
+        child: const Text('catalogue'),
+      )),
+    ))));
+    await tester.tap(find.text('catalogue'));
+    await tester.pumpAndSettle();
+    // les rayons Noublipo sont présents
+    expect(find.textContaining('Fruits'), findsWidgets);
+    expect(find.textContaining('Boulangerie'), findsWidgets);
+    expect(find.textContaining('Hygiène & soins'), findsWidgets);
+    // tap sur un produit -> inbox avec magasin
+    await tester.ensureVisible(find.text('Baguette').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Baguette').first);
+    await tester.pumpAndSettle();
+    expect(store.inbox.length, 1);
+    expect(store.inbox.single.text, 'Baguette');
+    expect(store.inbox.single.shopId, shop.id);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('anniversaire de l’invité : setInviteBirthday crée une entrée 🎂 dans les divers', () async {
+    store = PlannerStore(notifications: null);
+    await store.setInviteBirthday('Sarah', DateTime(1990, 5, 12));
+    final anniv = store.misc.where((m) => m.kind == 'anniversaire').toList();
+    expect(anniv, hasLength(1));
+    expect(anniv.single.title, contains('Sarah'));
+    expect(anniv.single.title, contains('🎂'));
+    expect(anniv.single.date, DateTime(1990, 5, 12));
+    // clearInviteBirthday la retire
+    await store.clearInviteBirthday();
+    expect(store.misc.where((m) => m.kind == 'anniversaire'), isEmpty);
+  });
+
+  testWidgets('un bloc avec rappel affiche la cloche 🔔 dans la grille semaine', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(
+      id: 'ev_bell',
+      title: 'Réunion',
+      date: DateTime(today.year, today.month, today.day),
+      startMinutes: 14 * 60,
+      endMinutes: 15 * 60,
+      reminderMinutes: 15,
+    ));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(BlockWeekGrid), findsOneWidget);
+    // cloche 🔔 visible sur le bloc (icône en bloc haut, « 🔔 » en ligne sinon)
+    final hasBellIcon = find.byIcon(Icons.notifications_active).evaluate().isNotEmpty;
+    final hasBellText = find.textContaining('🔔').evaluate().isNotEmpty;
+    expect(hasBellIcon || hasBellText, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+});
 }
 
 class _ShellProbe extends StatelessWidget {

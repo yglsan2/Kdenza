@@ -300,7 +300,8 @@ class _EventEditorState extends State<_EventEditor> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
             ),
-            // modèles rapides + titres récents (façon Ezenda) : chips sous le titre
+            // modèles rapides + titres récents (façon Ezenda) : chips sous le titre,
+            // chacune avec son émoji (👥 réunion, 🎯 focus, 📞 appel, 🔒 perso privé)
             if (widget.event == null) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -308,18 +309,19 @@ class _EventEditorState extends State<_EventEditor> {
                 runSpacing: 6,
                 children: [
                   for (final tpl in const [
-                    ('Réunion', 30), ('Focus', 120), ('Appel', 15), ('Perso', 60),
+                    ('👥', 'Réunion', 30), ('🎯', 'Focus', 120), ('📞', 'Appel', 15), ('🔒', 'Perso', 60),
                   ])
                     ActionChip(
-                      label: Text('${tpl.$1} ${tpl.$2} min'),
-                      tooltip: 'Remplit le titre « ${tpl.$1} » et règle la durée à ${tpl.$2} min (fin ${fmtTime(context, (_start + tpl.$2).clamp(0, 1440), s.use24h)})',
+                      label: Text('${tpl.$1} ${tpl.$2} · ${tpl.$3} min'),
+                      tooltip: 'Remplit le titre « ${tpl.$2} » ${tpl.$1} et règle la durée à ${tpl.$3} min (fin ${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24h)})',
                       avatar: const Icon(Icons.bolt, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
-                        _title.text = tpl.$1;
-                        _title.selection = TextSelection.collapsed(offset: tpl.$1.length);
+                        // l'emoji en tête du titre sera extrait dans le champ emoji à l'enregistrement
+                        _title.text = '${tpl.$1} ${tpl.$2}';
+                        _title.selection = TextSelection.collapsed(offset: _title.text.length);
                         _timed = true;
-                        _end = (_start + tpl.$2).clamp(0, 1440);
+                        _end = (_start + tpl.$3).clamp(0, 1440);
                       }),
                     ),
                   for (final rt in widget.store.recentTitles.take(8))
@@ -421,6 +423,18 @@ class _EventEditorState extends State<_EventEditor> {
                 setState(() => _shopId = v);
               },
             ),
+            // produits habituels du magasin choisi (catalogue alimentaire + hygiène/ménage)
+            if (_shopId != null) ...[
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
+                  label: Text('Produits habituels de ${widget.store.shopOf(_shopId!)?.name ?? 'ce magasin'}…'),
+                  onPressed: () => showProductCatalogDialog(context, widget.store, _shopId!),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             // code couleur : catégories
             Text('Couleur', style: Theme.of(context).textTheme.labelLarge),

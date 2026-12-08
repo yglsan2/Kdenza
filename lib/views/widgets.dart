@@ -1,8 +1,10 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:intl/intl.dart';
 
 import '../emojis.dart';
+import '../products_catalog.dart';
 import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
@@ -682,6 +684,296 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
           child: const Text('OK'),
         ),
       ],
+    );
+  }
+}
+
+/// ============================================================================
+/// Catalogue de produits habituels d'un magasin (alimentaire, hygiène, ménage).
+/// Taper un produit l'ajoute à la boîte de réception avec le magasin choisi.
+/// ============================================================================
+Future<void> showProductCatalogDialog(BuildContext context, PlannerStore store, String shopId) async {
+  final shop = store.shopOf(shopId);
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Row(children: [
+        if (shop != null) Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(shop.color), shape: BoxShape.circle)),
+        Expanded(child: Text('Produits habituels — ${shop?.name ?? ''}', style: const TextStyle(fontSize: 16))),
+      ]),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final c in productCatalog) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 4),
+                  child: Text('${c.emoji} ${c.name}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final p in c.products)
+                      ActionChip(
+                        label: Text(p, style: const TextStyle(fontSize: 11)),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () async {
+                          await store.addInboxItem(p, shopId: shopId);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                              content: Text('« $p » ajouté à la boîte de réception (${shop?.name ?? 'magasin'})'),
+                              duration: const Duration(seconds: 2),
+                            ));
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Fermer')),
+      ],
+    ),
+  );
+}
+
+/// ============================================================================
+/// Fiche détail « zoom » d'un bloc, ouverte au TAP simple (façon Aviniti /
+/// Structured) : grand emoji + titre, pastilles d'infos (catégorie, horaires,
+/// rappel, priorité, magasin, récurrence…), note, checklist de sous-tâches
+/// interactive, et boutons Modifier / Supprimer / Fermer.
+/// DOUBLE-TAP sur la fiche = dézoom (ferme la fiche).
+/// L'appui long, lui, ouvre directement l'éditeur (voir _EventBlock / tuiles).
+/// ============================================================================
+Future<void> showEventDetailSheet(
+  BuildContext context,
+  PlannerStore store,
+  PlannerEvent event, {
+  void Function()? onEdit,
+}) {
+  SoundService.instance.playUi('pickup'); // son d'ouverture du zoom
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => _EventDetailSheet(store: store, eventId: event.id, onEdit: onEdit),
+  );
+}
+
+class _EventDetailSheet extends StatelessWidget {
+  const _EventDetailSheet({required this.store, required this.eventId, this.onEdit});
+  final PlannerStore store;
+  final String eventId;
+  final void Function()? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final e = store.events.where((x) => x.id == eventId).firstOrNull;
+        if (e == null) {
+          // événement supprimé entre-temps : on ferme la fiche proprement
+          WidgetsBinding.instance.addPostFrameCallback((_) { if (context.mounted) Navigator.of(context).pop(); });
+          return const SizedBox.shrink();
+        }
+        final s = store.settings;
+        final cat = store.categoryOf(e);
+        final shop = store.shopOf(e.shopId);
+        final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : const Color(0xFF90A4AE));
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final dayLabel = DateFormat('EEEE d MMM', 'fr').format(e.date);
+        final timeLabel = e.startMinutes == null
+            ? 'Tâche (hors planning)'
+            : '${fmtTime(context, e.startMinutes!, s.use24h)}${e.endMinutes != null ? ' – ${fmtTime(context, e.endMinutes!, s.use24h)}' : ''}';
+        final recLabel = switch (e.recurrence.freq) {
+          RecurrenceFreq.none => null,
+          RecurrenceFreq.daily => '🔁 Tous les jours',
+          RecurrenceFreq.weekly => '🔁 Chaque semaine',
+          RecurrenceFreq.monthly => '🔁 Chaque mois',
+          RecurrenceFreq.yearly => '🔁 Chaque année',
+        };
+        final ownerLabel = e.owner == 'invite' ? '👤 ${s.profileNameInvite}' : '👤 ${profileMoiLabel(s)}';
+
+        return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ---- grand titre + emoji (la partie « zoom ») ----
+                    // double-tap sur l'en-tête = dézoom (ferme la fiche), sans
+                    // avaler les taps des cases à cocher en dessous
+                    GestureDetector(
+                      onDoubleTap: () {
+                        SoundService.instance.playUi('drop'); // dézoom = son de dépose
+                        Navigator.of(context).pop();
+                      },
+                      child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (e.emoji != null)
+                          Text(e.emoji!, style: const TextStyle(fontSize: 40)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '${e.carried ? '↷ ' : ''}${e.title}',
+                            style: TextStyle(
+                              fontSize: 24 * s.fontScale,
+                              fontWeight: FontWeight.w800,
+                              decoration: e.done ? TextDecoration.lineThrough : null,
+                              color: e.done ? Colors.grey : null,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Fermer (double-tap sur le titre aussi)',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    // ---- pastilles d'infos ----
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _infoChip(context, Icons.calendar_today, dayLabel, color: color),
+                        _infoChip(context, Icons.schedule, timeLabel),
+                        if (cat != null)
+                          _infoChip(context, Icons.label_outline, cat.name, color: Color(cat.color)),
+                        if (e.reminderMinutes != null)
+                          _infoChip(context, Icons.notifications_active, 'Rappel ${formatReminder(e.reminderMinutes)} avant'),
+                        if (e.priority > 0)
+                          _infoChip(context, e.priority >= 2 ? Icons.star : Icons.star_outline,
+                              e.priority >= 2 ? 'Priorité haute' : 'Priorité basse',
+                              color: const Color(0xFFFFB300)),
+                        if (shop != null) _infoChip(context, Icons.storefront, shop.name, color: Color(shop.color)),
+                        if (recLabel != null) _infoChip(context, Icons.repeat, recLabel),
+                        _infoChip(context, Icons.person_outline, ownerLabel),
+                        if (e.isTask)
+                          _infoChip(context, e.done ? Icons.check_box : Icons.check_box_outline_blank, e.done ? 'Fait ✓' : 'À faire'),
+                      ],
+                    ),
+                    // ---- note ----
+                    if (e.note.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('Note', style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(e.note, style: const TextStyle(fontSize: 14)),
+                      ),
+                    ],
+                    // ---- checklist interactive des sous-tâches ----
+                    if (e.subtasks.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('☑ Sous-tâches ${e.subtaskProgress.$1}/${e.subtaskProgress.$2}',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      const SizedBox(height: 2),
+                      ...e.subtasks.map((st) => CheckboxListTile(
+                            value: st.done,
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              st.text,
+                              style: TextStyle(decoration: st.done ? TextDecoration.lineThrough : null, color: st.done ? Colors.grey : null),
+                            ),
+                            onChanged: (v) async {
+                              SoundService.instance.playUi(v == true ? 'confirm' : 'click');
+                              final updated = [for (final x in e.subtasks) x.id == st.id ? x.copyWith(done: v ?? false) : x];
+                              await store.updateEvent(e.copyWith(subtasks: updated));
+                            },
+                          )),
+                    ],
+                    const SizedBox(height: 14),
+                    // ---- actions ----
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('Modifier'),
+                            onPressed: () {
+                              SoundService.instance.playUi('click');
+                              Navigator.of(context).pop();
+                              onEdit?.call();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          tooltip: 'Supprimer',
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          onPressed: () async {
+                            SoundService.instance.playUi('drop'); // suppression = son de dépose
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (dctx) => AlertDialog(
+                                title: Text('Supprimer « ${e.title} » ?'),
+                                content: const Text('Le bloc sera retiré du planning (récurrence comprise).'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Annuler')),
+                                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Supprimer')),
+                                ],
+                              ),
+                            );
+                            if (ok == true) {
+                              if (context.mounted) Navigator.of(context).pop();
+                              await store.removeEvent(e.id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Supprimé'),
+                                    duration: const Duration(seconds: 3),
+                                    action: SnackBarAction(label: 'Annuler', onPressed: () => store.undoRemove()),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Fermer'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        );
+      },
+    );
+  }
+
+  Widget _infoChip(BuildContext context, IconData icon, String label, {Color? color}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Chip(
+      avatar: Icon(icon, size: 15, color: color ?? (dark ? Colors.white70 : Colors.black54)),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      visualDensity: VisualDensity.compact,
+      backgroundColor: color?.withValues(alpha: 0.12) ?? (dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
+      side: BorderSide(color: color?.withValues(alpha: 0.4) ?? Colors.transparent),
     );
   }
 }

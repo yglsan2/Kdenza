@@ -442,6 +442,10 @@ class PlannerSettings {
     this.dayZoom = 1.0, // zoom du texte en vue Jour (0.8..2.5, réglable A-/A+)
     this.profileNameMoi = 'Moi', // nom du 1er planning local
     this.profileNameInvite = 'Invité', // nom du 2e planning local (ex. 'Sarah')
+    this.inviteAddress = '', // fiche contact de l'invité : adresse
+    this.invitePhone = '', // téléphone
+    this.inviteBirthdate, // date de naissance 'aaaa-mm-jj' (null = non renseignée) → anniversaire 🎂 auto
+    this.inviteNotes = '', // notes libres sur l'invité
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -497,6 +501,10 @@ class PlannerSettings {
   final double dayZoom; // zoom texte vue Jour
   final String profileNameMoi; // nom du planning « moi »
   final String profileNameInvite; // nom du planning invité
+  final String inviteAddress; // fiche contact invité : adresse
+  final String invitePhone; // téléphone
+  final String? inviteBirthdate; // 'aaaa-mm-jj' → anniversaire 🎂 auto
+  final String inviteNotes; // notes libres
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -569,6 +577,10 @@ class PlannerSettings {
     double? dayZoom,
     String? profileNameMoi,
     String? profileNameInvite,
+    String? inviteAddress,
+    String? invitePhone,
+    String? inviteBirthdate,
+    String? inviteNotes,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -630,6 +642,10 @@ class PlannerSettings {
           final v = (profileNameInvite ?? this.profileNameInvite).trim();
           return v.isEmpty ? 'Invité' : v;
         }(),
+        inviteAddress: (inviteAddress ?? this.inviteAddress).trim(),
+        invitePhone: (invitePhone ?? this.invitePhone).trim(),
+        inviteBirthdate: inviteBirthdate ?? this.inviteBirthdate,
+        inviteNotes: (inviteNotes ?? this.inviteNotes).trim(),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -686,6 +702,10 @@ class PlannerSettings {
         'dayZoom': dayZoom,
         'profileNameMoi': profileNameMoi,
         'profileNameInvite': profileNameInvite,
+        'inviteAddress': inviteAddress,
+        'invitePhone': invitePhone,
+        'inviteBirthdate': inviteBirthdate,
+        'inviteNotes': inviteNotes,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -751,6 +771,10 @@ class PlannerSettings {
         // migration : l'ancien libellé « Toi » (avant renommage en « Moi ») est remplacé
         profileNameMoi: ((j['profileNameMoi'] as String?) ?? 'Moi') == 'Toi' ? 'Moi' : (j['profileNameMoi'] as String?) ?? 'Moi',
         profileNameInvite: (j['profileNameInvite'] as String?) ?? 'Invité', // migration v18
+        inviteAddress: (j['inviteAddress'] as String?) ?? '',
+        invitePhone: (j['invitePhone'] as String?) ?? '',
+        inviteBirthdate: j['inviteBirthdate'] as String?,
+        inviteNotes: (j['inviteNotes'] as String?) ?? '',
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,

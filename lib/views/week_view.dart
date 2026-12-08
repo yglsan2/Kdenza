@@ -40,20 +40,43 @@ class _WeekViewState extends State<WeekView> {
     setState(() => _weekStart = addDays(_weekStart, 7 * weeks));
   }
 
-  /// Renomme les deux plannings locaux (ex. « Moi » / « Sarah »).
+  /// Fiche des deux plannings locaux : noms + fiche contact de l'invité
+  /// (adresse, téléphone, date de naissance → anniversaire 🎂 auto, notes).
   Future<void> _renameProfiles(BuildContext context, PlannerSettings s) async {
     final moi = TextEditingController(text: s.profileNameMoi);
     final invite = TextEditingController(text: s.profileNameInvite);
+    final address = TextEditingController(text: s.inviteAddress);
+    final phone = TextEditingController(text: s.invitePhone);
+    final birth = TextEditingController(
+      text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!),
+    );
+    final notes = TextEditingController(text: s.inviteNotes);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nommer les deux plannings'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: moi, decoration: const InputDecoration(labelText: 'Premier planning (vous)'), autofocus: true),
-            TextField(controller: invite, decoration: const InputDecoration(labelText: 'Second planning (ex. Sarah, coloc…)')),
-          ],
+        title: const Text('Deux plannings + fiche de l’invité'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: moi, decoration: const InputDecoration(labelText: 'Premier planning (vous)'), autofocus: true),
+              TextField(controller: invite, decoration: const InputDecoration(labelText: 'Invité (ex. Sarah, coloc…)')),
+              const SizedBox(height: 8),
+              const Align(alignment: Alignment.centerLeft, child: Text('Fiche contact de l’invité', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+              TextField(controller: address, decoration: const InputDecoration(labelText: 'Adresse', prefixIcon: Icon(Icons.location_on_outlined, size: 18))),
+              TextField(controller: phone, decoration: const InputDecoration(labelText: 'Téléphone', prefixIcon: Icon(Icons.phone_outlined, size: 18)), keyboardType: TextInputType.phone),
+              TextField(
+                controller: birth,
+                decoration: const InputDecoration(
+                  labelText: 'Date de naissance (jj/mm/aaaa)',
+                  hintText: 'ex. 14/07/1990 → anniversaire 🎂 chaque année',
+                  prefixIcon: Icon(Icons.cake_outlined, size: 18),
+                ),
+                keyboardType: TextInputType.datetime,
+              ),
+              TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (allergies, préférences…)'), maxLines: 2),
+            ],
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -62,7 +85,22 @@ class _WeekViewState extends State<WeekView> {
       ),
     );
     if (ok == true) {
-      store.updateSettings(s.copyWith(profileNameMoi: moi.text, profileNameInvite: invite.text));
+      final parsed = _parseBirthFr(birth.text);
+      store.updateSettings(s.copyWith(
+        profileNameMoi: moi.text,
+        profileNameInvite: invite.text,
+        inviteAddress: address.text,
+        invitePhone: phone.text,
+        inviteBirthdate: parsed?.toIso8601String().substring(0, 10),
+        inviteNotes: notes.text,
+      ));
+      // anniversaire 🎂 auto (créé ou mis à jour), ou supprimé si champ vide
+      final name = invite.text.trim().isEmpty ? 'l’invité' : invite.text.trim();
+      if (parsed != null) {
+        await store.setInviteBirthday(name, parsed);
+      } else {
+        await store.clearInviteBirthday();
+      }
     }
   }
 
@@ -318,7 +356,7 @@ class _DayColumn extends StatelessWidget {
                             event: e,
                             store: store,
                             compact: true,
-                            onTap: () => showEventEditor(context, store, event: e, onOpenDay: onOpenDay),
+                            onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, onOpenDay: onOpenDay)),
                           ),
                         ),
                       if (events.isEmpty)
@@ -402,4 +440,24 @@ class CategoryStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Parse une date de naissance saisie en « jj/mm/aaaa » (tolérant : « 14/7/90 » aussi).
+DateTime? _parseBirthFr(String v) {
+  final m = RegExp(r'^(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{2,4})$').firstMatch(v.trim());
+  if (m == null) return null;
+  var y = int.parse(m.group(3)!);
+  if (y < 100) y += y >= 30 ? 1900 : 2000; // 90 → 1990, 05 → 2005
+  try {
+    return DateTime(y, int.parse(m.group(2)!), int.parse(m.group(1)!));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Formate une date ISO 'aaaa-mm-jj' en « jj/mm/aaaa » pour le champ de saisie.
+String _fmtBirthFr(String iso) {
+  final d = DateTime.tryParse(iso);
+  if (d == null) return iso;
+  return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 }

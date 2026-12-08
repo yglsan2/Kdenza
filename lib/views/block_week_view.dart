@@ -1,11 +1,13 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Feedback;
 import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../store.dart';
 import '../sounds.dart';
 import 'event_editor.dart';
+import 'widgets.dart';
 
 /// Grille **time-blocking** façon Aviniti (fork libre) :
 /// - jours en pastilles pleines de la couleur du jour (« LUN » + « 20 nov »,
@@ -397,12 +399,19 @@ class _EventBlockState extends State<_EventBlock> {
       right: 2.5,
       height: height,
       child: Tooltip(
-        message: 'Modifier ce bloc (tap) · déplacer : geste vertical · redimensionner : poignée du bas',
+        message: 'Zoom sur le bloc (tap) · éditer (appui long) · déplacer : geste vertical · redimensionner : poignée du bas',
         child: GestureDetector(
         // drag vertical du corps = déplacer le bloc dans la journée
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
         onVerticalDragEnd: (_) => _commit(),
-        onTap: () => showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay),
+        // tap simple = fiche détail zoomée (double-tap sur la fiche = dézoom)
+        onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay)),
+        // appui long = édition directe (modification / suppression)
+        onLongPress: () {
+          Feedback.forLongPress(context);
+          SoundService.instance.playUi('pickup');
+          showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay);
+        },
         child: LayoutBuilder(
           builder: (context, bc) {
             final narrow = bc.maxWidth < 46;
@@ -454,13 +463,20 @@ class _EventBlockState extends State<_EventBlock> {
                                     ),
                                   ),
                                 ),
-                                Text(_hm(end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                                Row(children: [
+                                  Text(_hm(end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                                  // symbole de rappel 🔔 si un rappel est posé sur le bloc
+                                  if (e.reminderMinutes != null) ...[
+                                    const SizedBox(width: 3),
+                                    const Icon(Icons.notifications_active, size: 8, color: Colors.white70),
+                                  ],
+                                ]),
                               ],
                             )
                           // bloc court : titre + plage horaire sur une ligne
                           : Center(
                               child: Text(
-                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}',
+                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
