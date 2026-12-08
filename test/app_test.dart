@@ -2355,9 +2355,17 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.byType(MonthView), findsOneWidget);
       expect(breadcrumb(), findsNothing); // le switch de vue n'empile pas
 
-      // drill-down : tap sur un jour du calendrier → le chip contextuel apparaît « Calendrier › Jour »
+      // tap sur un jour du calendrier → fenêtre de CRÉATION en modal (on reste en vue Calendrier)
       final today = DateTime.now();
       await tester.tap(find.text('${today.day}').first); // cellule du jour courant
+      await tester.pumpAndSettle();
+      expect(find.text('Enregistrer'), findsOneWidget); // éditeur de création ouvert en modal
+      expect(find.byType(MonthView), findsOneWidget); // la vue Calendrier reste derrière
+      await tester.tap(find.byTooltip('Fermer sans enregistrer'));
+      await tester.pumpAndSettle();
+
+      // appui long sur le jour → drill-down vers la vue Jour (chip « Calendrier › Jour »)
+      await tester.longPress(find.text('${today.day}').first);
       await tester.pumpAndSettle();
       expect(find.byType(DayView), findsOneWidget);
       expect(breadcrumb(), findsOneWidget); // visible en profondeur
@@ -2372,7 +2380,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(breadcrumb(), findsNothing); // retour à un seul niveau → barre masquée
 
       // drill-down à nouveau puis bouton ‹ retour → dépile
-      await tester.tap(find.text('${today.day}').first);
+      await tester.longPress(find.text('${today.day}').first);
       await tester.pumpAndSettle();
       expect(find.byType(DayView), findsOneWidget);
       expect(breadcrumb(), findsOneWidget);
@@ -2565,6 +2573,46 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.byType(DayView), findsOneWidget);
       expect(store.settings.acalendarMode, isTrue); // toujours mode calendrier
       expect(find.text('HORAIRES'), findsNothing); // vue Jour en style calendrier (pas la timeline block)
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+    });
+
+
+    testWidgets('8e case de l’agenda : mini-mois COMPLET visible (42 jours, ex. L30…D10) + tap sur le titre = bascule vers la frise de la semaine', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch)); // mode Calendrier
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaView), findsOneWidget);
+      // mois en cours : la grille complète déborde sur les mois voisins
+      final now = DateTime.now();
+      final month = DateTime(now.year, now.month, 1);
+      final grid = fullMonthGrid(month, 1);
+      String lbl(DateTime d) => '${DateFormat('E', 'fr').format(d).substring(0, 1).toUpperCase()}${d.day}';
+      // 1er et dernier jours de la grille : s'ils sont rendus, les 6 lignes tiennent à l'écran
+      if (grid.first.month != now.month) {
+        expect(find.text(lbl(grid.first)), findsOneWidget, reason: 'mini-cal : ${lbl(grid.first)} (mois précédent) doit être visible');
+      }
+      if (grid.last.month != now.month) {
+        expect(find.text(lbl(grid.last)), findsOneWidget, reason: 'mini-cal : ${lbl(grid.last)} (mois suivant) doit être visible en dernière ligne');
+      }
+      // bascule : tap sur le titre du mini-cal → frise de la semaine (créneaux occupés)
+      final monthTitle = DateFormat('MMMM yyyy', 'fr').format(month);
+      await tester.tap(find.text(monthTitle));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Semaine '), findsWidgets); // titre de la frise
+      expect(find.text(monthTitle), findsNothing); // le mini-mois est masqué
+      // re-tap sur le titre de la frise (dans la 8e case) → retour au mini-mois
+      final weekStart = startOfWeekFor(now, 1);
+      final friseTitle = 'Semaine ${DateFormat('w', 'fr').format(weekStart)} · ${DateFormat('d MMM', 'fr').format(weekStart)}';
+      await tester.tap(find.text(friseTitle));
+      await tester.pumpAndSettle();
+      expect(find.text(monthTitle), findsOneWidget);
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     });

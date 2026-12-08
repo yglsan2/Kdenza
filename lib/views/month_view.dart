@@ -191,9 +191,14 @@ class _MonthViewState extends State<MonthView> {
     // grille TOUJOURS complète : 42 cellules (6 semaines), trous remplis avec les
     // jours du mois précédent / suivant affichés en grisé — plus de case vide
     final grid = fullMonthGrid(first, s.startOfWeek);
-    return GridView.builder(
+    // 6 lignes toujours visibles : hauteur de cellule = hauteur dispo / 6
+    return LayoutBuilder(
+      builder: (context, c) {
+        final rowH = (c.maxHeight / 6).clamp(44.0, 96.0);
+        return GridView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, childAspectRatio: 0.9),
+      // 6 lignes de hauteur maxH/6 : tout le mois tient à l'écran (scrollable si vraiment trop petit)
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisExtent: rowH),
       itemCount: grid.length,
       itemBuilder: (context, index) {
         final day = grid[index];
@@ -214,12 +219,17 @@ class _MonthViewState extends State<MonthView> {
                         ? (dark ? Colors.redAccent.withValues(alpha: 0.14) : Colors.redAccent.withValues(alpha: 0.08))
                         : dayColor.withValues(alpha: dark ? 0.12 : 0.16);
         return InkWell(
-          onTap: () => widget.onOpenDay(day),
-          // appui long : ajout rapide d'un événement directement à cette date
+          // TAP = fenêtre contextuelle de CRÉATION (tâche / shopping list) en modal :
+          // on reste dans la vue calendrier, on ne navigue pas vers la vue Jour.
+          onTap: () {
+            SoundService.instance.playUi('click');
+            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+          },
+          // appui long = voir le détail du jour (vue Jour)
           onLongPress: () {
             HapticFeedback.mediumImpact();
             SoundService.instance.playUi('longpress');
-            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+            widget.onOpenDay(day);
           },
           borderRadius: BorderRadius.circular(10),
           child: Tooltip(
@@ -307,6 +317,8 @@ class _MonthViewState extends State<MonthView> {
           ),
           ),
         );
+      },
+    );
       },
     );
   }

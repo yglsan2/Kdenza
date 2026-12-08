@@ -193,10 +193,14 @@ class _MiniMonth extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Expanded(
-          child: GridView.builder(
+          child: LayoutBuilder(
+            builder: (context, bc) {
+              // les 6 lignes tiennent dans la carte : hauteur de ligne = dispo / 6
+              final rowH = (bc.maxHeight / 6).clamp(11.0, 20.0);
+              return GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
             // 8 colonnes : n° de semaine (à gauche, façon calendrier classique) + 7 jours
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 0.5, crossAxisSpacing: 0.5),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 0.5, crossAxisSpacing: 0.5, mainAxisExtent: rowH),
             itemCount: 48, // 6 lignes complètes × 8 colonnes (n° de semaine + 7 jours)
             itemBuilder: (context, index) {
               final row = index ~/ 8;
@@ -266,6 +270,8 @@ class _MiniMonth extends StatelessWidget {
                 ),
                 ),
               );
+            },
+          );
             },
           ),
         ),
