@@ -1,4 +1,5 @@
 import '../palette.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -6,6 +7,7 @@ import '../models.dart';
 import 'dart:async';
 
 import '../engine.dart';
+import '../sounds.dart' show SoundService, availableSounds;
 import '../store.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
@@ -117,11 +119,127 @@ void showRemindersSheet(BuildContext context) {
                       },
                     ),
             ),
+            const Divider(height: 1),
+            _AlarmSoundSection(accent: accent),
           ],
         ),
       ),
     ),
   );
+}
+
+/// Section « Sonnerie d'alarme » du panneau Rappels :
+/// 'system' = sonnerie d'alarme du téléphone (défaut), 'app' = son embarqué
+/// (assets/sounds), 'file' = fichier audio personnel choisi via FilePicker.
+class _AlarmSoundSection extends StatefulWidget {
+  final Color accent;
+  const _AlarmSoundSection({required this.accent});
+
+  @override
+  State<_AlarmSoundSection> createState() => _AlarmSoundSectionState();
+}
+
+class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
+  /// Ouvre le sélecteur de fichiers audio ; en cas d'échec, on ignore
+  /// silencieusement (le mode 'file' restera simplement sans fichier).
+  Future<void> _pickFile() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.audio, allowMultiple: false);
+      final path = res?.files.single.path;
+      if (path != null && path.isNotEmpty) {
+        await store.updateSettings(store.settings.copyWith(alarmSoundMode: 'file', alarmFilePath: path));
+      }
+    } catch (_) {
+      // sélecteur indisponible ou annulé : rien à faire
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ListenableBuilder : le panneau se rafraîchit dès qu'un réglage change
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
+    final s = store.settings;
+    final mode = s.alarmSoundMode;
+    final appName = availableSounds.containsKey(s.alarmSoundName) ? s.alarmSoundName : availableSounds.keys.first;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.35)))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.alarm, size: 18, color: widget.accent),
+            const SizedBox(width: 8),
+            const Text('Sonnerie d’alarme des rappels', style: TextStyle(fontWeight: FontWeight.w800)),
+          ]),
+          RadioListTile<String>(
+            value: 'system',
+            groupValue: mode,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('📱 Sonnerie d’alarme du téléphone (défaut)'),
+            onChanged: (_) => store.updateSettings(s.copyWith(alarmSoundMode: 'system', alarmSoundName: '', alarmFilePath: '')),
+          ),
+          RadioListTile<String>(
+            value: 'app',
+            groupValue: mode,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('🎵 Son de l’app'),
+            onChanged: (_) => store.updateSettings(s.copyWith(alarmSoundMode: 'app', alarmSoundName: appName, alarmFilePath: '')),
+          ),
+          if (mode == 'app') ...[
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: appName,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Son de l’app',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  items: [for (final e in availableSounds.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                  onChanged: (v) {
+                    if (v != null) store.updateSettings(store.settings.copyWith(alarmSoundMode: 'app', alarmSoundName: v));
+                  },
+                ),
+              ),
+              IconButton(
+                tooltip: 'Écouter un aperçu',
+                icon: const Icon(Icons.play_circle_outline),
+                onPressed: () => SoundService.instance.play(appName),
+              ),
+            ]),
+          ],
+          RadioListTile<String>(
+            value: 'file',
+            groupValue: mode,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('📁 Mon fichier audio (alarme perso)'),
+            onChanged: (_) => _pickFile(),
+          ),
+          if (mode == 'file')
+            Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Text(
+                s.alarmFilePath.isEmpty ? 'Aucun fichier choisi' : '🎶 ${s.alarmFilePath.split(RegExp(r'[\\/]')).last}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Panneau « Focus » (icône horloge), version visuelle : en-tête dégradé,

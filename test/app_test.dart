@@ -23,6 +23,7 @@ import 'package:agenda_libre/product_suggestions.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog;
+import 'package:agenda_libre/views/panels.dart' show showRemindersSheet;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
@@ -1165,6 +1166,72 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       expect(store.events.first.reminderMinutes, 2 * 1440 + 3 * 60); // 3060 min
       expect(formatReminder(store.events.first.reminderMinutes), '2 j 3 h');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('sonnerie d’alarme des rappels', () {
+    test('PlannerSettings : défauts + aller-retour JSON + tolérance anciennes données', () {
+      const d = PlannerSettings();
+      expect(d.alarmSoundMode, 'system');
+      expect(d.alarmSoundName, '');
+      expect(d.alarmFilePath, '');
+      final custom = d.copyWith(alarmSoundMode: 'app', alarmSoundName: 'marimba');
+      final back = PlannerSettings.fromJson(custom.toJson());
+      expect(back.alarmSoundMode, 'app');
+      expect(back.alarmSoundName, 'marimba');
+      expect(back.alarmFilePath, '');
+      final file = d.copyWith(alarmSoundMode: 'file', alarmFilePath: '/sdcard/Music/alarme.mp3');
+      final back2 = PlannerSettings.fromJson(file.toJson());
+      expect(back2.alarmSoundMode, 'file');
+      expect(back2.alarmFilePath, '/sdcard/Music/alarme.mp3');
+      // anciennes données (sans les clés d'alarme) → défauts
+      final old = PlannerSettings.fromJson({'settingsVersion': 18});
+      expect(old.alarmSoundMode, 'system');
+      expect(old.alarmSoundName, '');
+      expect(old.alarmFilePath, '');
+    });
+
+    testWidgets('panneau Rappels : choisir « Son de l’app » persiste mode + nom, retour « téléphone » OK', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () => showRemindersSheet(context), child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sonnerie d’alarme des rappels'), findsOneWidget);
+      expect(store.settings.alarmSoundMode, 'system');
+      await tester.ensureVisible(find.text('🎵 Son de l’app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('🎵 Son de l’app'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(store.settings.alarmSoundMode, 'app');
+      expect(store.settings.alarmSoundName, isNotEmpty);
+      // le menu déroulant des sons de l'app apparaît
+      expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+      await tester.ensureVisible(find.text('📱 Sonnerie d’alarme du téléphone (défaut)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('📱 Sonnerie d’alarme du téléphone (défaut)'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(store.settings.alarmSoundMode, 'system');
+      expect(store.settings.alarmSoundName, '');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('panneau Rappels : mode « fichier perso » affiche le nom du fichier choisi', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await store.updateSettings(store.settings.copyWith(alarmSoundMode: 'file', alarmFilePath: '/sdcard/Music/mon_alarme.mp3'));
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () => showRemindersSheet(context), child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.textContaining('mon_alarme.mp3'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining('mon_alarme.mp3'), findsOneWidget);
+      expect(store.settings.alarmSoundMode, 'file');
       expect(tester.takeException(), isNull);
     });
   });

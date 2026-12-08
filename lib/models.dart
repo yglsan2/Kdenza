@@ -556,6 +556,9 @@ class PlannerSettings {
     this.aiCallsDate = '', // date du compteur (yyyy-mm-dd)
     this.aiRetryAfterUntil = '', // ISO : indisponible jusqu'à cette heure (429 / quota)
     this.aiApiKey = '', // clé API Mistral, saisie localement, jamais envoyée ailleurs qu'à api.mistral.ai
+    this.alarmSoundMode = 'system', // sonnerie d'alarme des rappels : 'system' (alarme du téléphone) | 'app' (son de l'app) | 'file' (fichier perso)
+    this.alarmSoundName = '', // nom du son de l'app (voir availableSounds dans lib/sounds.dart) quand mode = 'app'
+    this.alarmFilePath = '', // chemin du fichier audio perso quand mode = 'file'
   });
 
   final int startOfWeek;
@@ -619,6 +622,9 @@ class PlannerSettings {
   final String aiCallsDate;
   final String aiRetryAfterUntil; // ISO 8601 : l'IA est indisponible jusqu'à cette heure (429)
   final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
+  final String alarmSoundMode; // 'system' | 'app' | 'file'
+  final String alarmSoundName; // son de l'app (availableSounds) si mode 'app'
+  final String alarmFilePath; // fichier audio perso si mode 'file'
   final bool widgetEnabled;
   final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
 
@@ -698,6 +704,9 @@ class PlannerSettings {
     int? aiCallsToday,
     String? aiCallsDate,
     String? aiRetryAfterUntil,
+    String? alarmSoundMode,
+    String? alarmSoundName,
+    String? alarmFilePath,
     String? aiApiKey,
     String? appTheme,
     bool? swipeGestures,
@@ -767,6 +776,9 @@ class PlannerSettings {
         aiCallsDate: aiCallsDate ?? this.aiCallsDate,
         aiRetryAfterUntil: aiRetryAfterUntil ?? this.aiRetryAfterUntil,
         aiApiKey: aiApiKey ?? this.aiApiKey,
+        alarmSoundMode: alarmSoundMode ?? this.alarmSoundMode,
+        alarmSoundName: alarmSoundName ?? this.alarmSoundName,
+        alarmFilePath: alarmFilePath ?? this.alarmFilePath,
         locale: locale ?? this.locale,
         acalendarMode: acalendarMode ?? this.acalendarMode,
         profile: profile ?? this.profile,
@@ -831,6 +843,9 @@ class PlannerSettings {
         'aiCallsDate': aiCallsDate,
         'aiRetryAfterUntil': aiRetryAfterUntil,
         'aiApiKey': aiApiKey,
+        'alarmSoundMode': alarmSoundMode,
+        'alarmSoundName': alarmSoundName,
+        'alarmFilePath': alarmFilePath,
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
@@ -840,7 +855,7 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 18,
+        'settingsVersion': 19,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -911,6 +926,9 @@ class PlannerSettings {
         aiCallsDate: (j['aiCallsDate'] as String?) ?? '',
         aiRetryAfterUntil: (j['aiRetryAfterUntil'] as String?) ?? '',
         aiApiKey: (j['aiApiKey'] as String?) ?? '',
+        alarmSoundMode: (j['alarmSoundMode'] as String?) ?? 'system',
+        alarmSoundName: (j['alarmSoundName'] as String?) ?? '',
+        alarmFilePath: (j['alarmFilePath'] as String?) ?? '',
         profile: (j['profile'] as String?) ?? 'moi',
         // migrations v9/v10 : thème nommé ; v10 renomme 'aviniti' en 'purple_neon' (nom original)
         appTheme: (() {

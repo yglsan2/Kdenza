@@ -973,6 +973,34 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
+  /// Sonnerie d'alarme des rappels, choisie dans les réglages :
+  /// 'system' = sonnerie d'ALARME du téléphone (défaut),
+  /// 'app' = un des sons embarqués (assets/sounds copiés dans res/raw),
+  /// 'file' = fichier audio personnel (URI content:// ou chemin).
+  /// Retourne null si rien de valide : le canal garde alors son son par défaut,
+  /// et un réglage invalide ne doit jamais empêcher la notification de partir.
+  AndroidNotificationSound? _alarmSound() {
+    try {
+      final s = settings;
+      switch (s.alarmSoundMode) {
+        case 'app':
+          if (s.alarmSoundName.isNotEmpty) {
+            return RawResourceAndroidNotificationSound(s.alarmSoundName);
+          }
+          return null;
+        case 'file':
+          if (s.alarmFilePath.isNotEmpty) {
+            return UriAndroidNotificationSound(s.alarmFilePath);
+          }
+          return null;
+        default: // 'system'
+          return const UriAndroidNotificationSound('content://settings/system/alarm_alert');
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Style de notification choisi dans les réglages :
   /// « ligne » = la journée en une ligne, « neon » = tâche en grand + heure,
   /// « cadran » = barre/anneau de progression de la tâche.
@@ -984,6 +1012,9 @@ class PlannerStore extends ChangeNotifier {
           'rappels', 'Rappels',
           channelDescription: 'Rappels de vos événements',
           enableVibration: settings.vibrate,
+          playSound: true,
+          sound: _alarmSound(),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
           styleInformation: BigTextStyleInformation(
             '${e.title}\n${_fmtTime(e.startMinutes!)} – ${_fmtTime(e.endMinutes ?? e.startMinutes! + 60)}',
             contentTitle: e.title,
@@ -995,6 +1026,9 @@ class PlannerStore extends ChangeNotifier {
           'rappels', 'Rappels',
           channelDescription: 'Rappels de vos événements',
           enableVibration: settings.vibrate,
+          playSound: true,
+          sound: _alarmSound(),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
           showProgress: true,
           maxProgress: dur > 0 ? dur : 1,
           progress: 0,
@@ -1005,6 +1039,9 @@ class PlannerStore extends ChangeNotifier {
           'rappels', 'Rappels',
           channelDescription: 'Rappels de vos événements',
           enableVibration: settings.vibrate,
+          playSound: true,
+          sound: _alarmSound(),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
           styleInformation: BigTextStyleInformation(
             'Prévu à ${_fmtTime(e.startMinutes!)} — ${e.title}',
             contentTitle: 'Rappel : ${e.title}',
@@ -1041,7 +1078,13 @@ class PlannerStore extends ChangeNotifier {
           'Prépare ta semaine',
           'Dernier jour de la semaine : pense à préparer la semaine prochaine.',
           _nextWeekly(settings.weeklyPrepDay, settings.weeklyPrepHour),
-          const NotificationDetails(android: AndroidNotificationDetails('standing', 'Rappels automatiques', channelDescription: 'Préparation de la semaine et du matin')),
+          NotificationDetails(android: AndroidNotificationDetails(
+            'standing', 'Rappels automatiques',
+            channelDescription: 'Préparation de la semaine et du matin',
+            playSound: true,
+            sound: _alarmSound(),
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          )),
           androidScheduleMode: AndroidScheduleMode.inexact,
           matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
@@ -1057,7 +1100,13 @@ class PlannerStore extends ChangeNotifier {
           tasks > 0 ? 'Aujourd’hui : $tasks tâche(s)' : 'Bonne journée',
           planned > 0 ? '$planned activité(s) et $tasks tâche(s) aujourd’hui.' : (tasks > 0 ? '$tasks tâche(s) aujourd’hui.' : 'Rien de prévu aujourd’hui.'),
           _nextDaily(settings.morningHour),
-          const NotificationDetails(android: AndroidNotificationDetails('standing', 'Rappels automatiques', channelDescription: 'Préparation de la semaine et du matin')),
+          NotificationDetails(android: AndroidNotificationDetails(
+            'standing', 'Rappels automatiques',
+            channelDescription: 'Préparation de la semaine et du matin',
+            playSound: true,
+            sound: _alarmSound(),
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          )),
           androidScheduleMode: AndroidScheduleMode.inexact,
           matchDateTimeComponents: DateTimeComponents.time,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
