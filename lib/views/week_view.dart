@@ -43,61 +43,105 @@ class _WeekViewState extends State<WeekView> {
   /// Fiche des deux plannings locaux : noms + fiche contact de l'invité
   /// (adresse, téléphone, date de naissance → anniversaire 🎂 auto, notes).
   Future<void> _renameProfiles(BuildContext context, PlannerSettings s) async {
+    // fiche « Moi »
     final moi = TextEditingController(text: s.profileNameMoi);
+    final moiAddress = TextEditingController(text: s.moiAddress);
+    final moiPhone = TextEditingController(text: s.moiPhone);
+    final moiBirth = TextEditingController(text: s.moiBirthdate == null ? '' : _fmtBirthFr(s.moiBirthdate!));
+    final moiEmergency = TextEditingController(text: s.moiEmergency);
+    final moiNotes = TextEditingController(text: s.moiNotes);
+    // fiche « Invité »
     final invite = TextEditingController(text: s.profileNameInvite);
     final address = TextEditingController(text: s.inviteAddress);
     final phone = TextEditingController(text: s.invitePhone);
-    final birth = TextEditingController(
-      text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!),
-    );
+    final birth = TextEditingController(text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!));
     final notes = TextEditingController(text: s.inviteNotes);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Deux plannings + fiche de l’invité'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: moi, decoration: const InputDecoration(labelText: 'Premier planning (vous)'), autofocus: true),
-              TextField(controller: invite, decoration: const InputDecoration(labelText: 'Invité (ex. Sarah, coloc…)')),
-              const SizedBox(height: 8),
-              const Align(alignment: Alignment.centerLeft, child: Text('Fiche contact de l’invité', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-              TextField(controller: address, decoration: const InputDecoration(labelText: 'Adresse', prefixIcon: Icon(Icons.location_on_outlined, size: 18))),
-              TextField(controller: phone, decoration: const InputDecoration(labelText: 'Téléphone', prefixIcon: Icon(Icons.phone_outlined, size: 18)), keyboardType: TextInputType.phone),
-              TextField(
-                controller: birth,
-                decoration: const InputDecoration(
-                  labelText: 'Date de naissance (jj/mm/aaaa)',
-                  hintText: 'ex. 14/07/1990 → anniversaire 🎂 chaque année',
-                  prefixIcon: Icon(Icons.cake_outlined, size: 18),
-                ),
-                keyboardType: TextInputType.datetime,
-              ),
-              TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes (allergies, préférences…)'), maxLines: 2),
-            ],
+
+    Widget fiche(String title, Color color, TextEditingController name, TextEditingController addr,
+        TextEditingController tel, TextEditingController naiss, TextEditingController? urg, TextEditingController nts) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Align(alignment: Alignment.centerLeft, child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color))),
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom / pseudo', isDense: true)),
+        TextField(controller: addr, decoration: const InputDecoration(labelText: 'Adresse', prefixIcon: Icon(Icons.location_on_outlined, size: 18), isDense: true)),
+        TextField(controller: tel, decoration: const InputDecoration(labelText: 'Téléphone', prefixIcon: Icon(Icons.phone_outlined, size: 18), isDense: true), keyboardType: TextInputType.phone),
+        TextField(
+          controller: naiss,
+          decoration: const InputDecoration(
+            labelText: 'Date de naissance (jj/mm/aaaa)',
+            hintText: '→ anniversaire 🎂 chaque année',
+            prefixIcon: Icon(Icons.cake_outlined, size: 18),
+            isDense: true,
           ),
+          keyboardType: TextInputType.datetime,
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
-        ],
-      ),
-    );
+        if (urg != null)
+          TextField(controller: urg, decoration: const InputDecoration(labelText: '🚨 Personne à appeler en cas de problème', prefixIcon: Icon(Icons.emergency_outlined, size: 18), isDense: true)),
+        TextField(controller: nts, decoration: const InputDecoration(labelText: 'Notes (allergies, préférences…)'), maxLines: 2),
+      ]);
+    }
+
+    // fenêtre de personnalisation PLEIN ÉCRAN (appui long sur le sélecteur de planning),
+    // avec bouton « ← Retour » explicite dans la barre d'application
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (ctx) => Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: 'Retour',
+              onPressed: () => Navigator.pop(ctx, false),
+            ),
+            title: const Text('Personnaliser « Moi » & « Invité »'),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                fiche('👤 MA RUBRIQUE « MOI »', const Color(0xFF8E24AA), moi, moiAddress, moiPhone, moiBirth, moiEmergency, moiNotes),
+                const SizedBox(height: 12),
+                const Divider(),
+                const SizedBox(height: 8),
+                fiche('👥 RUBRIQUE « INVITÉ »', const Color(0xFF1E88E5), invite, address, phone, birth, null, notes),
+              ],
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.arrow_back), label: const Text('Retour'), onPressed: () => Navigator.pop(ctx, false))),
+                const SizedBox(width: 10),
+                Expanded(child: FilledButton.icon(icon: const Icon(Icons.save_outlined), label: const Text('Enregistrer'), onPressed: () => Navigator.pop(ctx, true))),
+              ]),
+            ),
+          ),
+        )));
     if (ok == true) {
-      final parsed = _parseBirthFr(birth.text);
+      final parsedMoi = _parseBirthFr(moiBirth.text);
+      final parsedInv = _parseBirthFr(birth.text);
       store.updateSettings(s.copyWith(
         profileNameMoi: moi.text,
         profileNameInvite: invite.text,
+        moiAddress: moiAddress.text,
+        moiPhone: moiPhone.text,
+        moiBirthdate: parsedMoi?.toIso8601String().substring(0, 10),
+        moiEmergency: moiEmergency.text,
+        moiNotes: moiNotes.text,
         inviteAddress: address.text,
         invitePhone: phone.text,
-        inviteBirthdate: parsed?.toIso8601String().substring(0, 10),
+        inviteBirthdate: parsedInv?.toIso8601String().substring(0, 10),
         inviteNotes: notes.text,
       ));
-      // anniversaire 🎂 auto (créé ou mis à jour), ou supprimé si champ vide
-      final name = invite.text.trim().isEmpty ? 'l’invité' : invite.text.trim();
-      if (parsed != null) {
-        await store.setInviteBirthday(name, parsed);
+      // « Mon anniversaire » 🎂 (créé/mis à jour, ou supprimé si champ vide)
+      final moiName = moi.text.trim().isEmpty ? 'Moi' : moi.text.trim();
+      if (parsedMoi != null) {
+        await store.setMoiBirthday(moiName, parsedMoi);
+      } else {
+        await store.clearMoiBirthday();
+      }
+      // anniversaire 🎂 de l'invité (idem)
+      final invName = invite.text.trim().isEmpty ? 'l’invité' : invite.text.trim();
+      if (parsedInv != null) {
+        await store.setInviteBirthday(invName, parsedInv);
       } else {
         await store.clearInviteBirthday();
       }
@@ -140,9 +184,9 @@ class _WeekViewState extends State<WeekView> {
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Semaine suivante', onPressed: () => _shift(1)),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
-              // Tap = basculer de planning · appui long = renommer les deux.
+              // Tap = basculer de planning · APPUI LONG = fenêtre de personnalisation (fiches complètes).
               Tooltip(
-                message: 'Deux plannings locaux : touchez pour basculer, appui long pour renommer',
+                message: 'Deux plannings locaux : touchez pour basculer · APPUI LONG = personnaliser (fiches Moi/Invité, anniversaires…)',
                 child: GestureDetector(
                   onLongPress: () => _renameProfiles(context, s),
                   child: ActionChip(

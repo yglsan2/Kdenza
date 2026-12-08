@@ -89,6 +89,84 @@ class _InboxPanelState extends State<InboxPanel> {
                       },
                       child: const Text('Vider', style: TextStyle(color: Colors.white, fontSize: 11)),
                     ),
+                  // 💾 mémoriser la liste de courses actuelle comme liste nommée (façon Noublipo)
+                  if (store.inbox.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.bookmark_add_outlined, color: Colors.white, size: 18),
+                      tooltip: 'Mémoriser cette liste de courses…',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', 'fr').format(DateTime.now())}');
+                        final name = await showDialog<String>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('💾 Mémoriser la liste'),
+                            content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'Nom de la liste')),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+                              FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Mémoriser')),
+                            ],
+                          ),
+                        );
+                        if (name != null && name.isNotEmpty) {
+                          await store.saveInboxAsTemplate(name);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('💾 Liste « $name » mémorisée (${store.inbox.length} produits)'), duration: const Duration(seconds: 2)));
+                          }
+                        }
+                      },
+                    ),
+                  // 📂 charger une liste mémorisée
+                  if (store.listTemplates.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.bookmark_outlined, color: Colors.white, size: 18),
+                      tooltip: 'Listes de courses mémorisées (${store.listTemplates.length})',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        showDragHandle: true,
+                        builder: (mctx) => SafeArea(
+                          child: ListenableBuilder(
+                            listenable: store,
+                            builder: (context, _) => Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Text('📂 Listes de courses mémorisées', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                ),
+                                Flexible(
+                                  child: ListView.builder(
+                                    shrinkWrap: true,
+                                    itemCount: store.listTemplates.length,
+                                    itemBuilder: (context, i) {
+                                      final t = store.listTemplates[i];
+                                      return ListTile(
+                                        leading: const Icon(Icons.shopping_basket_outlined),
+                                        title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                        subtitle: Text('${t.items.length} produit(s)'),
+                                        onTap: () async {
+                                          Navigator.pop(mctx);
+                                          final added = await store.loadTemplate(t.id);
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('📂 « ${t.name} » rechargée : $added produit(s) ajouté(s)'), duration: const Duration(seconds: 2)));
+                                          }
+                                        },
+                                        trailing: IconButton(
+                                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                          tooltip: 'Supprimer cette liste mémorisée',
+                                          onPressed: () => store.deleteTemplate(t.id),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (widget.onClose != null)
                     IconButton(
                       icon: const Icon(Icons.close, color: Colors.white, size: 18),

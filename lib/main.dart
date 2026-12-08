@@ -22,6 +22,7 @@ import 'views/panels.dart';
 import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
+import 'views/agenda_view.dart';
 import 'views/widgets.dart' show Pressable;
 import 'export.dart';
 import 'log.dart';
@@ -205,7 +206,7 @@ class _HomeShellState extends State<HomeShell> {
   void _goToDay(DateTime d) {
     setState(() {
       _focusedDay = d;
-      _index = 1; // onglet Jour
+      _index = 2; // onglet Jour (après Semaine + Agenda classique)
     });
   }
 
@@ -213,7 +214,26 @@ class _HomeShellState extends State<HomeShell> {
   void _goToMonth(DateTime m) {
     setState(() {
       _focusedMonth = DateTime(m.year, m.month, 1);
-      _index = 2; // onglet Mois
+      _index = 3; // onglet Mois
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 🎂 « Joyeux anniversaire » si c'est aujourd'hui l'anniversaire de « Moi » ou de l'invité
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final today = store.birthdaysToday();
+      if (today.isEmpty) return;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('🎂 Joyeux anniversaire !'),
+          content: Text(today.map((m) => m.title.replaceFirst('🎂 ', '')).join('\n')),
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Merci ! 🎉'))],
+        ),
+      );
     });
   }
 
@@ -221,6 +241,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       WeekView(onOpenDay: _goToDay),
+      AgendaView(onOpenDay: _goToDay), // agenda classique façon Acalendar (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
         initialMonth: _focusedMonth,
@@ -357,8 +378,8 @@ class _HomeShellState extends State<HomeShell> {
             }, context: context),
             itemBuilder: (_) {
               final loc = s.locale;
-              final labels = [t('tabWeek', loc), t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
-              final icons = [Icons.view_week, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
+              final labels = [t('tabWeek', loc), 'Agenda classique', t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
+              final icons = [Icons.view_week, Icons.view_agenda_outlined, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
               PopupMenuItem<String> header(String txt) => PopupMenuItem<String>(
                     enabled: false,
                     child: Text(txt, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
@@ -366,7 +387,7 @@ class _HomeShellState extends State<HomeShell> {
               return [
                 // --- rubrique 1 : la vue de l'agenda (ex « Changer de visualisation »)
                 header('VUE DE L’AGENDA'),
-                for (var i = 0; i < 6; i++)
+                for (var i = 0; i < 7; i++)
                   PopupMenuItem<String>(
                     value: 'view:$i',
                     child: Row(children: [

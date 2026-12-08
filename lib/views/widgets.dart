@@ -735,6 +735,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   @override
   void dispose() {
     widget.store.removeListener(_onStoreChanged);
+    _manualCtrl.dispose();
     super.dispose();
   }
 
@@ -745,14 +746,64 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   /// Magasin relu à jour depuis le store (jamais d’objet périmé).
   ShopStore? get _shop => widget.store.shopOf(widget.shopId);
 
-  /// Métadonnées (émoji/couleur) d'un produit personnalisé du magasin.
+  /// Métadonnées (émoji/couleur/rubrique) d'un produit personnalisé (magasin ou global).
   CustomProduct? _metaOf(String name) {
-    final shop = _shop;
-    if (shop == null) return null;
-    for (final p in shop.customProducts) {
+    for (final p in widget.store.userProducts) {
       if (p.name == name) return p;
     }
+    final shop = _shop;
+    if (shop != null) {
+      for (final p in shop.customProducts) {
+        if (p.name == name) return p;
+      }
+    }
     return null;
+  }
+
+  /// Tous les produits perso visibles ici : globaux (mémorisés) + ceux du magasin.
+  List<CustomProduct> get _allPerso => [...widget.store.userProducts, if (_shop != null) ..._shop!.customProducts];
+
+  /// true si le produit perso appartient au magasin (sinon : produit global mémorisé).
+  bool _isShopProduct(CustomProduct p) => _shop?.customProducts.any((c) => c.id == p.id) ?? false;
+
+  /// Saisies libres (produits écrits à la main, hors catalogue).
+  final _manualCtrl = TextEditingController();
+  final Set<String> _manual = {};
+
+  /// Ajoute une saisie libre à la sélection ET la mémorise comme produit perso global
+  /// (émoji extrait, rubrique devinée, couleur = celle du magasin si choisi) : elle
+  /// réapparaîtra dans « ⭐ Mes produits » et dans sa rubrique aux prochaines fois.
+  void _addManual() {
+    final t = _manualCtrl.text.trim();
+    if (t.isEmpty) return;
+    SoundService.instance.playUi('confirm');
+    // émoji en tête → champ emoji, le reste = nom du produit
+    String? emoji;
+    var name = t;
+    final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(t);
+    if (em != null) {
+      emoji = em.group(1);
+      name = t.substring(em.end).trim();
+    }
+    if (name.isNotEmpty) {
+      _memorize(name, emoji: emoji, color: _shop?.color, category: guessProductCategory(name));
+    }
+    setState(() {
+      _manual.add(t);
+      _selected.add(t);
+      _manualCtrl.clear();
+    });
+  }
+
+  Future<void> _memorize(String name, {String? emoji, int? color, String? category}) async {
+    final before = widget.store.userProducts.length;
+    await widget.store.addUserProduct(name, emoji: emoji, color: color, category: category);
+    if (widget.store.userProducts.length > before && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('💾 « $name » mémorisé dans « ⭐ Mes produits »'),
+        duration: const Duration(seconds: 2),
+      ));
+    }
   }
 
   Future<void> _addSelection(BuildContext ctx) async {
@@ -761,15 +812,28 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     final items = _selected.toList()..sort();
     for (final p in items) {
       final meta = _metaOf(p);
-      await widget.store.addInboxItem(p, shopId: widget.shopId, emoji: meta?.emoji, color: meta?.color);
+      // saisie libre : un émoji en début de texte devient l’emoji de l’élément
+      String? emoji = meta?.emoji;
+      var text = p;
+      if (emoji == null) {
+        final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(text);
+        if (em != null) {
+          emoji = em.group(1);
+          text = text.substring(em.end).trim();
+        }
+      }
+      await widget.store.addInboxItem(text, shopId: widget.shopId, emoji: emoji, color: meta?.color);
     }
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception (${_shop?.name ?? 'magasin'})'),
+        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception${_shop != null ? ' (${_shop!.name})' : ''}'),
         duration: const Duration(seconds: 2),
       ));
     }
-    setState(() => _selected.clear());
+    setState(() {
+      _selected.clear();
+      _manual.clear();
+    });
     // couche de suggestion : « Chocolat » → proposer « Pain » dans le magasin habituel…
     if (ctx.mounted && items.isNotEmpty) {
       await maybeSuggestPairing(ctx, widget.store, items.first, shopId: widget.shopId);
@@ -833,14 +897,62 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     );
   }
 
-  /// Page 1 : la liste des rubriques du catalogue + l'entrée « Mes produits personnalisés ».
+  /// Page 1 : saisie libre + liste des rubriques du catalogue + « Mes produits personnalisés ».
   Widget _rubriquesPage(bool dark, Color accent) {
-    final persoCount = _shop?.customProducts.length ?? 0;
-    final persoSelected = _shop == null
-        ? 0
-        : _selected.where((p) => _shop!.customProducts.any((c) => c.name == p)).length;
-    final hasShop = _shop != null;
-    return ListView.separated(
+    // la tuile « Mes produits personnalisés » est TOUJOURS là (globaux + magasin)
+    final persoCount = _allPerso.length;
+    final persoSelected = _selected.where((p) => _allPerso.any((c) => c.name == p)).length;
+    const hasShop = true; // la tuile perso est toujours affichée
+    return Column(
+      children: [
+        // ---- saisie libre : écrire son propre produit (émoji facultatif en tête) ----
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _manualCtrl,
+                decoration: const InputDecoration(
+                  hintText: '✍️ Écrire un produit… (émoji facultatif en tête)',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addManual(),
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton.filled(
+              tooltip: 'Ajouter ce produit à la sélection',
+              icon: const Icon(Icons.add),
+              onPressed: _addManual,
+            ),
+          ]),
+        ),
+        // les saisies libres en attente, retirables une par une
+        if (_manual.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final m in _manual)
+                  Chip(
+                    label: Text(m, style: const TextStyle(fontSize: 12)),
+                    deleteIcon: const Icon(Icons.close, size: 14),
+                    onDeleted: () => setState(() {
+                      _manual.remove(m);
+                      _selected.remove(m);
+                    }),
+                    backgroundColor: accent.withValues(alpha: 0.15),
+                    side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView.separated(
       // la tuile « Mes produits personnalisés » n’a de sens que rattachée à un magasin
       itemCount: productCatalog.length + (hasShop ? 1 : 0),
       separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
@@ -901,22 +1013,16 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           },
         );
       },
+          ),
+        ),
+      ],
     );
   }
 
-  /// Page « Mes produits personnalisés » : puces à bascule émoji+couleur + ajout/édition/suppression.
+  /// Page « Mes produits personnalisés » : produits perso globaux (mémorisés) + ceux du
+  /// magasin, en puces à bascule émoji+couleur + ajout/édition/suppression.
   Widget _persoPage(bool dark, Color accent) {
-    final shop = _shop;
-    // sans magasin choisi, pas de produits perso possibles
-    if (shop == null) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('Choisissez d’abord un magasin dans l’éditeur pour créer des produits personnalisés ⭐', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-        ),
-      );
-    }
-    final products = shop.customProducts;
+    final products = _allPerso;
     return ListView(
       children: [
         for (final p in products)
@@ -935,7 +1041,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                         title: Text('Modifier « ${p.name} »'),
                         onTap: () {
                           Navigator.pop(mctx);
-                          _showCustomProductForm(existing: p);
+                          _showCustomProductForm(existing: p, toShop: _isShopProduct(p));
                         },
                       ),
                       ListTile(
@@ -943,7 +1049,11 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                         title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
                         onTap: () async {
                           Navigator.pop(mctx);
-                          await widget.store.removeCustomProduct(widget.shopId!, p.id); // page perso = magasin renseigné
+                          if (_isShopProduct(p)) {
+                            await widget.store.removeCustomProduct(widget.shopId!, p.id);
+                          } else {
+                            await widget.store.removeUserProduct(p.id);
+                          }
                           setState(() => _selected.remove(p.name));
                         },
                       ),
@@ -976,11 +1086,11 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ListTile(
           dense: true,
           leading: const Icon(Icons.add_circle_outline),
-          title: const Text('Ajouter un produit personnalisé…', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('nom + émoji + pastille de couleur au choix'),
+          title: Text(_shop == null ? 'Ajouter un produit personnalisé…' : 'Ajouter un produit perso à « ${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('nom + émoji + pastille de couleur + rubrique au choix'),
           onTap: () {
             SoundService.instance.playUi('click');
-            _showCustomProductForm();
+            _showCustomProductForm(toShop: _shop != null);
           },
         ),
         if (products.isEmpty)
@@ -992,11 +1102,13 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     );
   }
 
-  /// Formulaire d’ajout/édition d’un produit personnalisé (nom, émoji, couleur).
-  Future<void> _showCustomProductForm({CustomProduct? existing}) async {
+  /// Formulaire d’ajout/édition d’un produit personnalisé (nom, émoji, couleur, rubrique).
+  /// [toShop] = produit rattaché au magasin choisi (sinon : produit global mémorisé).
+  Future<void> _showCustomProductForm({CustomProduct? existing, bool toShop = false}) async {
     final name = TextEditingController(text: existing?.name ?? '');
     String? emoji = existing?.emoji;
     int? color = existing?.color;
+    String? category = existing?.category ?? (name.text.isNotEmpty ? guessProductCategory(name.text) : null);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1048,6 +1160,17 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                     ),
                   ),
               ]),
+              const SizedBox(height: 10),
+              // rubrique du produit (pour le retrouver dans le bon rayon du catalogue)
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                decoration: const InputDecoration(labelText: 'Rubrique', isDense: true, border: OutlineInputBorder()),
+                items: [
+                  for (final c in productCatalog)
+                    DropdownMenuItem<String>(value: c.name, child: Text('${c.emoji} ${c.name}')),
+                ],
+                onChanged: (v) => setState(() => category = v),
+              ),
             ]),
           ),
           actions: [
@@ -1060,17 +1183,32 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ),
       ),
     );
-    // le formulaire n’est atteignable que depuis la page perso, donc shopId est renseigné ici
-    final shopId = widget.shopId;
-    if (ok == true && name.text.trim().isNotEmpty && shopId != null) {
+    if (ok == true && name.text.trim().isNotEmpty) {
       SoundService.instance.playUi('confirm');
+      final clean = name.text.trim();
+      final prod = CustomProduct(
+        id: existing?.id ?? 'x',
+        name: clean,
+        emoji: emoji,
+        color: color,
+        category: category,
+      );
       if (existing == null) {
-        await widget.store.addCustomProduct(shopId, name.text, emoji: emoji, color: color);
+        if (toShop && widget.shopId != null) {
+          await widget.store.addCustomProduct(widget.shopId!, clean, emoji: emoji, color: color);
+          // on renseigne aussi la rubrique côté magasin
+          final shop = _shop;
+          final added = shop?.customProducts.where((p) => p.name == clean).firstOrNull;
+          if (added != null && category != null) {
+            await widget.store.updateCustomProduct(widget.shopId!, added.copyWith(category: category));
+          }
+        } else {
+          await widget.store.addUserProduct(clean, emoji: emoji, color: color, category: category);
+        }
+      } else if (toShop && widget.shopId != null) {
+        await widget.store.updateCustomProduct(widget.shopId!, existing.copyWith(name: clean, emoji: emoji, color: color, category: category));
       } else {
-        await widget.store.updateCustomProduct(
-          shopId,
-          existing.copyWith(name: name.text.trim(), emoji: emoji, color: color),
-        );
+        await widget.store.updateUserProduct(existing.copyWith(name: clean, emoji: emoji, color: color, category: category));
       }
       setState(() {});
     }
@@ -1079,6 +1217,8 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   /// Page 2 : les produits de la rubrique ouverte, en puces à bascule.
   Widget _produitsPage(bool dark, Color accent) {
     final c = _open!;
+    // produits perso mémorisés classés dans cette rubrique (en plus du catalogue)
+    final perso = [for (final p in _allPerso) if (p.category == c.name) p];
     return SingleChildScrollView(
       child: Wrap(
         spacing: 6,
@@ -1098,6 +1238,27 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                     _selected.add(p);
                   } else {
                     _selected.remove(p);
+                  }
+                });
+              },
+            ),
+          // produits perso de cette rubrique : émoji + couleur perso
+          for (final p in perso)
+            FilterChip(
+              label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${p.name}', style: const TextStyle(fontSize: 12)),
+              selected: _selected.contains(p.name),
+              selectedColor: (p.color != null ? Color(p.color!) : accent).withValues(alpha: 0.30),
+              checkmarkColor: p.color != null ? Color(p.color!) : accent,
+              side: BorderSide(color: _selected.contains(p.name)
+                  ? (p.color != null ? Color(p.color!) : accent)
+                  : (dark ? Colors.white24 : Colors.black26)),
+              onSelected: (v) {
+                SoundService.instance.playUi(v ? 'confirm' : 'click');
+                setState(() {
+                  if (v) {
+                    _selected.add(p.name);
+                  } else {
+                    _selected.remove(p.name);
                   }
                 });
               },

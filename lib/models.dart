@@ -351,29 +351,57 @@ class NoteItem {
 
 /// Magasin / enseigne pour les listes de courses (façon Noublipo) :
 /// nom + pastille de couleur (prédéfinie ou perso).
-/// Produit personnalisé ajouté par l'utilisateur dans un magasin (nom + émoji + pastille couleur).
+/// Produit personnalisé de l'utilisateur (nom + émoji + pastille couleur + rubrique),
+/// mémorisé globalement (produits perso) ou rattaché à un magasin.
 class CustomProduct {
-  const CustomProduct({required this.id, required this.name, this.emoji, this.color});
+  const CustomProduct({required this.id, required this.name, this.emoji, this.color, this.category});
 
   final String id;
   final String name;
   final String? emoji;
   final int? color; // ARGB de la pastille (null = couleur du magasin à l'affichage)
+  final String? category; // nom de la rubrique du catalogue (ex. 'Fruits'), null = non classé
 
-  CustomProduct copyWith({String? name, String? emoji, int? color}) => CustomProduct(
+  CustomProduct copyWith({String? name, String? emoji, int? color, String? category}) => CustomProduct(
         id: id,
         name: name ?? this.name,
         emoji: emoji ?? this.emoji,
         color: color ?? this.color,
+        category: category ?? this.category,
       );
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'emoji': emoji, 'color': color};
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'emoji': emoji, 'color': color, 'category': category};
 
   factory CustomProduct.fromJson(Map<String, dynamic> j) => CustomProduct(
         id: j['id'] as String,
         name: j['name'] as String,
         emoji: j['emoji'] as String?,
         color: (j['color'] as num?)?.toInt(),
+        category: j['category'] as String?,
+      );
+}
+
+/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon Noublipo.
+class ListTemplate {
+  const ListTemplate({required this.id, required this.name, required this.items, this.createdAt});
+
+  final String id;
+  final String name;
+  final List<InboxItem> items;
+  final DateTime? createdAt;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'createdAt': createdAt?.toIso8601String(),
+        'items': items.map((i) => i.toJson()).toList(),
+      };
+
+  factory ListTemplate.fromJson(Map<String, dynamic> j) => ListTemplate(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
+        items: ((j['items'] as List?) ?? const []).map((e) => InboxItem.fromJson(e as Map<String, dynamic>)).toList(),
       );
 }
 
@@ -492,6 +520,11 @@ class PlannerSettings {
     this.invitePhone = '', // téléphone
     this.inviteBirthdate, // date de naissance 'aaaa-mm-jj' (null = non renseignée) → anniversaire 🎂 auto
     this.inviteNotes = '', // notes libres sur l'invité
+    this.moiAddress = '', // fiche « Moi » : adresse
+    this.moiPhone = '', // téléphone
+    this.moiBirthdate, // 'aaaa-mm-jj' → « Mon anniversaire » 🎂 chaque année
+    this.moiEmergency = '', // personne à appeler en cas de problème
+    this.moiNotes = '', // notes libres sur soi
     this.notificationsEnabled = true,
     this.vibrate = true,
     this.weeklyPrepReminder = false, // rappel « préparer la semaine » le dernier jour à 19 h
@@ -551,6 +584,11 @@ class PlannerSettings {
   final String invitePhone; // téléphone
   final String? inviteBirthdate; // 'aaaa-mm-jj' → anniversaire 🎂 auto
   final String inviteNotes; // notes libres
+  final String moiAddress; // fiche « Moi » : adresse
+  final String moiPhone; // téléphone
+  final String? moiBirthdate; // 'aaaa-mm-jj' → « Mon anniversaire » 🎂 chaque année
+  final String moiEmergency; // contact d'urgence
+  final String moiNotes; // notes libres sur soi
   final bool notificationsEnabled;
   final bool vibrate;
   final bool weeklyPrepReminder;
@@ -627,6 +665,11 @@ class PlannerSettings {
     String? invitePhone,
     String? inviteBirthdate,
     String? inviteNotes,
+    String? moiAddress,
+    String? moiPhone,
+    String? moiBirthdate,
+    String? moiEmergency,
+    String? moiNotes,
     bool? notificationsEnabled,
     bool? vibrate,
     bool? weeklyPrepReminder,
@@ -692,6 +735,11 @@ class PlannerSettings {
         invitePhone: (invitePhone ?? this.invitePhone).trim(),
         inviteBirthdate: inviteBirthdate ?? this.inviteBirthdate,
         inviteNotes: (inviteNotes ?? this.inviteNotes).trim(),
+        moiAddress: (moiAddress ?? this.moiAddress).trim(),
+        moiPhone: (moiPhone ?? this.moiPhone).trim(),
+        moiBirthdate: moiBirthdate ?? this.moiBirthdate,
+        moiEmergency: (moiEmergency ?? this.moiEmergency).trim(),
+        moiNotes: (moiNotes ?? this.moiNotes).trim(),
         notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
         vibrate: vibrate ?? this.vibrate,
         weeklyPrepReminder: weeklyPrepReminder ?? this.weeklyPrepReminder,
@@ -752,6 +800,11 @@ class PlannerSettings {
         'invitePhone': invitePhone,
         'inviteBirthdate': inviteBirthdate,
         'inviteNotes': inviteNotes,
+        'moiAddress': moiAddress,
+        'moiPhone': moiPhone,
+        'moiBirthdate': moiBirthdate,
+        'moiEmergency': moiEmergency,
+        'moiNotes': moiNotes,
         'notificationsEnabled': notificationsEnabled,
         'vibrate': vibrate,
         'weeklyPrepReminder': weeklyPrepReminder,
@@ -821,6 +874,12 @@ class PlannerSettings {
         invitePhone: (j['invitePhone'] as String?) ?? '',
         inviteBirthdate: j['inviteBirthdate'] as String?,
         inviteNotes: (j['inviteNotes'] as String?) ?? '',
+        // tolérant : champs « Moi » absents des anciennes sauvegardes
+        moiAddress: (j['moiAddress'] as String?) ?? '',
+        moiPhone: (j['moiPhone'] as String?) ?? '',
+        moiBirthdate: j['moiBirthdate'] as String?,
+        moiEmergency: (j['moiEmergency'] as String?) ?? '',
+        moiNotes: (j['moiNotes'] as String?) ?? '',
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
         weeklyPrepReminder: j['weeklyPrepReminder'] as bool? ?? false,

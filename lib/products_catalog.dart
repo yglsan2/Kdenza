@@ -185,3 +185,44 @@ const productCatalog = <ProductCategory>[
 
 /// Tous les produits du catalogue (aplati), pour la recherche éventuelle.
 final allCatalogProducts = [for (final c in productCatalog) ...c.products];
+
+/// Devine la rubrique d'un produit saisi librement en cherchant le produit du
+/// catalogue le plus proche (nom normalisé), ex. «Pommes» -> 'Fruits'.
+String? guessProductCategory(String name) {
+  final n = _normName(name);
+  if (n.isEmpty) return null;
+  // 1) correspondance exacte d'abord (tolérante au pluriel : « Pommes » == « Pomme »)
+  String sing(String s) => s.endsWith('s') && s.length > 3 ? s.substring(0, s.length - 1) : s;
+  for (final c in productCatalog) {
+    for (final p in c.products) {
+      final pn = _normName(p);
+      if (pn == n || sing(pn) == sing(n)) return c.name;
+    }
+  }
+  // 2) sinon, le produit du catalogue le PLUS COURT dont le nom apparaît comme MOT
+  //    entier dans la saisie (évite « Chausson aux pommes » / « Vin » pour « Pommes »)
+  String? best;
+  var bestLen = 1 << 30;
+  final nWord = RegExp('\\b${RegExp.escape(n)}\\b');
+  for (final c in productCatalog) {
+    for (final p in c.products) {
+      final pn = _normName(p);
+      final pWord = RegExp('\\b${RegExp.escape(pn)}\\b');
+      if ((nWord.hasMatch(pn) || pWord.hasMatch(n)) && pn.length < bestLen) {
+        bestLen = pn.length;
+        best = c.name;
+      }
+    }
+  }
+  return best;
+}
+
+String _normName(String s) {
+  const from = 'àâäéèêëîôöüûùçœæÿ';
+  const to = 'aaaeeeeiioouuucaeey';
+  var t = s.trim().toLowerCase();
+  for (var i = 0; i < from.length; i++) {
+    t = t.replaceAll(from[i], to[i]);
+  }
+  return t;
+}

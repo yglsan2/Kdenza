@@ -61,6 +61,10 @@ class PlannerStore extends ChangeNotifier {
   /// Recettes/produits favoris : « emoji|nom|course » (course = entree|plat|dessert, auto)
   final List<String> favFoods = [];
   final List<MiscItem> misc = []; // factures + anniversaires
+  /// Produits personnalisés GLOBAUX (mémorisés, hors magasin) : nom + émoji + couleur + rubrique
+  final List<CustomProduct> userProducts = [];
+  /// Listes de courses nommées et mémorisées (snapshots de l'inbox), façon Noublipo
+  final List<ListTemplate> listTemplates = [];
   /// Semaines types : nom → événements sérialisés de la semaine modèle
   final Map<String, List<Map<String, dynamic>>> weekTemplates = {};
   final Map<String, String> monthGoals = {}; // 'yyyy-mm' → objectif du mois
@@ -155,6 +159,12 @@ class PlannerStore extends ChangeNotifier {
         monthGoals
           ..clear()
           ..addAll((j['monthGoals'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v as String)));
+        userProducts
+          ..clear()
+          ..addAll(((j['userProducts'] as List?) ?? const []).map((e) => CustomProduct.fromJson(e as Map<String, dynamic>)));
+        listTemplates
+          ..clear()
+          ..addAll(((j['listTemplates'] as List?) ?? const []).map((e) => ListTemplate.fromJson(e as Map<String, dynamic>)));
       }
     } on FormatException catch (e, st) {
       // JSON corrompu : log + on repart sur des données vierges
@@ -231,6 +241,8 @@ class PlannerStore extends ChangeNotifier {
           'misc': misc.map((m) => m.toJson()).toList(),
           'weekTemplates': weekTemplates,
           'monthGoals': monthGoals,
+          'userProducts': userProducts.map((p) => p.toJson()).toList(),
+          'listTemplates': listTemplates.map((t) => t.toJson()).toList(),
         }),
       );
       log.debug('save: ${events.length} événements écrits');
@@ -400,6 +412,84 @@ class PlannerStore extends ChangeNotifier {
       for (final p in shop.customProducts)
         if (p.id != productId) p,
     ]);
+    await _save();
+    notifyListeners();
+  }
+
+  // -------------------------------------------------- produits perso globaux (mémorisés)
+
+  /// Mémorise un produit perso GLOBAL (non rattaché à un magasin). Dédupliqué par nom.
+  Future<void> addUserProduct(String name, {String? emoji, int? color, String? category}) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    if (userProducts.any((p) => p.name.toLowerCase() == n.toLowerCase())) return; // déjà mémorisé
+    userProducts.add(CustomProduct(
+      id: 'up_${DateTime.now().microsecondsSinceEpoch}',
+      name: n,
+      emoji: emoji,
+      color: color,
+      category: category,
+    ));
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> updateUserProduct(CustomProduct product) async {
+    final i = userProducts.indexWhere((p) => p.id == product.id);
+    if (i >= 0) userProducts[i] = product;
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> removeUserProduct(String productId) async {
+    userProducts.removeWhere((p) => p.id == productId);
+    await _save();
+    notifyListeners();
+  }
+
+  // -------------------------------------------------- listes de courses mémorisées (façon Noublipo)
+
+  /// Enregistre l'inbox actuel comme liste de courses nommée (snapshot).
+  Future<void> saveInboxAsTemplate(String name) async {
+    final n = name.trim();
+    if (n.isEmpty || inbox.isEmpty) return;
+    listTemplates.insert(0, ListTemplate(
+      id: 'lt_${DateTime.now().microsecondsSinceEpoch}',
+      name: n,
+      createdAt: DateTime.now(),
+      items: [for (final i in inbox) InboxItem(id: i.id, text: i.text, createdAt: i.createdAt, shopId: i.shopId, recurring: i.recurring, emoji: i.emoji, color: i.color)],
+    ));
+    await _save();
+    notifyListeners();
+  }
+
+  /// Recharge une liste mémorisée dans l'inbox (les éléments déjà présents ne sont pas dupliqués).
+  Future<int> loadTemplate(String templateId) async {
+    final t = listTemplates.where((x) => x.id == templateId).firstOrNull;
+    if (t == null) return 0;
+    var added = 0;
+    for (final item in t.items) {
+      final exists = inbox.any((x) => x.text.toLowerCase() == item.text.toLowerCase() && x.shopId == item.shopId);
+      if (!exists) {
+        inbox.insert(0, InboxItem(
+          id: 'in_${DateTime.now().microsecondsSinceEpoch}_$added',
+          text: item.text,
+          createdAt: DateTime.now(),
+          shopId: item.shopId,
+          recurring: item.recurring,
+          emoji: item.emoji,
+          color: item.color,
+        ));
+        added++;
+      }
+    }
+    await _save();
+    notifyListeners();
+    return added;
+  }
+
+  Future<void> deleteTemplate(String templateId) async {
+    listTemplates.removeWhere((t) => t.id == templateId);
     await _save();
     notifyListeners();
   }
@@ -1457,6 +1547,36 @@ List<String> splitMenuCourses(String text) {
     misc.removeWhere((m) => m.id == 'anniv_invite');
     await _save();
     notifyListeners();
+  }
+
+  /// « Mon anniversaire » : enregistré comme anniversaire 🎂 récurrent chaque année.
+  Future<void> setMoiBirthday(String moiName, DateTime birth) async {
+    const id = 'anniv_moi';
+    final item = MiscItem(id: id, title: '🎂 Mon anniversaire (${moiName.isEmpty ? 'Moi' : moiName})', kind: 'anniversaire', date: birth);
+    final i = misc.indexWhere((m) => m.id == id);
+    if (i >= 0) {
+      misc[i] = item;
+    } else {
+      misc.add(item);
+    }
+    await _save();
+    notifyListeners();
+  }
+
+  /// Supprime « Mon anniversaire » (si la date de naissance est retirée).
+  Future<void> clearMoiBirthday() async {
+    misc.removeWhere((m) => m.id == 'anniv_moi');
+    await _save();
+    notifyListeners();
+  }
+
+  /// Anniversaires du jour (mois/jour == aujourd'hui) → pour le message « Joyeux anniversaire ».
+  List<MiscItem> birthdaysToday() {
+    final now = DateTime.now();
+    return [
+      for (final m in misc)
+        if (m.kind == 'anniversaire' && m.date != null && m.date!.month == now.month && m.date!.day == now.day) m,
+    ];
   }
 
   /// Enregistre la semaine [weekStart] comme semaine type [name].

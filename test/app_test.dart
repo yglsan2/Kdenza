@@ -6,6 +6,7 @@ import 'package:agenda_libre/views/month_view.dart';
 import 'package:agenda_libre/views/year_view.dart';
 import 'package:agenda_libre/views/settings_view.dart';
 import 'package:agenda_libre/views/day_view.dart';
+import 'package:agenda_libre/views/agenda_view.dart';
 import 'package:agenda_libre/views/event_editor.dart';
 import 'package:intl/intl.dart';
 import 'package:agenda_libre/models.dart';
@@ -1872,9 +1873,9 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     // on ouvre la page des produits personnalisés
     await tester.tap(find.text('Mes produits personnalisés'));
     await tester.pumpAndSettle();
-    // le bouton d’ajout perso est bien là
-    expect(find.text('Ajouter un produit personnalisé…'), findsOneWidget);
-    await tester.tap(find.text('Ajouter un produit personnalisé…'));
+    // le bouton d’ajout perso est bien là (libellé avec le nom du magasin)
+    expect(find.textContaining('Ajouter un produit perso'), findsOneWidget);
+    await tester.tap(find.textContaining('Ajouter un produit perso'));
     await tester.pumpAndSettle();
     expect(find.text('Nouveau produit perso'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Chou à la crème de marrons maison');
@@ -1909,7 +1910,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     await tester.tap(find.text('catalogue sans magasin'));
     await tester.pumpAndSettle();
     expect(find.text('Produits habituels (sans magasin)'), findsOneWidget);
-    expect(find.text('Mes produits personnalisés'), findsNothing); // pas de tuile perso sans magasin
+    expect(find.text('Mes produits personnalisés'), findsOneWidget); // tuile perso toujours là (globaux, 0 ici)
     // on va dans Hygiène & soins (shampoing, savon, pansements…)
     await tester.scrollUntilVisible(find.text('Hygiène & soins'), 60, scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
@@ -1924,6 +1925,137 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     expect(store.inbox, hasLength(1));
     expect(store.inbox.single.text, 'Savon');
     expect(store.inbox.single.shopId, isNull); // aucun magasin : zéro friction
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saisie libre dans le catalogue : mémorisée comme produit perso (émoji+rubrique) et ajoutée à l’inbox', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null); // sans magasin
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showProductCatalogDialog(ctx, store, null),
+        child: const Text('catalogue'),
+      )),
+    ))));
+    await tester.tap(find.text('catalogue'));
+    await tester.pumpAndSettle();
+    // champ de saisie libre présent même sans magasin
+    expect(find.textContaining('Écrire un produit'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '🍫 Chocolat bio équitable');
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    // mémorisé globalement avec émoji + rubrique devinée
+    expect(store.userProducts, hasLength(1));
+    expect(store.userProducts.single.name, 'Chocolat bio équitable');
+    expect(store.userProducts.single.emoji, '🍫');
+    expect(store.userProducts.single.category, 'Sucré / confiserie'); // deviné via « Chocolat »
+    // la saisie est sélectionnée (compteur du bouton d’ajout)
+    expect(find.text('Ajouter 1 produit(s)'), findsOneWidget);
+    await tester.tap(find.text('Ajouter 1 produit(s)'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(store.inbox.single.text, 'Chocolat bio équitable'); // texte nettoyé
+    expect(store.inbox.single.emoji, '🍫'); // émoji stocké à part (affiché sur la tuile, repris sur le bloc)
+    expect(store.inbox.single.shopId, isNull);
+    // la suggestion « produit associé » peut s'ouvrir (Chocolat -> Pain/Lait) : on la ferme
+    if (find.text('🛒 Suggestion').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Non merci'));
+      await tester.pumpAndSettle();
+    }
+    // le produit perso mémorisé réapparaît dans sa rubrique
+    await tester.scrollUntilVisible(find.text('Sucré / confiserie'), 60, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sucré / confiserie'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('🍫 Chocolat bio équitable'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('listes de courses mémorisées : save -> clear -> load -> delete (snapshot fidèle)', () async {
+    store = PlannerStore(notifications: null);
+    await store.addInboxItem('Pain', shopId: null, emoji: '🥖');
+    await store.addInboxItem('Savon', color: 0xFF1E88E5);
+    await store.saveInboxAsTemplate('Courses hebdo');
+    expect(store.listTemplates, hasLength(1));
+    expect(store.listTemplates.single.items, hasLength(2));
+    await store.clearInbox();
+    expect(store.inbox, isEmpty);
+    final added = await store.loadTemplate(store.listTemplates.single.id);
+    expect(added, 2);
+    expect(store.inbox.map((i) => i.text).toSet(), {'Pain', 'Savon'});
+    expect(store.inbox.firstWhere((i) => i.text == 'Pain').emoji, '🥖');
+    // recharger ne duplique pas
+    final again = await store.loadTemplate(store.listTemplates.single.id);
+    expect(again, 0);
+    await store.deleteTemplate(store.listTemplates.single.id);
+    expect(store.listTemplates, isEmpty);
+  });
+
+  test('guessProductCategory : « Pommes » -> Fruits, « Shampoing » -> Hygiène & soins', () {
+    expect(guessProductCategory('Pommes'), 'Fruits');
+    expect(guessProductCategory('Shampoing'), 'Hygiène & soins');
+    expect(guessProductCategory('Visateur spatial'), isNull);
+  });
+
+  test('anniversaires : setMoiBirthday/setInviteBirthday -> birthdaysToday le jour J, message « Joyeux anniversaire »', () async {
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.setMoiBirthday('Yan', DateTime(1990, today.month, today.day));
+    await store.setInviteBirthday('Sarah', DateTime(1992, today.month, today.day));
+    final b = store.birthdaysToday();
+    expect(b, hasLength(2));
+    expect(b.map((m) => m.kind), everyElement('anniversaire'));
+    // un anniversaire un autre jour n'apparaît pas
+    await store.setInviteBirthday('Marc', DateTime(1980, (today.month % 12) + 1, today.day));
+    expect(store.birthdaysToday(), hasLength(1)); // seul « Moi » aujourd'hui
+    await store.clearMoiBirthday();
+    expect(store.birthdaysToday(), isEmpty);
+  });
+
+  test('fiche « Moi » persistée (adresse, téléphone, naissance, contact urgence, notes)', () {
+    store = PlannerStore(notifications: null);
+    final s = store.settings.copyWith(
+      profileNameMoi: 'Yan',
+      moiAddress: '12 rue des Lilas, Tours',
+      moiPhone: '0607080910',
+      moiBirthdate: '1990-07-14',
+      moiEmergency: 'Maman 0611223344',
+      moiNotes: 'Allergique aux arachides',
+    );
+    // aller-retour JSON (persistance SharedPreferences)
+    final s2 = PlannerSettings.fromJson(s.toJson());
+    expect(s2.moiAddress, '12 rue des Lilas, Tours');
+    expect(s2.moiPhone, '0607080910');
+    expect(s2.moiBirthdate, '1990-07-14');
+    expect(s2.moiEmergency, 'Maman 0611223344');
+    expect(s2.moiNotes, 'Allergique aux arachides');
+    expect(s2.profileNameMoi, 'Yan');
+  });
+
+  testWidgets('vue agenda classique : grandes cases jour en zigzag + mini-calendrier + RDV listés', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(
+      id: 'ev_agenda', title: 'Dentiste', date: DateTime(today.year, today.month, today.day),
+      startMinutes: 14 * 60, endMinutes: 15 * 60, emoji: '🦷',
+    ));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: AgendaView(onOpenDay: (_) {})));
+    await tester.pumpAndSettle();
+    // les 7 jours de la semaine courante sont affichés en grandes cases
+    for (final j in ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']) {
+      expect(find.textContaining(j), findsWidgets, reason: 'jour $j manquant');
+    }
+    // le RDV du jour est listé dans sa case
+    expect(find.textContaining('🦷 Dentiste'), findsOneWidget);
+    // mini-calendrier de la semaine présent
+    expect(find.textContaining('🗓️ Semaine'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
   });
 
