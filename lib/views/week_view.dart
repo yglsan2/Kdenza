@@ -30,16 +30,35 @@ class WeekView extends StatefulWidget {
 }
 
 class _WeekViewState extends State<WeekView> {
-  late DateTime _weekStart;
+  /// Page centrale = semaine courante. PageView **infini** : ±5000 semaines
+  /// navigables ≈ **±96 ans** (autant que les grands agendas concurrents).
+  static const _basePage = 5000;
+  late final PageController _controller;
+  int _page = _basePage;
+
+  DateTime _weekStartOf(int page) {
+    final ws = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+    return addDays(ws, 7 * (page - _basePage));
+  }
+
+  DateTime get _weekStart => _weekStartOf(_page);
 
   @override
   void initState() {
     super.initState();
-    _weekStart = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+    _controller = PageController(initialPage: _basePage);
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Change de semaine AVEC l'animation de glisser (boutons, menu…).
   void _shift(int weeks) {
-    setState(() => _weekStart = addDays(_weekStart, 7 * weeks));
+    final target = (_page + weeks).clamp(0, 2 * _basePage);
+    _controller.animateToPage(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
   }
 
   /// Fiche des deux plannings locaux : noms + fiche contact de l'invité
@@ -168,7 +187,7 @@ class _WeekViewState extends State<WeekView> {
               IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Semaine précédente', onPressed: () => _shift(-1)),
               Expanded(
                 child: InkWell(
-                  onTap: () => setState(() => _weekStart = startOfWeekFor(DateTime.now(), s.startOfWeek)),
+                  onTap: () => _controller.animateToPage(_basePage, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic), // retour à aujourd’hui
                   child: Column(
                     children: [
                       Text(
@@ -251,44 +270,40 @@ class _WeekViewState extends State<WeekView> {
         const Divider(height: 1),
         QuickAddBar(onCreated: (_) {}),
         const Divider(height: 1),
-        // les jours (dans un RepaintBoundary pour pouvoir exporter en image)
-        // + swipe horizontal pour changer de semaine (si activé dans les options)
+        // PageView horizontal INFINI : le doigt fait glisser la grille avec un
+        // vrai mouvement de swipe (droite→gauche = semaine suivante,
+        // gauche→droite = précédente) et on navigue sur ±5000 semaines (~±96 ans).
+        // La grille de chaque page est dans un RepaintBoundary (export PNG) ;
+        // la GlobalKey n'est posée que sur la page visible (pas de doublon de clé).
         Expanded(
-          child: GestureDetector(
-            // opaque : le geste est capté même sur les zones vides de la grille
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: s.swipeGestures
-                ? (details) {
-                    final vx = details.velocity.pixelsPerSecond.dx;
-                    if (vx < -250) {
-                      HapticFeedback.lightImpact(); // retour tactile discret
-                      SoundService.instance.playUi('swipe'); // son de glissé
-                      _shift(1);
-                    } else if (vx > 250) {
-                      HapticFeedback.lightImpact();
-                      SoundService.instance.playUi('swipe');
-                      _shift(-1);
-                    }
-                  }
-                : null,
-            child: RepaintBoundary(
-              key: weekBoundaryKey,
-              child: s.weekBlockMode
-                  ? BlockWeekGrid(weekStart: _weekStart, onOpenDay: widget.onOpenDay)
-                  : Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final d in days)
-                  Expanded(
-                    child: _DayColumn(
-                      day: d,
-                      isToday: d == today,
-                      onOpenDay: widget.onOpenDay,
-                    ),
-                  ),
-              ],
-              ),
-            ),
+          child: PageView.builder(
+            controller: _controller,
+            onPageChanged: (p) {
+              if (s.swipeGestures) SoundService.instance.playUi('swipe'); // son de glissé
+              setState(() => _page = p);
+            },
+            itemBuilder: (context, index) {
+              final ws = _weekStartOf(index);
+              final pageDays = visibleDaysFor(ws, s.daySpan.clamp(1, 7), s.startOfWeek);
+              return RepaintBoundary(
+                key: index == _page ? weekBoundaryKey : null,
+                child: s.weekBlockMode
+                    ? BlockWeekGrid(weekStart: ws, onOpenDay: widget.onOpenDay)
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final d in pageDays)
+                            Expanded(
+                              child: _DayColumn(
+                                day: d,
+                                isToday: d == today,
+                                onOpenDay: widget.onOpenDay,
+                              ),
+                            ),
+                        ],
+                      ),
+              );
+            },
           ),
         ),
       ],

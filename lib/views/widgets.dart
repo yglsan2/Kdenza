@@ -1,7 +1,7 @@
 import '../palette.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback;
 import 'package:intl/intl.dart';
 
 import '../emojis.dart';
@@ -56,6 +56,92 @@ class SoundSwitchListTile extends StatelessWidget {
           onChanged?.call(v);
         },
       );
+}
+
+/// ============================================================================
+/// Détecteur de swipe horizontal **robuste sur téléphone**.
+///
+/// Pourquoi pas [GestureDetector.onHorizontalDragEnd] : sur un vrai écran
+/// tactile, les widgets enfants (grille scrollable, cases horaires, blocs
+/// draggables verticalement) entrent dans l'arène de gestes et volent les
+/// swipes légèrement diagonaux → le swipe "ne marche pas". Ici, le [Listener]
+/// reçoit les événements pointeur **bruts**, hors arène : aucun enfant ne peut
+/// intercepter. Les taps des enfants continuent de fonctionner normalement
+/// (un Listener ne consomme jamais les événements).
+///
+/// Sémantique (identique dans toutes les vues, façon Weekly Planner / agenda
+/// classique) :
+/// - doigt vers la **gauche** (droite→gauche) → onSwipe(+1) = élément **suivant**
+/// - doigt vers la **droite** (gauche→droite) → onSwipe(-1) = élément **précédent**
+/// ============================================================================
+class SwipePager extends StatefulWidget {
+  const SwipePager({super.key, required this.child, required this.enabled, required this.onSwipe});
+
+  final Widget child;
+
+  /// true = swipes actifs (réglage « Gestes swipe » des options).
+  final bool enabled;
+
+  /// +1 = suivant (swipe droite→gauche), -1 = précédent (gauche→droite).
+  final void Function(int direction) onSwipe;
+
+  @override
+  State<SwipePager> createState() => _SwipePagerState();
+}
+
+class _SwipePagerState extends State<SwipePager> {
+  Offset? _start;
+  Offset? _last; // dernière position connue (pour estimer la vitesse)
+  Duration? _lastTime;
+
+  void _decide(PointerEvent e) {
+    final start = _start, last = _last, t0 = _lastTime;
+    _start = null;
+    _last = null;
+    _lastTime = null;
+    if (!widget.enabled || start == null) return;
+    final dx = e.position.dx - start.dx;
+    // vitesse horizontale estimée sur le dernier segment (px/s) — PointerUpEvent
+    // n'expose pas toujours `velocity` selon les versions de Flutter
+    double vx = 0;
+    if (last != null && t0 != null) {
+      final dt = e.timeStamp - t0;
+      if (dt.inMilliseconds > 0) vx = (e.position.dx - last.dx) / dt.inMilliseconds * 1000;
+    }
+    // décision sur la vitesse, avec repli sur la distance parcourue (seuil 60 px)
+    if (vx < -250 || (vx.abs() <= 250 && dx < -60)) {
+      HapticFeedback.lightImpact(); // retour tactile discret
+      SoundService.instance.playUi('swipe'); // son de glissé
+      widget.onSwipe(1); // droite → gauche = SUIVANT
+    } else if (vx > 250 || (vx.abs() <= 250 && dx > 60)) {
+      HapticFeedback.lightImpact();
+      SoundService.instance.playUi('swipe');
+      widget.onSwipe(-1); // gauche → droite = PRÉCÉDENT
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        _start = e.position;
+        _last = e.position;
+        _lastTime = e.timeStamp;
+      },
+      onPointerMove: (e) {
+        _last = e.position;
+        _lastTime = e.timeStamp;
+      },
+      onPointerUp: _decide,
+      onPointerCancel: (_) {
+        _start = null;
+        _last = null;
+        _lastTime = null;
+      },
+      child: widget.child,
+    );
+  }
 }
 
 class Pressable extends StatefulWidget {

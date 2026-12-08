@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../engine.dart';
-import '../models.dart';
 import '../sounds.dart';
+import '../models.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'week_strip.dart';
@@ -28,6 +28,42 @@ class DayView extends StatefulWidget {
 class _DayViewState extends State<DayView> {
   double? _pinchBaseZoom; // zoom de départ au début du pincement
 
+  /// PageView de jours **infini** : ±100 000 jours ≈ **±274 ans** de navigation
+  /// (autant que les grands agendas concurrents), avec le vrai mouvement de swipe.
+  static const _basePage = 100000;
+  late final PageController _controller;
+  late final DateTime _anchor; // jour de la page centrale
+  int _page = _basePage;
+
+  DateTime _dayOf(int page) => addDays(_anchor, page - _basePage);
+
+  @override
+  void initState() {
+    super.initState();
+    _anchor = DateTime(widget.focusedDay.year, widget.focusedDay.month, widget.focusedDay.day);
+    _controller = PageController(initialPage: _basePage);
+  }
+
+  @override
+  void didUpdateWidget(covariant DayView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // navigation externe (clic depuis Mois/Année…) → on saute à la page du jour demandé
+    final fd = DateTime(widget.focusedDay.year, widget.focusedDay.month, widget.focusedDay.day);
+    if (fd != _dayOf(_page)) {
+      final target = _basePage + fd.difference(_anchor).inDays;
+      _page = target;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.jumpToPage(target);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   void _setZoom(double z) {
     final s = store.settings;
     store.updateSettings(s.copyWith(dayZoom: z.clamp(0.8, 2.5)));
@@ -38,7 +74,8 @@ class _DayViewState extends State<DayView> {
     final focusedDay = widget.focusedDay;
     final onDayChanged = widget.onDayChanged;
     final s = store.settings;
-    final day = DateTime(focusedDay.year, focusedDay.month, focusedDay.day);
+    // jour de la page courante du PageView (swipe animé droite→gauche = jour suivant)
+    final day = _dayOf(_page);
     final now = DateTime.now();
     final isToday = day == DateTime(now.year, now.month, now.day);
     final events = store.eventsOn(day);
@@ -185,40 +222,52 @@ class _DayViewState extends State<DayView> {
         ),
         WeekStrip(weekStart: day, onOpenDay: onDayChanged, selectedDay: day),
         Expanded(
-          // swipe horizontal pour passer au jour précédent/suivant (si activé)
-          child: GestureDetector(
-            // opaque : le swipe est capté même entre les éléments de la liste
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: store.settings.swipeGestures
-                ? (details) {
-                    final vx = details.velocity.pixelsPerSecond.dx;
-                    if (vx < -250) {
-                      HapticFeedback.lightImpact(); // retour tactile discret
-                      SoundService.instance.playUi('swipe'); // son de glissé
-                      onDayChanged(addDays(day, 1));
-                    } else if (vx > 250) {
-                      HapticFeedback.lightImpact();
-                      SoundService.instance.playUi('swipe');
-                      onDayChanged(addDays(day, -1));
-                    }
+          // PageView horizontal INFINI : vrai mouvement de swipe entre les jours
+          // (droite→gauche = jour suivant, gauche→droite = jour précédent),
+          // ±100 000 jours ≈ ±274 ans de navigation (comme les grands agendas).
+          child: PageView.builder(
+            controller: _controller,
+            onPageChanged: (p) {
+              if (store.settings.swipeGestures) SoundService.instance.playUi('swipe');
+              setState(() => _page = p);
+              onDayChanged(_dayOf(p)); // synchronise le shell (titre, fil d'Ariane…)
+            },
+            itemBuilder: (context, index) {
+              final d = _dayOf(index);
+              return Listener(
+                // PC : Ctrl + molette de la souris = zoom avant/arrière
+                onPointerSignal: (sig) {
+                  if (sig is PointerScrollEvent && HardwareKeyboard.instance.isControlPressed) {
+                    _setZoom(sig.scrollDelta.dy < 0 ? dayZoomIn(store.settings.dayZoom) : dayZoomOut(store.settings.dayZoom));
                   }
-                : null,
-            child: Listener(
-              // PC : Ctrl + molette de la souris = zoom avant/arrière
-              onPointerSignal: (sig) {
-                if (sig is PointerScrollEvent && HardwareKeyboard.instance.isControlPressed) {
-                  _setZoom(sig.scrollDelta.dy < 0 ? dayZoomIn(store.settings.dayZoom) : dayZoomOut(store.settings.dayZoom));
-                }
-              },
-              child: GestureDetector(
-                // tactile : pincement à deux doigts = zoom continu, borné 0,8..2,5
-                onScaleStart: (_) => _pinchBaseZoom = store.settings.dayZoom,
-                onScaleUpdate: (details) {
-                  final base = _pinchBaseZoom ?? store.settings.dayZoom;
-                  _setZoom(base * details.scale);
                 },
-                child: ListView(
-            children: [
+                child: GestureDetector(
+                  // tactile : pincement à deux doigts = zoom continu, borné 0,8..2,5
+                  onScaleStart: (_) => _pinchBaseZoom = store.settings.dayZoom,
+                  onScaleUpdate: (details) {
+                    final base = _pinchBaseZoom ?? store.settings.dayZoom;
+                    _setZoom(base * details.scale);
+                  },
+                  child: _dayBody(context, d),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+  /// Corps d'une page-jour : liste des RDV (mode calendrier) ou tâches +
+  /// timeline horaire (mode time-blocking). [day] = jour de la page.
+  Widget _dayBody(BuildContext context, DateTime day) {
+    final s = store.settings;
+    final now = DateTime.now();
+    final isToday = day == DateTime(now.year, now.month, now.day);
+    final events = store.eventsOn(day);
+    final timed = events.where((e) => !e.isTask).toList();
+    final tasks = events.where((e) => e.isTask).toList();
+    return ListView(
+      children: [
               // MODE CALENDRIER : la vue Jour reste en style calendrier (liste des RDV
               // du jour façon agenda) — on ne repasse PAS en time-block en arrière-plan.
               if (s.acalendarMode) ...[
@@ -341,15 +390,10 @@ class _DayViewState extends State<DayView> {
                   ),
                 );
               }),
-            ],
-          ),
-                ),
-              ),
-          ),
-        ),
       ],
     );
   }
+
 
   Widget _section(BuildContext context, String label) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),

@@ -161,7 +161,14 @@ class _MonthViewState extends State<MonthView> {
           const SizedBox(height: 6),
         ],
         Expanded(
-          child: _listMode ? _buildList(context, monthEvents, first, daysInMonth) : _buildGrid(context, s, today),
+          // swipe horizontal (si activé) : droite→gauche = mois SUIVANT,
+          // gauche→droite = mois PRÉCÉDENT — même sens que la vue Semaine
+          // SwipePager = Listener brut : le swipe n'est jamais volé par la grille scrollable
+          child: SwipePager(
+            enabled: s.swipeGestures,
+            onSwipe: _shiftMonth, // +1 = mois suivant, -1 = mois précédent
+            child: _listMode ? _buildList(context, monthEvents, first, daysInMonth) : _buildGrid(context, s, today),
+          ),
         ),
       ],
     );

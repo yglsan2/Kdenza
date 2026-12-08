@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../store.dart';
 import '../models.dart';
+import 'widgets.dart' show SwipePager;
 import 'month_view.dart' show frenchHolidayName;
 
 /// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
@@ -111,25 +112,32 @@ class _YearViewState extends State<YearView> {
         ),
         const SizedBox(height: 6),
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(8),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 0.70,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
+          // swipe horizontal (si activé) : droite→gauche = année SUIVANTE,
+          // gauche→droite = année PRÉCÉDENTE — même sens que les autres vues
+          // SwipePager = Listener brut : le swipe n'est jamais volé par la GridView scrollable
+          child: SwipePager(
+            enabled: store.settings.swipeGestures,
+            onSwipe: (d) => setState(() => _year += d), // +1 = année suivante
+            child: GridView.builder(
+              padding: const EdgeInsets.all(8),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                childAspectRatio: 0.70,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+              ),
+              itemCount: 12,
+              itemBuilder: (context, m) {
+                final month = DateTime(_year, m + 1, 1);
+                return _MiniMonth(
+                  month: month,
+                  today: todayDay,
+                  dark: dark,
+                  onOpenDay: widget.onOpenDay,
+                  onOpenMonth: widget.onOpenMonth,
+                );
+              },
             ),
-            itemCount: 12,
-            itemBuilder: (context, m) {
-              final month = DateTime(_year, m + 1, 1);
-              return _MiniMonth(
-                month: month,
-                today: todayDay,
-                dark: dark,
-                onOpenDay: widget.onOpenDay,
-                onOpenMonth: widget.onOpenMonth,
-              );
-            },
           ),
         ),
       ],

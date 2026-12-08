@@ -1594,6 +1594,100 @@ group('thèmes nommés', () {
     });
   });
 
+  group('swipes multi-vues (navigation façon calendrier pluri-années)', () {
+    Future<void> pumpAt(WidgetTester tester, int view) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      if (view != 0) {
+        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('view_$view')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      }
+    }
+
+    testWidgets('vue Semaine : swipe droite→gauche = semaine SUIVANTE (+7 j), gauche→droite = PRÉCÉDENTE (−7 j)', (tester) async {
+      await pumpAt(tester, 0);
+      final ws = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      String label(DateTime w) => '${DateFormat('d MMM', 'fr').format(w)} – ${DateFormat('d MMM', 'fr').format(addDays(w, 6))}';
+      expect(find.textContaining(label(ws)), findsWidgets);
+      // drag doux vers la gauche → exactement UNE page de PageView en avant (+7 j)
+      // (un fling très rapide peut sauter 2 pages, comme dans les apps concurrentes)
+      await tester.drag(find.byType(BlockWeekGrid), const Offset(-300, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining(label(addDays(ws, 7))), findsWidgets, reason: 'swipe droite→gauche doit avancer d’une semaine');
+      // drag vers la droite → on revient à la semaine courante (−7 j)
+      await tester.drag(find.byType(BlockWeekGrid), const Offset(300, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining(label(ws)), findsWidgets, reason: 'swipe gauche→droite doit reculer d’une semaine');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Calendrier (mois) : swipe droite→gauche = mois suivant, gauche→droite = mois précédent', (tester) async {
+      await pumpAt(tester, 3);
+      expect(find.byType(MonthView), findsOneWidget);
+      final now = DateTime.now();
+      final cur = DateTime(now.year, now.month, 1);
+      String label(DateTime m) => DateFormat('MMMM yyyy', 'fr').format(m);
+      expect(find.textContaining(label(cur)), findsWidgets);
+      await tester.fling(find.byType(MonthView), const Offset(-400, 0), 1200);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining(label(DateTime(cur.year, cur.month + 1, 1))), findsWidgets, reason: 'swipe droite→gauche = mois suivant');
+      await tester.fling(find.byType(MonthView), const Offset(400, 0), 1200);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining(label(cur)), findsWidgets, reason: 'swipe gauche→droite = mois précédent');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Année : swipe droite→gauche = année suivante, gauche→droite = année précédente', (tester) async {
+      await pumpAt(tester, 4);
+      expect(find.byType(YearView), findsOneWidget);
+      final y = DateTime.now().year;
+      expect(find.text('$y'), findsWidgets);
+      await tester.fling(find.byType(YearView), const Offset(-400, 0), 1200);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.text('${y + 1}'), findsWidgets, reason: 'swipe droite→gauche = année suivante');
+      await tester.fling(find.byType(YearView), const Offset(400, 0), 1200);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.text('$y'), findsWidgets, reason: 'swipe gauche→droite = année précédente');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Semaine : plage pluri-années — on peut sauter à +100 ans (±5000 semaines ≈ ±96 ans)', (tester) async {
+      await pumpAt(tester, 0);
+      final ctrl = tester.widget<PageView>(find.byType(PageView).first).controller!;
+      final ws = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      ctrl.jumpToPage(5000 + 5200); // +5200 semaines = +100 ans
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      final future = addDays(ws, 7 * 5200);
+      expect(future.year, ws.year + 100); // le calcul tient sur un siècle
+      expect(
+        find.textContaining('${DateFormat('d MMM', 'fr').format(future)} – ${DateFormat('d MMM', 'fr').format(addDays(future, 6))}'),
+        findsWidgets,
+        reason: 'la semaine à +100 ans doit être affichable',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Agenda (style calendrier) : swipe vertical haut = semaine suivante (PageView quasi infini ±5000 sem. ≈ ±96 ans)', (tester) async {
+      await pumpAt(tester, 1);
+      expect(find.byType(AgendaView), findsOneWidget);
+      final ws = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      String label(DateTime w) => '${DateFormat('d MMM', 'fr').format(w)} – ${DateFormat('d MMM', 'fr').format(addDays(w, 6))}';
+      expect(find.textContaining(label(ws)), findsWidgets);
+      // PageView verticale : fling vers le haut = page suivante (+7 j)
+      await tester.fling(find.byType(PageView), const Offset(0, -500), 1400);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.textContaining(label(addDays(ws, 7))), findsWidgets, reason: 'swipe haut = semaine suivante dans l’agenda');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('mentions légales / licence / conformité', () {
     test('la licence MIT embarquée est lisible et créditée à DesertYGL', () async {
       final txt = await rootBundle.loadString('assets/legal/LICENSE.txt');
@@ -2622,8 +2716,9 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       // style calendrier : PAS de timeline horaire, mais la liste des RDV du jour
       expect(find.text('HORAIRES'), findsNothing);
       expect(find.textContaining('RDV jour cal'), findsWidgets);
-      // tap sur le RDV → fiche détail en modal, la vue Jour calendrier reste derrière
-      await tester.tap(find.textContaining('RDV jour cal').first); // ligne RDV (le chip « prochain » contient aussi le titre)
+      // tap sur la LIGNE RDV (texte exact — le chip « prochain : » contient aussi le titre)
+      // → fiche détail en modal, la vue Jour calendrier reste derrière
+      await tester.tap(find.text('RDV jour cal').first);
       await tester.pumpAndSettle();
       expect(find.text('Modifier'), findsOneWidget);
       expect(find.byType(DayView), findsOneWidget);
