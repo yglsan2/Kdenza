@@ -1148,7 +1148,7 @@ group('thèmes nommés', () {
         await tester.pumpAndSettle();
       }
       // NB : « Aucun » existe aussi dans l'éditeur derrière la boîte de dialogue → on scope sur l'AlertDialog
-      final inDialog = (Finder f) => find.descendant(of: find.byType(AlertDialog), matching: f);
+      Finder inDialog(Finder f) => find.descendant(of: find.byType(AlertDialog), matching: f);
       await tapVis(inDialog(find.text('Aucun'))); // remet le délai initial (15 min) à zéro
       await tapVis(inDialog(find.byTooltip('Augmenter Jours')));
       await tapVis(inDialog(find.byTooltip('Augmenter Jours')));
@@ -1739,6 +1739,27 @@ group('thèmes nommés', () {
       await Safe.runAsync('test2', () async => throw ArgumentError('boom async'));
       Safe.run('test3', () { logCount++; });
       expect(logCount, 1); // le callback sain s’exécute toujours
+    });
+
+    test('import ICS : entrée pathologique ne lève jamais (défense en profondeur)', () async {
+      store = PlannerStore(notifications: null);
+      // 5000 blocs sans END:VEVENT : ignorés, aucun crash
+      expect(await store.importIcs('BEGIN:VEVENT' * 5000), 0);
+      // un bloc sain au milieu de bruit : importé normalement
+      expect(await store.importIcs('\x00\x01BEGIN:VEVENT\nUID:u1\nSUMMARY:s\nDTSTART:20260302T140000\nEND:VEVENT'), 1);
+      // année sur 8 chiffres : tronquée à 4 par le parseur, normalisée par DateTime, pas de crash
+      expect(await store.importIcs('BEGIN:VEVENT\nUID:u2\nSUMMARY:s\nDTSTART:99999999T140000\nEND:VEVENT'), 1);
+      expect(store.events.length, 2);
+    });
+
+    test('store : load() puis opérations immédiates (course ready) ne plantent pas', () async {
+      SharedPreferences.setMockInitialValues({});
+      final st = PlannerStore(notifications: null);
+      // addEvent avant la fin de load() attend [ready] en interne
+      await st.addEvent(PlannerEvent(id: 'early', title: 'tôt', date: DateTime(2026, 3, 2)));
+      expect(st.events.length, 1);
+      await st.flush();
+      expect(st.events.length, 1);
     });
   });
 group('fiche détail zoom (tap) & catalogue produits', () {

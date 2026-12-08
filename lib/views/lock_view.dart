@@ -68,10 +68,12 @@ class _LockGateState extends State<LockGate> {
         localizedReason: 'Déverrouiller Kdenza',
         options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
-      if (ok && mounted) setState(() {
-        _unlocked = true;
-        _syncSecure();
-      });
+      if (ok && mounted) {
+        setState(() {
+          _unlocked = true;
+          _syncSecure();
+        });
+      }
     } catch (_) {
       // biométrie indisponible : le PIN suffit
     }

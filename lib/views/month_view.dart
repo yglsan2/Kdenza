@@ -59,8 +59,7 @@ class _MonthViewState extends State<MonthView> {
     final s = store.settings;
     final first = _month;
     final daysInMonth = DateTime(first.year, first.month + 1, 0).day;
-    // colonne du 1er jour selon le début de semaine choisi
-    final lead = (DateTime(first.year, first.month, 1).weekday - s.startOfWeek) % 7;
+    // NB : la colonne du 1er jour est calculée dans fullMonthGrid (grille 42 jours)
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final monthStart = first;
@@ -162,7 +161,7 @@ class _MonthViewState extends State<MonthView> {
           const SizedBox(height: 6),
         ],
         Expanded(
-          child: _listMode ? _buildList(context, monthEvents, first, daysInMonth) : _buildGrid(context, s, lead, daysInMonth, today),
+          child: _listMode ? _buildList(context, monthEvents, first, daysInMonth) : _buildGrid(context, s, today),
         ),
       ],
     );
@@ -185,7 +184,7 @@ class _MonthViewState extends State<MonthView> {
   }
 
   /// Mode grille : cases-blocs du mois façon time-blocking.
-  Widget _buildGrid(BuildContext context, PlannerSettings s, int lead, int daysInMonth, DateTime today) {
+  Widget _buildGrid(BuildContext context, PlannerSettings s, DateTime today) {
     final first = _month;
     final dark = Theme.of(context).brightness == Brightness.dark;
     // grille TOUJOURS complète : 42 cellules (6 semaines), trous remplis avec les
@@ -341,7 +340,7 @@ class _MonthViewState extends State<MonthView> {
       );
     }
     final today = DateTime.now();
-    final isToday = (DateTime d) => d == DateTime(today.year, today.month, today.day);
+    bool isToday(DateTime d) => d == DateTime(today.year, today.month, today.day);
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       itemCount: days.length,

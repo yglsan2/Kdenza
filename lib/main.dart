@@ -255,11 +255,6 @@ class _HomeShellState extends State<HomeShell> {
     _goTo(2, day: d, drill: true); // onglet Jour = drill-down (empilé dans le fil d’Ariane)
   }
 
-  /// Ouvre la vue Mois sur le mois demandé (depuis la vue Année par ex.).
-  void _goToMonth(DateTime m) {
-    _goTo(3, month: m); // onglet Calendrier (Mois)
-  }
-
   /// Libellés des 7 vues — partagés par le menu « Visualisation » et le fil d'Ariane.
   List<String> _viewLabels(String loc) => [
         t('tabWeek', loc),
@@ -571,9 +566,13 @@ class _HomeShellState extends State<HomeShell> {
                     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsView()));
                     break;
                 }
-              } catch (e) {
-                debugPrint('menu ⋮ : $e'); // détail en console, message générique pour l'utilisateur
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Une erreur est survenue')));
+              } catch (e, st) {
+                // détail + stack en console, message générique et non bloquant pour l'utilisateur
+                log.error('menu ⋮ (action « $v »)', e, st);
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Une erreur est survenue — le reste de l’app fonctionne')));
+              } finally {
+                // point d'ancrage du pattern 4 blocs : rien à nettoyer ici,
+                // mais le finally garantit qu'un cleanup futur trouve sa place.
               }
             },
             itemBuilder: (_) {

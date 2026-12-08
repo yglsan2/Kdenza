@@ -149,8 +149,6 @@ class _MiniMonth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    final lead = (DateTime(month.year, month.month, 1).weekday - s.startOfWeek) % 7;
     // grille complète 42 jours (6 semaines) : trous remplis par les mois voisins
     final grid = fullMonthGrid(month, s.startOfWeek);
     return Container(

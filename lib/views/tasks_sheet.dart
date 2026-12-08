@@ -29,7 +29,7 @@ void showTasksSheet(
     // ListenableBuilder : le panneau se rafraîchit dès qu'une tâche est éditée/cochée
     builder: (_) => ListenableBuilder(
       listenable: store,
-      builder: (_, __) => _TasksSheet(weekStart: weekStart, onOpenDay: onOpenDay, initialTab: initialTab),
+      builder: (_, _) => _TasksSheet(weekStart: weekStart, onOpenDay: onOpenDay, initialTab: initialTab),
     ),
   );
 }
@@ -693,6 +693,7 @@ Future<void> _quickTaskFromChip(BuildContext context, TaskChip t, DateTime weekS
     await store.addCategory(c);
     return c;
   }();
+  if (!context.mounted) return; // la feuille a pu se fermer pendant l'await
   await showEventEditor(context, store, initialDay: weekStart, initialCategoryId: cat.id, onOpenDay: onOpenDay);
 }
 

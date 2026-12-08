@@ -1377,42 +1377,56 @@ class PlannerStore extends ChangeNotifier {
       await _save();
       notifyListeners();
       return true;
-    } catch (_) {
+    } catch (e) {
+      // fichier illisible / JSON invalide : l'état actuel est conservé intact
+      log.warn('importBackup : restauration refusée (fichier invalide ?)', e);
       return false;
     }
   }
 
   /// Import iCalendar : crée les événements dont l'UID n'existe pas déjà
   /// (pas de doublons). Renvoie le nombre d'événements importés.
+  /// Importe un fichier iCalendar : **aucun plantage possible**, un bloc
+  /// VEVENT mal formé est ignoré (logué) et l'import continue.
+  /// Retourne le nombre d'événements réellement ajoutés.
   Future<int> importIcs(String content) async {
     var added = 0;
-    final blocks = content.split('BEGIN:VEVENT');
-    for (final b in blocks.skip(1)) {
-      final end = b.indexOf('END:VEVENT');
-      if (end < 0) continue;
-      final body = b.substring(0, end);
-      String? field(String name) {
-        final m = RegExp('^$name[^:]*:(.*)\$', multiLine: true).firstMatch(body);
-        return m?.group(1)?.trim();
+    try {
+      final blocks = content.split('BEGIN:VEVENT');
+      for (final b in blocks.skip(1)) {
+        try {
+          final end = b.indexOf('END:VEVENT');
+          if (end < 0) continue;
+          final body = b.substring(0, end);
+          String? field(String name) {
+            final m = RegExp('^$name[^:]*:(.*)\$', multiLine: true).firstMatch(body);
+            return m?.group(1)?.trim();
+          }
+          final uid = field('UID');
+          final summary = field('SUMMARY');
+          final dtstart = field('DTSTART');
+          if (uid == null || summary == null || dtstart == null) continue;
+          final id = uid.replaceAll('@agenda-libre', '');
+          if (events.any((e) => e.id == id)) continue; // déjà présent : pas de doublon
+          // DTSTART:AAAAMMJJTHHMMSS
+          final m = RegExp(r'(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})').firstMatch(dtstart);
+          if (m == null) continue;
+          final date = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
+          final minutes = int.parse(m.group(4)!) * 60 + int.parse(m.group(5)!);
+          await addEvent(PlannerEvent(
+            id: id,
+            title: summary.replaceAll('\,', ',').replaceAll('\;', ';').replaceAll('\n', ' '),
+            date: date,
+            startMinutes: minutes,
+          ));
+          added++;
+        } catch (e) {
+          // bloc illisible : on saute, le reste du fichier est importé quand même
+          log.warn('importIcs : bloc VEVENT ignoré', e);
+        }
       }
-      final uid = field('UID');
-      final summary = field('SUMMARY');
-      final dtstart = field('DTSTART');
-      if (uid == null || summary == null || dtstart == null) continue;
-      final id = uid.replaceAll('@agenda-libre', '');
-      if (events.any((e) => e.id == id)) continue; // déjà présent : pas de doublon
-      // DTSTART:AAAAMMJJTHHMMSS
-      final m = RegExp(r'(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})').firstMatch(dtstart);
-      if (m == null) continue;
-      final date = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
-      final minutes = int.parse(m.group(4)!) * 60 + int.parse(m.group(5)!);
-      await addEvent(PlannerEvent(
-        id: id,
-        title: summary.replaceAll('\,', ',').replaceAll('\;', ';').replaceAll('\n', ' '),
-        date: date,
-        startMinutes: minutes,
-      ));
-      added++;
+    } catch (e, st) {
+      log.error('importIcs a échoué', e, st);
     }
     return added;
   }

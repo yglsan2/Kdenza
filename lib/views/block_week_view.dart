@@ -1,6 +1,5 @@
 import '../palette.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Feedback;
+import 'package:flutter/material.dart'; // ré-exporte aussi Feedback.forLongPress
 import 'package:intl/intl.dart';
 
 import '../models.dart';

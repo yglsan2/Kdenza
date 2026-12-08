@@ -9,7 +9,9 @@ import '../models.dart';
 import 'package:intl/intl.dart';
 
 import '../i18n.dart';
+import '../log.dart';
 import '../palette.dart';
+import '../safe.dart';
 import '../sounds.dart';
 import 'color_picker.dart';
 import 'widgets.dart';
@@ -717,29 +719,33 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.restore_outlined),
             title: const Text('Restaurer une sauvegarde (JSON)'),
-            onTap: () async {
+            onTap: () => Safe.runAsync('restaurer JSON', () async {
               final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
-              if (picked == null || picked.files.single.path == null) return;
-              final ok = await store.importBackup(await File(picked.files.single.path!).readAsString());
+              final path = picked?.files.firstOrNull?.path;
+              if (path == null) return; // sélecteur annulé
+              final ok = await store.importBackup(await File(path).readAsString());
+              log.info('restauration JSON : ${ok ? 'OK' : 'fichier invalide'} ($path)');
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(ok ? 'Sauvegarde restaurée' : 'Fichier invalide'),
+                  content: Text(ok ? 'Sauvegarde restaurée' : 'Fichier invalide — rien n’a été modifié'),
                 ));
               }
-            },
+            }, context: context),
           ),
           ListTile(
             leading: const Icon(Icons.file_upload_outlined),
             title: const Text('Importer un calendrier (.ics)'),
             subtitle: const Text('Sans doublons : les événements déjà connus sont ignorés'),
-            onTap: () async {
+            onTap: () => Safe.runAsync('importer ICS', () async {
               final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ics']);
-              if (picked == null || picked.files.single.path == null) return;
-              final n = await store.importIcs(await File(picked.files.single.path!).readAsString());
+              final path = picked?.files.firstOrNull?.path;
+              if (path == null) return; // sélecteur annulé
+              final n = await store.importIcs(await File(path).readAsString());
+              log.info('import ICS : $n événement(s) depuis $path');
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n événement(s) importé(s)')));
               }
-            },
+            }, context: context),
           ),
           _section(context, 'Confidentialité & données (RGPD)'),
           const ListTile(

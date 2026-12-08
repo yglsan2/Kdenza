@@ -909,7 +909,6 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     // la tuile « Mes produits personnalisés » est TOUJOURS là (globaux + magasin)
     final persoCount = _allPerso.length;
     final persoSelected = _selected.where((p) => _allPerso.any((c) => c.name == p)).length;
-    const hasShop = true; // la tuile perso est toujours affichée
     return Column(
       children: [
         // ---- saisie libre : écrire son propre produit (émoji facultatif en tête) ----
@@ -960,12 +959,12 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           ),
         Expanded(
           child: ListView.separated(
-      // la tuile « Mes produits personnalisés » n’a de sens que rattachée à un magasin
-      itemCount: productCatalog.length + (hasShop ? 1 : 0),
-      separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
+      // la tuile « Mes produits personnalisés » occupe toujours la première ligne
+      itemCount: productCatalog.length + 1,
+      separatorBuilder: (_, _) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
       itemBuilder: (context, i) {
-        // première tuile : les produits personnalisés du magasin
-        if (hasShop && i == 0) {
+        // première tuile : les produits personnalisés (globaux + magasin)
+        if (i == 0) {
           return ListTile(
             dense: true,
             tileColor: accent.withValues(alpha: 0.08),
@@ -993,7 +992,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             },
           );
         }
-        final c = productCatalog[hasShop ? i - 1 : i];
+        final c = productCatalog[i - 1];
         return ListTile(
           dense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1193,13 +1192,8 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     if (ok == true && name.text.trim().isNotEmpty) {
       SoundService.instance.playUi('confirm');
       final clean = name.text.trim();
-      final prod = CustomProduct(
-        id: existing?.id ?? 'x',
-        name: clean,
-        emoji: emoji,
-        color: color,
-        category: category,
-      );
+      // le produit est reconstruit via les appels au store ci-dessous
+      // (addCustomProduct / addUserProduct / update*), pas besoin d'objet local
       if (existing == null) {
         if (toShop && widget.shopId != null) {
           await widget.store.addCustomProduct(widget.shopId!, clean, emoji: emoji, color: color);
@@ -1455,7 +1449,7 @@ class _EventDetailSheet extends StatelessWidget {
                                 context: context,
                                 builder: (dctx) => Dialog(
                                   child: InteractiveViewer(
-                                    child: Image.file(File(a), errorBuilder: (_, __, ___) => const Padding(
+                                    child: Image.file(File(a), errorBuilder: (_, _, _) => const Padding(
                                       padding: EdgeInsets.all(24),
                                       child: Text('Image illisible', style: TextStyle(color: Colors.redAccent)),
                                     )),

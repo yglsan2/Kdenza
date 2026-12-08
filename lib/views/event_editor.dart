@@ -764,7 +764,7 @@ class _EventEditorState extends State<_EventEditor> {
                       onPressed: () async {
                         final removed = widget.event!;
                         await widget.store.removeEvent(removed.id);
-                        if (mounted) {
+                        if (context.mounted) {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -795,7 +795,7 @@ class _EventEditorState extends State<_EventEditor> {
                         );
                         if (picked != null) {
                           await widget.store.moveEventTo(widget.event!.id, picked);
-                          if (mounted) Navigator.of(context).pop();
+                          if (context.mounted) Navigator.of(context).pop();
                         }
                       },
                     ),

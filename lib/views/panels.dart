@@ -7,6 +7,7 @@ import '../models.dart';
 import 'dart:async';
 
 import '../engine.dart';
+import '../log.dart';
 import '../sounds.dart' show SoundService, availableSounds;
 import '../store.dart';
 import 'event_editor.dart';
@@ -149,8 +150,10 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
       if (path != null && path.isNotEmpty) {
         await store.updateSettings(store.settings.copyWith(alarmSoundMode: 'file', alarmFilePath: path));
       }
-    } catch (_) {
-      // sélecteur indisponible ou annulé : rien à faire
+    } catch (e) {
+      // sélecteur indisponible ou annulé : on logue et on ignore,
+      // le mode 'file' restera simplement sans fichier
+      log.warn('sélection du fichier d’alarme impossible', e);
     }
   }
 
@@ -171,7 +174,23 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: widget.accent.withValues(alpha: 0.35)))),
-      child: Column(
+      // RadioGroup : un seul gestionnaire pour les 3 radios (API non dépréciée)
+      child: RadioGroup<String>(
+        groupValue: mode,
+        onChanged: (v) {
+          switch (v) {
+            case 'system':
+              store.updateSettings(s.copyWith(alarmSoundMode: 'system', alarmSoundName: '', alarmFilePath: ''));
+              break;
+            case 'app':
+              store.updateSettings(s.copyWith(alarmSoundMode: 'app', alarmSoundName: appName, alarmFilePath: ''));
+              break;
+            case 'file':
+              _pickFile();
+              break;
+          }
+        },
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
@@ -181,19 +200,15 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
           ]),
           RadioListTile<String>(
             value: 'system',
-            groupValue: mode,
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: const Text('📱 Sonnerie d’alarme du téléphone (défaut)'),
-            onChanged: (_) => store.updateSettings(s.copyWith(alarmSoundMode: 'system', alarmSoundName: '', alarmFilePath: '')),
           ),
           RadioListTile<String>(
             value: 'app',
-            groupValue: mode,
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: const Text('🎵 Son de l’app'),
-            onChanged: (_) => store.updateSettings(s.copyWith(alarmSoundMode: 'app', alarmSoundName: appName, alarmFilePath: '')),
           ),
           if (mode == 'app') ...[
             Row(children: [
@@ -222,11 +237,9 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
           ],
           RadioListTile<String>(
             value: 'file',
-            groupValue: mode,
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: const Text('📁 Mon fichier audio (alarme perso)'),
-            onChanged: (_) => _pickFile(),
           ),
           if (mode == 'file')
             Padding(
@@ -237,6 +250,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
               ),
             ),
         ],
+        ),
       ),
     );
   }
