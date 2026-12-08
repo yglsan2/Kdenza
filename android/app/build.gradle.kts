@@ -38,6 +38,12 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8 + shrinker de resources actifs (comportement par défaut du plugin
+            // Flutter) : on lit explicitement proguard-rules.pro pour y garder
+            // res/raw (sonneries d'alarme référencées par nom depuis Dart).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
