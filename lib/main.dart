@@ -23,7 +23,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
-import 'views/widgets.dart' show Pressable;
+import 'views/widgets.dart' show Pressable, StyleSwitch;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -199,18 +199,47 @@ class _HomeShellState extends State<HomeShell> {
   // échouerait ici car le context du State est AU-DESSUS du Scaffold qu'il construit)
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  /// Navigation centralisée : change la page courante ET pousse l'étape
-  /// dans le fil d'Ariane (sans doublon consécutif, max 6 étapes).
-  void _goTo(int i, {DateTime? day, DateTime? month, DateTime? agendaMonth}) {
+  /// Navigation centralisée.
+  /// - simple changement d'AFFICHAGE (menu des vues, raccourcis clavier) :
+  ///   [drill] = false → le fil d'Ariane est remis à zéro sur cette vue
+  ///   (changer d'affichage n'est PAS une navigation, on ne l'enregistre pas).
+  /// - vraie navigation (drill-down : ouvrir un jour depuis la semaine,
+  ///   un mois depuis l'année…) : [drill] = true → on empile dans le fil
+  ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
+  void _goTo(int i, {DateTime? day, DateTime? month, DateTime? agendaMonth, bool drill = false}) {
     setState(() {
       if (day != null) _focusedDay = day;
       if (month != null) _focusedMonth = DateTime(month.year, month.month, 1);
       if (agendaMonth != null) _agendaMonth = agendaMonth;
       _index = i;
-      if (_trail.isEmpty || _trail.last != i) {
-        _trail.add(i);
-        if (_trail.length > 6) _trail.removeAt(0);
+      if (drill) {
+        if (_trail.isEmpty || _trail.last != i) {
+          _trail.add(i);
+          if (_trail.length > 6) _trail.removeAt(0);
+        }
+      } else {
+        _trail
+          ..clear()
+          ..add(i);
       }
+    });
+  }
+
+  /// Bouton « ‹ Retour » du fil d'Ariane : dépile la dernière étape de navigation.
+  void _goBack() {
+    if (_trail.length <= 1) return;
+    setState(() {
+      _trail.removeLast();
+      _index = _trail.last;
+    });
+  }
+
+  /// Tap sur une étape ancêtre du fil d'Ariane : on y retourne en tronquant le fil.
+  void _goToAncestor(int i) {
+    if (!_trail.contains(i)) return;
+    setState(() {
+      _trail.removeRange(_trail.indexOf(i) + 1, _trail.length);
+      _index = i;
     });
   }
 
@@ -223,7 +252,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _goToDay(DateTime d) {
-    _goTo(2, day: d); // onglet Jour (après Semaine + Agenda classique)
+    _goTo(2, day: d, drill: true); // onglet Jour = drill-down (empilé dans le fil d’Ariane)
   }
 
   /// Ouvre la vue Mois sur le mois demandé (depuis la vue Année par ex.).
@@ -234,7 +263,7 @@ class _HomeShellState extends State<HomeShell> {
   /// Libellés des 7 vues — partagés par le menu « Visualisation » et le fil d'Ariane.
   List<String> _viewLabels(String loc) => [
         t('tabWeek', loc),
-        'Agenda classique',
+        'Agenda',
         t('tabDay', loc),
         'Calendrier',
         t('tabYear', loc),
@@ -275,19 +304,19 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final s = store.settings;
     final pages = <Widget>[
-      // style Acalendar activé → la vue « Semaine » devient aussi l'agenda classique
+      // style calendrier activé → la vue « Semaine » devient aussi l'agenda classique
       s.acalendarMode
           ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
           : WeekView(onOpenDay: _goToDay, onOpenAgenda: () => _goTo(1)), // « Vue agenda classique » du menu de la semaine
-      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique façon Acalendar (switchable avec le time-blocking)
+      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique façon calendrier classique (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
         initialMonth: _focusedMonth,
         onMonthChanged: (m) => _focusedMonth = DateTime(m.year, m.month, 1),
         onOpenDay: _goToDay,
       ),
-      // Année juste après Mois ; clic sur un mini-mois → ouvre l'agenda classique (Acalendar) sur ce mois
-      YearView(onOpenDay: _goToDay, onOpenMonth: (m) => _goTo(1, agendaMonth: m)),
+      // Année juste après Mois ; clic sur un mini-mois → ouvre l'agenda classique (style calendrier) sur ce mois
+      YearView(onOpenDay: _goToDay, onOpenMonth: (m) => _goTo(1, agendaMonth: m, drill: true)),
       const NotesView(),
       const SearchView(),
     ];
@@ -403,14 +432,9 @@ class _HomeShellState extends State<HomeShell> {
               if (v.startsWith('view:')) {
                 final i = int.parse(v.substring(5));
                 _goTo(i); // met à jour la page + le fil d'Ariane
-                // choisir « Agenda classique » active le style Acalendar sur TOUTES les vues
-                if (i == 1 || (i == 0 && s.acalendarMode)) {
-                  if (!s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: true));
-                }
-              } else if (v == 'style:acalendar') {
-                // bascule du style Acalendar (semaine/jour/mois/année)
-                store.updateSettings(s.copyWith(acalendarMode: !s.acalendarMode));
-                if (!store.settings.acalendarMode && _index == 1) _goTo(0);
+                // la vue « Semaine » = style Time Blocking, la vue « Agenda » = style Calendrier
+                if (i == 0 && s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: false));
+                if (i == 1 && !s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: true));
               } else if (v.startsWith('span:')) {
                 store.updateSettings(store.settings.copyWith(daySpan: int.parse(v.substring(5))));
               } else if (v == 'focus:now') {
@@ -435,6 +459,7 @@ class _HomeShellState extends State<HomeShell> {
                 header('VUE DE L’AGENDA'),
                 for (var i = 0; i < 7; i++)
                   PopupMenuItem<String>(
+                    key: ValueKey('view_$i'), // clé stable pour les tests (évite les ambiguïtés de texte)
                     value: 'view:$i',
                     child: Row(children: [
                       Icon(_viewIcons[i], size: 20, color: _index == i ? accent : null),
@@ -443,14 +468,15 @@ class _HomeShellState extends State<HomeShell> {
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ),
-                // style global façon Acalendar (s'applique à toutes les vues)
-                PopupMenuItem<String>(
-                  value: 'style:acalendar',
-                  child: Row(children: [
-                    if (s.acalendarMode) Icon(Icons.check, size: 18, color: accent) else const SizedBox(width: 18),
-                    const SizedBox(width: 8),
-                    const Expanded(child: Text('🗓️ Style calendrier classique (Acalendar) — toutes les vues')),
-                  ]),
+                // switch de style global : Time Blocking ⇄ Calendrier (le switch gère
+                // ses propres taps : item désactivé pour ne pas fermer le menu)
+                const PopupMenuItem<String>(
+                  enabled: false,
+                  value: 'style:switch',
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    child: StyleSwitch(), // libellés « Time Blocking » / « Calendrier » + switch
+                  ),
                 ),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
@@ -474,13 +500,6 @@ class _HomeShellState extends State<HomeShell> {
                 const PopupMenuItem(value: 'focus:timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
               ];
             },
-          ),
-          // drapeau de langue (français pour l’instant ; ajout facile dans lib/i18n.dart)
-          IconButton(
-            tooltip: 'Langue',
-            onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
-            // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 40×40 de neon()
-            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
           ),
           // cloche = rappels
           IconButton(
@@ -509,6 +528,15 @@ class _HomeShellState extends State<HomeShell> {
               child: const Icon(Icons.inbox_outlined),
             ),
             onPressed: () => Safe.run('inbox', _toggleInbox, context: context),
+          ),
+          // drapeau de langue, décalé à droite juste avant le bouton d'options ⋮
+          // (réglage ponctuel, peu utilisé au quotidien)
+          IconButton(
+            key: const ValueKey('lang_button'),
+            tooltip: 'Langue',
+            onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
+            // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 40×40 de neon()
+            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
           ),
           PopupMenuButton<String>(
             tooltip: 'Plus d’options (export, statistiques, verrouillage, réglages)',
@@ -573,17 +601,22 @@ class _HomeShellState extends State<HomeShell> {
       ),
       body: Column(
         children: [
-          // mini fil d'Ariane : où l'on est + retour rapide vers une vue déjà visitée
-          _BreadcrumbBar(
-            key: const ValueKey('breadcrumb'),
-            trail: _trail,
-            current: _index,
-            labels: _viewLabels(s.locale),
-            icons: _viewIcons,
-            accent: accent,
-            dark: th.dark,
-            onTap: _goTo,
-          ),
+          // fil d'Ariane CONTEXTUEL : visible UNIQUEMENT en navigation profonde
+          // (drill-down, ex. « Semaine › Jour ») avec bouton ‹ retour.
+          // À la racine (un seul niveau), il est masqué : la grille garde toute la
+          // hauteur. Un simple changement d'affichage n'y est jamais enregistré.
+          if (_trail.length > 1)
+            _BreadcrumbBar(
+              key: const ValueKey('breadcrumb'),
+              trail: _trail,
+              current: _index,
+              labels: _viewLabels(s.locale),
+              icons: _viewIcons,
+              accent: accent,
+              dark: th.dark,
+              onTapAncestor: _goToAncestor,
+              onBack: _goBack,
+            ),
           Expanded(
             child: Stack(
         children: [
@@ -660,9 +693,13 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 }
-
-/// Mini fil d'Ariane sous la barre d'app : montre les dernières vues visitées
-/// (étape courante en plein, couleur d'accent) et permet d'y revenir d'un tap.
+/// Fil d'Ariane sous la barre d'app — le CHEMIN de navigation uniquement
+/// (drill-downs : « Semaine › Jour », « Année › Agenda »). Un simple changement
+/// d'affichage (vue / span / style) n'y est pas enregistré.
+///
+/// Aspect « app bien pensée » : bouton ‹ retour à gauche (dépile), étapes
+/// ancêtres en contour cliquable (on y retourne en tronquant), étape courante
+/// EN PLIINE couleur d'accent (c'est « vous êtes ici »), séparateurs ›.
 class _BreadcrumbBar extends StatelessWidget {
   const _BreadcrumbBar({
     super.key,
@@ -672,61 +709,94 @@ class _BreadcrumbBar extends StatelessWidget {
     required this.icons,
     required this.accent,
     required this.dark,
-    required this.onTap,
+    required this.onTapAncestor,
+    required this.onBack,
   });
 
-  final List<int> trail; // indices des vues visitées (max 6, sans doublon consécutif)
+  final List<int> trail; // chemin de navigation (drill-downs), max 6
   final int current; // index de la vue affichée
   final List<String> labels;
   final List<IconData> icons;
   final Color accent;
   final bool dark;
-  final void Function(int) onTap;
+  final void Function(int) onTapAncestor; // tap sur une étape ancêtre
+  final void Function() onBack; // bouton ‹ retour
 
   @override
   Widget build(BuildContext context) {
     final items = trail.length > 6 ? trail.sublist(trail.length - 6) : trail;
+    final onAccent = Theme.of(context).colorScheme.onPrimary;
     return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.045),
         border: Border(bottom: BorderSide(color: accent.withValues(alpha: 0.30), width: 1)),
       ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) Icon(Icons.chevron_right, size: 13, color: Colors.grey.withValues(alpha: 0.7)),
-            _step(items[i], isCurrent: i == items.length - 1),
-          ],
-        ],
-      ),
+      child: Row(children: [
+        // bouton retour ‹ : visible seulement s'il y a une étape précédente
+        if (items.length > 1)
+          IconButton(
+            key: const ValueKey('breadcrumb_back'),
+            tooltip: 'Retour à l’étape précédente',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.arrow_back_ios_new, size: 13, color: accent),
+            onPressed: onBack,
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Icon(Icons.route_outlined, size: 14, color: accent.withValues(alpha: 0.8)),
+          ),
+        Expanded(
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0)
+                  Icon(Icons.chevron_right, size: 14, color: Colors.grey.withValues(alpha: 0.8)),
+                _step(context, items[i], isCurrent: i == items.length - 1, onAccent: onAccent),
+              ],
+            ],
+          ),
+        ),
+      ]),
     );
   }
 
-  Widget _step(int index, {required bool isCurrent}) {
+  Widget _step(BuildContext context, int index, {required bool isCurrent, required Color onAccent}) {
     final label = index >= 0 && index < labels.length ? labels[index] : '?';
     final icon = index >= 0 && index < icons.length ? icons[index] : Icons.circle;
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => onTap(index),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: isCurrent ? accent.withValues(alpha: 0.18) : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isCurrent ? accent : accent.withValues(alpha: 0.35), width: isCurrent ? 1.4 : 0.8),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 12, color: isCurrent ? accent : null),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(fontSize: 10.5, fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500, color: isCurrent ? accent : null),
+    return Tooltip(
+      message: isCurrent ? 'Vous êtes ici : $label' : 'Aller à « $label »',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isCurrent ? null : () => onTapAncestor(index),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(
+            // étape courante = PLEINE couleur d'accent (bien visible), ancêtres = contour
+            color: isCurrent ? accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accent, width: isCurrent ? 1.4 : 0.8),
+            boxShadow: isCurrent ? [BoxShadow(color: accent.withValues(alpha: 0.35), blurRadius: 5, offset: const Offset(0, 1))] : null,
           ),
-        ]),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 12, color: isCurrent ? onAccent : accent),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: isCurrent ? FontWeight.w900 : FontWeight.w500,
+                color: isCurrent ? onAccent : null,
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }

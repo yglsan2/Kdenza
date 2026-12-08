@@ -242,7 +242,15 @@ class _BlockColumnState extends State<_BlockColumn> {
             final local = box.globalToLocal(d.globalPosition);
             final minutes = snapMinutesOf(widget.startHour * 60 + (local.dy / widget.hourH * 60).round(), snap);
             SoundService.instance.playUi('click'); // son de tap sur une case horaire
-            showEventEditor(context, store, initialDay: widget.day, initialStartMinutes: minutes, onOpenDay: widget.onOpenDay);
+            // créneau entièrement occupé → dialogue OUI (éditer) / NON (nouveau) / ANNULER
+            handleSlotTap(
+              context,
+              day: widget.day,
+              minutes: minutes,
+              snapMinutes: snap,
+              onEditExisting: (ex) => showEventEditor(context, store, event: ex, initialDay: widget.day, onOpenDay: widget.onOpenDay),
+              onCreateNew: () => showEventEditor(context, store, initialDay: widget.day, initialStartMinutes: minutes, onOpenDay: widget.onOpenDay),
+            );
           },
           child: Container(
             height: widget.totalHeight,
@@ -399,13 +407,22 @@ class _EventBlockState extends State<_EventBlock> {
       right: 2.5,
       height: height,
       child: Tooltip(
-        message: 'Zoom sur le bloc (tap) · éditer (appui long) · déplacer : geste vertical · redimensionner : poignée du bas',
+        message: 'Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical · redimensionner : poignée du bas',
         child: GestureDetector(
         // drag vertical du corps = déplacer le bloc dans la journée
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
         onVerticalDragEnd: (_) => _commit(),
-        // tap simple = fiche détail zoomée (double-tap sur la fiche = dézoom)
-        onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay)),
+        // tap simple = le bloc occupe tout le créneau → choix OUI (éditer) / NON (nouveau bloc partagé) / ANNULER
+        onTap: () => handleSlotTap(
+              context,
+              day: widget.day,
+              minutes: e.startMinutes!,
+              snapMinutes: widget.snap,
+              onEditExisting: (ex) => showEventEditor(context, store, event: ex, initialDay: widget.day, onOpenDay: widget.onOpenDay),
+              onCreateNew: () => showEventEditor(context, store, initialDay: widget.day, initialStartMinutes: e.startMinutes, onOpenDay: widget.onOpenDay),
+            ),
+        // double-tap = fiche détail zoomée (double-tap sur la fiche = dézoom)
+        onDoubleTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: widget.day, onOpenDay: widget.onOpenDay)),
         // appui long = édition directe (modification / suppression)
         onLongPress: () {
           Feedback.forLongPress(context);

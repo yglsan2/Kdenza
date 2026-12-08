@@ -241,12 +241,19 @@ class _DayViewState extends State<DayView> {
                 // mise en évidence de l'heure actuelle (ligne « maintenant »)
                 final isCurrentHour = isToday && h == now.hour;
                 return InkWell(
-                  onTap: () => showEventEditor(
+                  onTap: () => handleSlotTap(
                     context,
-                    store,
-                    initialDay: day,
-                    initialStartMinutes: h * 60,
-                    onOpenDay: (_) {},
+                    day: day,
+                    minutes: h * 60,
+                    snapMinutes: 60, // une case de la timeline = 1 heure pleine
+                    onEditExisting: (ex) => showEventEditor(context, store, event: ex, initialDay: day, onOpenDay: (_) {}),
+                    onCreateNew: () => showEventEditor(
+                      context,
+                      store,
+                      initialDay: day,
+                      initialStartMinutes: h * 60,
+                      onOpenDay: (_) {},
+                    ),
                   ),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(

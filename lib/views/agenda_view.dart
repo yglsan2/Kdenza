@@ -1,5 +1,5 @@
 // ============================================================================
-// Vue « Agenda classique » façon Acalendar : grandes cases par jour, disposées
+// Vue « Agenda classique » façon calendrier classique : grandes cases par jour, disposées
 // en zigzag 2 colonnes (Lun/Mar/Mer/Jeu à gauche, Ven/Sam/Dim à droite), plus
 // une case mini-calendrier de la semaine (L19 M20 M21 J22 V23 S24 D25 avec
 // pastilles d'événements). Scroll vertical infini : page = semaine suivante /
@@ -101,6 +101,9 @@ class _AgendaViewState extends State<AgendaView> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
             ),
+            // switch de style : Calendrier ⇄ Time Blocking — seulement si la barre tient (360 px)
+            if (MediaQuery.of(context).size.width >= 430) const StyleSwitch(compact: true),
+            const SizedBox(width: 2),
             IconButton(
               tooltip: 'Semaine suivante',
               icon: const Icon(Icons.keyboard_arrow_down),
@@ -126,7 +129,7 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 
-  /// Une page = une semaine en grille 2 colonnes × 4 lignes (zigzag Acalendar).
+  /// Une page = une semaine en grille 2 colonnes × 4 lignes (zigzag classique).
   Widget _weekPage(DateTime weekStart, PlannerSettings s) {
     // ordre zigzag : colonne gauche Lun→Jeu, colonne droite Ven→Dim, puis mini-cal
     final days = List.generate(7, (i) => addDays(weekStart, i));
@@ -211,7 +214,7 @@ class _AgendaViewState extends State<AgendaView> {
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         decoration: e.done ? TextDecoration.lineThrough : null,
-                                        // titre coloré façon Acalendar (couleur de l'événement/catégorie)
+                                        // titre coloré façon calendrier classique (couleur de l'événement/catégorie)
                                         color: e.done ? Colors.grey : (e.customColor != null ? Color(e.customColor!) : (store.categoryOf(e) != null ? Color(store.categoryOf(e)!.color) : null)),
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -231,7 +234,7 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 
-  /// Case mini-calendrier : le MOIS complet en ultra simplifié (façon Acalendar) —
+  /// Case mini-calendrier : le MOIS complet en ultra simplifié (ultra simplifié) —
   /// en-tête L M M J V S D, dimanches et jours fériés en rouge, aujourd’hui cerclé,
   /// pastilles de couleur sous les jours avec événements. Tap → ouvre le jour.
   Widget _miniCalCell(DateTime weekStart, PlannerSettings s) {

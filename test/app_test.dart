@@ -302,7 +302,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Calendrier'));
+      await tester.tap(find.byKey(const ValueKey('view_3')));
       await tester.pumpAndSettle();
       expect(find.byType(MonthView), findsOneWidget);
       expect(find.byType(BlockWeekGrid), findsNothing);
@@ -1078,7 +1078,7 @@ group('thèmes nommés', () {
       expect(result, 1 * 1440 + 2 * 60 + 30); // 1590
     });
 
-    testWidgets('sélecteur de rappel : saisie libre « 95 » minutes = 1 h 35 (façon Acalendar)', (tester) async {
+    testWidgets('sélecteur de rappel : saisie libre « 95 » minutes = 1 h 35 (saisie libre)', (tester) async {
       store = PlannerStore(notifications: null);
       int? result;
       await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
@@ -1304,7 +1304,7 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Calendrier'));
+      await tester.tap(find.byKey(const ValueKey('view_3')));
       await tester.pumpAndSettle();
       expect(find.byType(MonthView), findsOneWidget);
       // résumé du mois : 1 bloc + tâches 0/1 + jour le plus chargé
@@ -1335,7 +1335,7 @@ group('thèmes nommés', () {
       // bandeau de stats de l'année
       expect(find.text('1 bloc(s)'), findsOneWidget);
       expect(find.textContaining('mois le plus chargé'), findsOneWidget);
-      // tap sur le nom du mois courant → ouvre l'agenda classique (Acalendar) sur ce mois
+      // tap sur le nom du mois courant → ouvre l'agenda (style calendrier) sur ce mois
       // (liste lazy : on scrolle jusqu'au mois courant avant de taper)
       final monthName = find.text(DateFormat('MMMM', 'fr').format(now));
       final yearScroll = find.descendant(of: find.byType(YearView), matching: find.byType(Scrollable)).first;
@@ -1343,7 +1343,7 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       await tester.tap(monthName);
       await tester.pumpAndSettle();
-      expect(find.byType(AgendaView), findsOneWidget); // vue calendrier classique à la Acalendar
+      expect(find.byType(AgendaView), findsOneWidget); // vue calendrier classique
       expect(tester.takeException(), isNull);
     });
 
@@ -1462,15 +1462,15 @@ group('thèmes nommés', () {
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      for (final label in ['Jour', 'Calendrier', 'Année']) {
+      for (final kv in [2, 3, 4]) {
         await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
+        await tester.tap(find.byKey(ValueKey('view_$kv')));
         await tester.pumpAndSettle();
         final buttons = tester.widgetList<IconButton>(find.byType(IconButton)).where((b) => b.onPressed != null || b.tooltip != null).toList();
         // dans chaque vue, tout IconButton affiché doit avoir une bulle d'aide
         for (final b in tester.widgetList<IconButton>(find.byType(IconButton))) {
-          expect(b.tooltip != null && b.tooltip!.isNotEmpty, isTrue, reason: 'vue $label : IconButton sans bulle d’aide (${b.icon})');
+          expect(b.tooltip != null && b.tooltip!.isNotEmpty, isTrue, reason: 'vue view_$kv : IconButton sans bulle d’aide (${b.icon})');
         }
         expect(buttons, isNotEmpty);
       }
@@ -1494,12 +1494,12 @@ group('thèmes nommés', () {
       expect(find.byType(AppBar), findsOneWidget);
       expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(360));
       // on navigue dans chaque vue : aucune ne doit déborder
-      for (final label in ['Jour', 'Calendrier', 'Année']) {
+      for (final kv in [2, 3, 4]) {
         await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
+        await tester.tap(find.byKey(ValueKey('view_$kv')));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'vue $label déborde en 360 px');
+        expect(tester.takeException(), isNull, reason: 'vue view_$kv déborde en 360 px');
       }
     });
   });
@@ -2123,7 +2123,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     // le RDV du jour est listé dans sa case
     expect(find.textContaining('🦷 Dentiste'), findsOneWidget);
     // mini-calendrier de la semaine présent
-    expect(find.byIcon(Icons.calendar_month), findsOneWidget); // mini-calendrier du mois dans la case libre
+    expect(find.byIcon(Icons.calendar_month), findsWidgets); // mini-calendrier du mois dans la case libre (+ icône du switch de style)
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
   });
@@ -2241,12 +2241,12 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     expect(tester.takeException(), isNull);
   });
 
-  group('synchro time-block ↔ agenda classique (Acalendar) + fil d’Ariane', () {
+  group('synchro Time Blocking ↔ Calendrier + fil d’Ariane (chemin de navigation)', () {
     Finder breadcrumb() => find.byKey(const ValueKey('breadcrumb'));
     Finder chip(String label) => find.descendant(of: breadcrumb(), matching: find.text(label));
-    Finder menuItem(String label) => find.text(label).last; // menu popup = dernier overlay dans l’arbre (le chip du fil d’Ariane est avant)
+    Finder menuItem(String label) => find.text(label).last; // menu popup = dernier overlay dans l’arbre
 
-    testWidgets('mêmes événements/tâches/couleurs dans les deux vues à chaque switch, retour par le fil d’Ariane', (tester) async {
+    testWidgets('mêmes événements/tâches/couleurs dans les deux styles à chaque switch de style', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       final today = DateTime.now();
@@ -2260,89 +2260,131 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
 
-      // 1) vue Semaine (time-block) : le RDV est rendu dans la grille
+      // 1) style Time Blocking (défaut) : le RDV est rendu dans la grille
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(find.textContaining('RDV synchro'), findsWidgets);
-      // fil d'Ariane présent, étape courante = « Semaine »
-      expect(breadcrumb(), findsOneWidget);
-      expect(chip('Semaine'), findsOneWidget);
+      // à la racine, le fil d'Ariane contextuel est MASQUÉ (rien à naviguer)
+      expect(breadcrumb(), findsNothing);
+      expect(chip('Semaine'), findsNothing);
 
-      // 2) switch vers « Agenda classique » (menu Visualisation) : mêmes données
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      // 2) switch de style via le switch de l'en-tête (Time Blocking → Calendrier)
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      await tester.tap(menuItem('Agenda classique'));
-      await tester.pumpAndSettle();
-      expect(store.settings.acalendarMode, isTrue); // le style Acalendar s'active
-      expect(find.byType(AgendaView), findsOneWidget);
+      expect(store.settings.acalendarMode, isTrue); // style Calendrier activé
+      expect(find.byType(AgendaView), findsOneWidget); // page 0 = agenda
       expect(find.textContaining('💼 RDV synchro'), findsWidgets); // même RDV
       expect(find.textContaining('Tâche à cocher'), findsWidgets); // même tâche
-      expect(chip('Agenda classique'), findsOneWidget); // fil d'Ariane : Semaine › Agenda classique
+      // le changement de STYLE n'est pas enregistré dans le fil d'Ariane (juste un affichage)
+      expect(breadcrumb(), findsNothing); // toujours masqué à la racine
+      expect(chip('Agenda'), findsNothing);
 
-      // 3) ajout d'un événement DEPUIS la vue agenda → vu immédiatement, et idem en time-block après retour
+      // 3) ajout d'un événement DEPUIS le style Calendrier → vu aussitôt, et idem en Time Blocking après retour
       await store.addEvent(PlannerEvent(id: 'sync3', title: 'Ajout depuis agenda', date: day, startMinutes: 15 * 60, endMinutes: 16 * 60));
       await tester.pumpAndSettle();
       expect(find.textContaining('Ajout depuis agenda'), findsWidgets);
-
-      // 4) retour à la vue Semaine en touchant le chip du fil d'Ariane
-      await tester.tap(chip('Semaine').first); // plusieurs chips « Semaine » possibles dans le fil
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Ajout depuis agenda'), findsWidgets); // même store → même bloc (page 0 = agenda car style actif)
-
-      // 5) on coupe le style Acalendar → page 0 redevient la grille time-block, toujours mêmes données
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
-      await tester.pumpAndSettle();
-      await tester.tap(menuItem('🗓️ Style calendrier classique (Acalendar) — toutes les vues'));
+      // retour au style Time Blocking via le switch (dans l'en-tête de l'agenda)
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(store.settings.acalendarMode, isFalse);
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(find.textContaining('RDV synchro'), findsWidgets);
-      expect(find.textContaining('Ajout depuis agenda'), findsWidgets);
+      expect(find.textContaining('Ajout depuis agenda'), findsWidgets); // mêmes données dans la grille
 
-      // 6) tâche cochée dans un côté → cochée dans l'autre (même store)
+      // 4) tâche cochée d'un côté → barrée dans l'autre (même store)
       await store.toggleDone('sync2');
       await tester.pumpAndSettle();
       expect(store.eventsOn(day).singleWhere((e) => e.id == 'sync2').done, isTrue);
-      // en agenda classique, le titre de la tâche cochée est barré
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
-      await tester.pumpAndSettle();
-      await tester.tap(menuItem('Agenda classique'));
+      await tester.tap(find.byType(Switch)); // repasse en style Calendrier
       await tester.pumpAndSettle();
       expect(
         find.byWidgetPredicate((w) => w is Text && (w.data?.contains('Tâche à cocher') ?? false) && w.style?.decoration == TextDecoration.lineThrough),
         findsWidgets,
-        reason: 'tâche cochée = titre barré dans l’agenda classique',
+        reason: 'tâche cochée = titre barré dans le style Calendrier',
       );
 
-      // 7) personnalisation (couleur des jours) identique des deux côtés
+      // 5) personnalisation (couleur des jours) identique dans les deux styles
       const newDayColor = Color(0xFF112233);
       await store.updateSettings(store.settings.copyWith(weekdayColors: List<int>.filled(7, 0xFF112233)));
       await tester.pumpAndSettle();
-      // en agenda : l'en-tête du jour courant a la nouvelle couleur
       final rawDay = DateFormat('EEEE', 'fr').format(day);
       final dayName = rawDay[0].toUpperCase() + rawDay.substring(1); // l'agenda met une capitale
       expect(
         find.byWidgetPredicate((w) => w is Text && (w.data?.contains(dayName) ?? false) && w.style?.color == newDayColor),
         findsWidgets,
-        reason: 'couleur du jour appliquée dans l’agenda classique',
+        reason: 'couleur du jour appliquée dans le style Calendrier',
       );
-      // retour time-block : les pastilles de jours prennent la même couleur
-      await tester.tap(chip('Semaine').first); // plusieurs chips « Semaine » possibles dans le fil
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
-      await tester.pumpAndSettle();
-      await tester.tap(menuItem('🗓️ Style calendrier classique (Acalendar) — toutes les vues'));
+      await tester.tap(find.byType(Switch)); // retour Time Blocking
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(
         find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == newDayColor),
         findsWidgets,
-        reason: 'pastilles des jours = nouvelle couleur dans la grille time-block',
+        reason: 'pastilles des jours = même couleur dans la grille Time Blocking',
       );
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('profil « invité » : les deux vues filtrent pareil (mêmes événements visibles des deux côtés)', (tester) async {
+    testWidgets('fil d’Ariane contextuel : masqué à la racine et aux simples changements d’affichage, visible seulement en drill-down (bouton ‹ retour)', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      // racine : AUCUN fil d'Ariane (la grille garde toute la hauteur)
+      expect(breadcrumb(), findsNothing);
+      expect(find.byKey(const ValueKey('breadcrumb_back')), findsNothing);
+
+      // changement d'affichage (span 7j → 5j) : le fil reste masqué
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(menuItem(spanLabel(5, 1)));
+      await tester.pumpAndSettle();
+      await tester.tap(menuItem(spanLabel(5, 1)));
+      await tester.pumpAndSettle();
+      expect(store.settings.daySpan, 5);
+      expect(breadcrumb(), findsNothing);
+
+      // changement de vue via le menu (Calendrier) : toujours masqué (pas une navigation)
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('view_3')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget);
+      expect(breadcrumb(), findsNothing); // le switch de vue n'empile pas
+
+      // drill-down : tap sur un jour du calendrier → le chip contextuel apparaît « Calendrier › Jour »
+      final today = DateTime.now();
+      await tester.tap(find.text('${today.day}').first); // cellule du jour courant
+      await tester.pumpAndSettle();
+      expect(find.byType(DayView), findsOneWidget);
+      expect(breadcrumb(), findsOneWidget); // visible en profondeur
+      expect(chip('Calendrier'), findsOneWidget);
+      expect(chip('Jour'), findsOneWidget); // chemin : Calendrier › Jour
+      expect(find.byKey(const ValueKey('breadcrumb_back')), findsOneWidget); // bouton ‹ présent
+
+      // tap sur l'étape ancêtre « Calendrier » → on y retourne (fil tronqué → plus de barre)
+      await tester.tap(chip('Calendrier'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget);
+      expect(breadcrumb(), findsNothing); // retour à un seul niveau → barre masquée
+
+      // drill-down à nouveau puis bouton ‹ retour → dépile
+      await tester.tap(find.text('${today.day}').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DayView), findsOneWidget);
+      expect(breadcrumb(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('breadcrumb_back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MonthView), findsOneWidget); // retour à l'étape précédente
+      expect(breadcrumb(), findsNothing); // barre masquée à nouveau
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('profil « invité » : les deux styles filtrent pareil (mêmes événements visibles des deux côtés)', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       final today = DateTime.now();
@@ -2354,53 +2396,41 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      // vue semaine : seul l'event de « moi » est rendu
       expect(find.textContaining('Event de Moi'), findsWidgets);
       expect(find.textContaining('Event invité'), findsNothing);
-      // switch agenda classique : même filtrage
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      // switch de style Calendrier : même filtrage
+      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      await tester.tap(menuItem('Agenda classique'));
-      await tester.pumpAndSettle();
+      expect(find.byType(AgendaView), findsOneWidget);
       expect(find.textContaining('Event de Moi'), findsWidgets);
       expect(find.textContaining('Event invité'), findsNothing);
-      // on bascule sur le planning « invité » : les deux vues changent ensemble
+      // bascule sur le planning « invité » : les deux styles changent ensemble
       await store.updateSettings(store.settings.copyWith(profile: 'invite'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Event invité'), findsWidgets);
       expect(find.textContaining('Event de Moi'), findsNothing);
-      await tester.tap(chip('Semaine').first); // plusieurs chips « Semaine » possibles dans le fil
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
-      await tester.pumpAndSettle();
-      await tester.tap(menuItem('🗓️ Style calendrier classique (Acalendar) — toutes les vues'));
+      await tester.tap(find.byType(Switch)); // retour Time Blocking
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      expect(find.textContaining('Event invité'), findsWidgets); // la grille time-block aussi filtrée
+      expect(find.textContaining('Event invité'), findsWidgets); // la grille aussi filtrée
       expect(find.textContaining('Event de Moi'), findsNothing);
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('menu de la vue semaine : « Vue agenda classique » juste sous « Vue colonnes » bascule bien la page', (tester) async {
+    testWidgets('menu de la vue semaine : « Style Calendrier (vue agenda) » juste sous « Vue colonnes » bascule bien la page', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      // ouvre le menu « Options de la vue semaine » (⋮ de la vue semaine)
       await tester.tap(find.byTooltip('Options de la vue semaine'));
       await tester.pumpAndSettle();
-      expect(find.text('🗓️ Vue agenda classique (Acalendar)'), findsOneWidget); // présent dans le menu des vues
-      await tester.tap(find.text('🗓️ Vue agenda classique (Acalendar)'));
+      expect(find.text('🗓️ Style Calendrier (vue agenda)'), findsOneWidget); // dans le menu des vues, sous « Vue colonnes »
+      await tester.tap(find.text('🗓️ Style Calendrier (vue agenda)'));
       await tester.pumpAndSettle();
-      expect(find.byType(AgendaView), findsOneWidget); // page agenda classique affichée
-      expect(find.byType(BlockWeekGrid), findsNothing); // la grille time-block est sortie de scène
-      // le fil d'Ariane permet de revenir à la semaine
-      expect(chip('Agenda classique'), findsOneWidget);
-      await tester.tap(chip('Semaine').first); // plusieurs chips « Semaine » possibles dans le fil
-      await tester.pumpAndSettle();
-      expect(find.byType(BlockWeekGrid), findsOneWidget);
+      expect(find.byType(AgendaView), findsOneWidget); // page agenda affichée
+      expect(find.byType(BlockWeekGrid), findsNothing);
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     });

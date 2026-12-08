@@ -193,14 +193,14 @@ class _MiniMonth extends StatelessWidget {
         Expanded(
           child: GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
-            // 8 colonnes : n° de semaine (à gauche, façon Acalendar) + 7 jours
+            // 8 colonnes : n° de semaine (à gauche, façon calendrier classique) + 7 jours
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 0.5, crossAxisSpacing: 0.5),
             itemCount: (lead + daysInMonth + 6) ~/ 7 * 8, // lignes complètes
             itemBuilder: (context, index) {
               final row = index ~/ 8;
               final col = index % 8;
               if (col == 0) {
-                // numéro de semaine ISO de la ligne (style Acalendar, en gris à gauche)
+                // numéro de semaine ISO de la ligne (en gris à gauche)
                 final firstDayOfRow = DateTime(month.year, month.month, 1).add(Duration(days: row * 7 - lead));
                 final wk = isoWeekNumber(firstDayOfRow);
                 return Center(child: Text('$wk', style: TextStyle(fontSize: 7, color: Colors.grey.withValues(alpha: 0.7))));

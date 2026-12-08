@@ -543,7 +543,7 @@ class PlannerSettings {
     this.notifStyle = 'ligne', // 'ligne' | 'neon' | 'cadran'
     this.markers = const <TimeMarker>[], // marqueurs temporels colorés sur la grille
     this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
-    this.acalendarMode = false, // true = style calendrier classique façon Acalendar sur TOUTES les vues (semaine/jour/mois/année)
+    this.acalendarMode = false, // true = style calendrier classique sur TOUTES les vues (semaine/jour/mois/année)
     this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
     this.appTheme = 'purple_neon', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
     this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
@@ -611,7 +611,7 @@ class PlannerSettings {
   final String notifStyle; // 'ligne' | 'neon' | 'cadran'
   final List<TimeMarker> markers;
   final String locale;
-  final bool acalendarMode; // style calendrier classique (Acalendar) sur toutes les vues
+  final bool acalendarMode; // style calendrier classique sur toutes les vues
   final String profile;
   final String appTheme;
   final bool swipeGestures;

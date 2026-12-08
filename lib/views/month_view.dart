@@ -140,7 +140,7 @@ class _MonthViewState extends State<MonthView> {
                 return Expanded(
                   child: Center(
                     child: Text(
-                      // en-tête façon Acalendar : une seule lettre L M M J V S D
+                      // en-tête façon calendrier classique : une seule lettre L M M J V S D
                       DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
                       // en-tête coloré de la couleur du jour (UX bloc)
                       style: TextStyle(fontSize: 12 * s.fontScale, color: Color(s.weekdayColor(wd)), fontWeight: FontWeight.w800),
@@ -241,7 +241,7 @@ class _MonthViewState extends State<MonthView> {
                   color: isToday ? dayColor : (holiday != null ? Colors.redAccent : (isWeekend ? Colors.blueGrey : null)),
                 )),
                 const SizedBox(height: 3),
-                // pastilles de couleur des événements du jour (façon Acalendar), max 4 + « +n »
+                // pastilles de couleur des événements du jour (style classique), max 4 + « +n »
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

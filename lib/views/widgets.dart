@@ -659,7 +659,7 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
               ],
             ),
             const SizedBox(height: 8),
-            // saisie libre façon Acalendar : taper directement le délai total en minutes
+            // saisie libre façon calendrier classique : taper directement le délai total en minutes
             TextField(
               controller: _totalCtrl,
               focusNode: _totalFocus,
@@ -1546,6 +1546,120 @@ class _EventDetailSheet extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       backgroundColor: color?.withValues(alpha: 0.12) ?? (dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
       side: BorderSide(color: color?.withValues(alpha: 0.4) ?? Colors.transparent),
+    );
+  }
+}
+
+/// Choix proposé quand on tape sur un créneau DÉJÀ PLEIN :
+/// éditer l'activité existante, ou en créer une nouvelle (créneau partagé).
+enum SlotChoice { editExisting, createNew }
+
+/// Événement qui occupe ENTIÈREMENT le créneau [minutes, minutes + snapMinutes)
+/// du jour [day] (les tâches sans horaire sont ignorées).
+/// Retourne null si le créneau est libre ou seulement partiellement occupé.
+PlannerEvent? eventFullyCovering(DateTime day, int minutes, int snapMinutes) {
+  for (final e in store.eventsOn(day)) {
+    if (e.isTask || e.startMinutes == null) continue;
+    final st = e.startMinutes!;
+    final en = e.endMinutes ?? st;
+    if (st <= minutes && en >= minutes + snapMinutes) return e;
+  }
+  return null;
+}
+
+/// Boîte de dialogue « créneau occupé » :
+/// OUI = éditer l'activité existante · NON = créer une nouvelle activité
+/// dans ce même créneau (partagé) · Annuler = ne rien faire (null).
+Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent existing) {
+  final s = store.settings;
+  final st = existing.startMinutes!;
+  final en = existing.endMinutes ?? st;
+  final label = '${existing.emoji != null ? '${existing.emoji} ' : ''}${existing.title}';
+  return showDialog<SlotChoice>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('🕒 Créneau déjà occupé'),
+      content: Text(
+        '« $label » occupe déjà ce créneau (${fmtTime(ctx, st, s.use24h)}–${fmtTime(ctx, en, s.use24h)}).\n\n'
+        'Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, SlotChoice.editExisting),
+          child: Text('OUI — éditer « $label »'),
+        ),
+        FilledButton.tonal(
+          onPressed: () => Navigator.pop(ctx, SlotChoice.createNew),
+          child: const Text('NON — créer une nouvelle activité ici'),
+        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ANNULER')),
+      ],
+    ),
+  );
+}
+
+/// Point d'entrée commun pour le tap sur un créneau (grille / timeline) :
+/// si le créneau est entièrement occupé → dialogue OUI / NON / ANNULER ;
+/// sinon → [onCreateNew] directement.
+Future<void> handleSlotTap(
+  BuildContext context, {
+  required DateTime day,
+  required int minutes,
+  required int snapMinutes,
+  required void Function(PlannerEvent existing) onEditExisting,
+  required void Function() onCreateNew,
+}) async {
+  final existing = eventFullyCovering(day, minutes, snapMinutes);
+  if (existing == null) {
+    onCreateNew();
+    return;
+  }
+  final choice = await showSlotOccupiedChoice(context, existing);
+  if (choice == SlotChoice.editExisting) {
+    onEditExisting(existing);
+  } else if (choice == SlotChoice.createNew) {
+    onCreateNew();
+  }
+  // null = ANNULER → on ne fait rien
+}
+
+/// Switch de style global : glisse de gauche à droite pour basculer
+/// « Style Time Blocking » (grille à blocs) ⇄ « Style Calendrier » (agenda classique).
+/// [compact] = icônes seules (en-têtes de vues) ; sinon libellés complets (menu).
+class StyleSwitch extends StatelessWidget {
+  const StyleSwitch({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = store.settings;
+    final accent = Theme.of(context).colorScheme.primary;
+    final on = s.acalendarMode; // true = Style Calendrier (à droite)
+    final labelOn = on ? 'Style Calendrier' : 'Style Time Blocking';
+    return Tooltip(
+      message: 'Switcher de style : $labelOn — glissez le switch pour passer à ${on ? 'Style Time Blocking' : 'Style Calendrier'}',
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (compact)
+          Icon(Icons.view_week, size: 14, color: on ? Colors.grey : accent)
+        else
+          Flexible(
+            child: Text('Time Blocking', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w500 : FontWeight.w800, color: on ? Colors.grey : accent)),
+          ),
+        Switch(
+          value: on,
+          onChanged: (v) {
+            SoundService.instance.playUi('toggle'); // son de switch
+            store.updateSettings(s.copyWith(acalendarMode: v));
+          },
+        ),
+        if (compact)
+          Icon(Icons.calendar_month, size: 14, color: on ? accent : Colors.grey)
+        else
+          Flexible(
+            child: Text('Calendrier', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? accent : Colors.grey)),
+          ),
+      ]),
     );
   }
 }
