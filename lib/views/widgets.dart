@@ -724,9 +724,30 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   /// Page « Mes produits personnalisés » ouverte.
   bool _showPerso = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // le magasin est remplacé (copyWith) à chaque ajout de produit perso :
+    // on écoute le store pour rafraîchir la page « Mes produits personnalisés ».
+    widget.store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Magasin relu à jour depuis le store (jamais d’objet périmé).
+  ShopStore? get _shop => widget.store.shopOf(widget.shopId);
+
   /// Métadonnées (émoji/couleur) d'un produit personnalisé du magasin.
   CustomProduct? _metaOf(String name) {
-    final shop = widget.shop;
+    final shop = _shop;
     if (shop == null) return null;
     for (final p in shop.customProducts) {
       if (p.name == name) return p;
@@ -744,7 +765,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     }
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception (${widget.shop?.name ?? 'magasin'})'),
+        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception (${_shop?.name ?? 'magasin'})'),
         duration: const Duration(seconds: 2),
       ));
     }
@@ -758,17 +779,17 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = widget.shop != null ? Color(widget.shop!.color) : Theme.of(context).colorScheme.primary;
+    final accent = _shop != null ? Color(_shop!.color) : Theme.of(context).colorScheme.primary;
     return AlertDialog(
       title: Row(children: [
-        if (widget.shop != null)
-          Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(widget.shop!.color), shape: BoxShape.circle)),
+        if (_shop != null)
+          Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(_shop!.color), shape: BoxShape.circle)),
         Expanded(
           child: Text(
             _showPerso
-                ? '⭐ Mes produits — ${widget.shop?.name ?? ''}'
+                ? '⭐ Mes produits — ${_shop?.name ?? ''}'
                 : _open == null
-                    ? 'Produits habituels — ${widget.shop?.name ?? ''}'
+                    ? 'Produits habituels — ${_shop?.name ?? ''}'
                     : '${_open!.emoji} ${_open!.name}',
             style: const TextStyle(fontSize: 16),
           ),
@@ -814,10 +835,10 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
 
   /// Page 1 : la liste des rubriques du catalogue + l'entrée « Mes produits personnalisés ».
   Widget _rubriquesPage(bool dark, Color accent) {
-    final persoCount = widget.shop?.customProducts.length ?? 0;
-    final persoSelected = widget.shop == null
+    final persoCount = _shop?.customProducts.length ?? 0;
+    final persoSelected = _shop == null
         ? 0
-        : _selected.where((p) => widget.shop!.customProducts.any((c) => c.name == p)).length;
+        : _selected.where((p) => _shop!.customProducts.any((c) => c.name == p)).length;
     return ListView.separated(
       itemCount: productCatalog.length + 1,
       separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
@@ -883,7 +904,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
 
   /// Page « Mes produits personnalisés » : puces à bascule émoji+couleur + ajout/édition/suppression.
   Widget _persoPage(bool dark, Color accent) {
-    final shop = widget.shop;
+    final shop = _shop;
     final products = shop?.customProducts ?? const <CustomProduct>[];
     return ListView(
       children: [

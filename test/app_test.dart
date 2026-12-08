@@ -1853,6 +1853,47 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('ajout d’un produit perso via le formulaire du catalogue (hors produits conseillés)', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addShop('Lidl', 0xFF1E88E5);
+    final shop = store.shops.single;
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showProductCatalogDialog(ctx, store, shop.id),
+        child: const Text('catalogue'),
+      )),
+    ))));
+    await tester.tap(find.text('catalogue'));
+    await tester.pumpAndSettle();
+    // on ouvre la page des produits personnalisés
+    await tester.tap(find.text('Mes produits personnalisés'));
+    await tester.pumpAndSettle();
+    // le bouton d’ajout perso est bien là
+    expect(find.text('Ajouter un produit personnalisé…'), findsOneWidget);
+    await tester.tap(find.text('Ajouter un produit personnalisé…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouveau produit perso'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Chou à la crème de marrons maison');
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    // le produit perso apparaît dans la liste, sélectionnable
+    expect(find.textContaining('Chou à la crème de marrons maison'), findsOneWidget);
+    expect(shop.customProducts, isEmpty); // la liste du shop est immuable : on relit via le store
+    expect(store.shops.single.customProducts.single.name, 'Chou à la crème de marrons maison');
+    // on le sélectionne et on l’ajoute à l’inbox
+    await tester.tap(find.textContaining('Chou à la crème de marrons maison'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter 1 produit(s)'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(store.inbox.single.text, 'Chou à la crème de marrons maison');
+    expect(store.inbox.single.shopId, shop.id);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('suggestion « produit associé + magasin habituel » : Chocolat -> propose Pain dans Lidl', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);

@@ -482,11 +482,22 @@ class SettingsView extends StatelessWidget {
             (sh) => ListTile(
               leading: CircleAvatar(backgroundColor: Color(sh.color), radius: 12),
               title: Text(sh.name),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                tooltip: 'Supprimer ce magasin',
-                onPressed: () => store.removeShop(sh.id),
-              ),
+              // sous-titre : accès direct au catalogue du magasin (produits conseillés + produits perso ⭐)
+              subtitle: Text('${sh.customProducts.length} produit(s) perso — catalogue & ajouts perso…'),
+              isThreeLine: true,
+              onTap: () => showProductCatalogDialog(context, store, sh.id),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  icon: const Icon(Icons.shopping_basket_outlined, size: 20),
+                  tooltip: 'Catalogue de produits de ce magasin (ajout de produits perso ⭐)',
+                  onPressed: () => showProductCatalogDialog(context, store, sh.id),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                  tooltip: 'Supprimer ce magasin',
+                  onPressed: () => store.removeShop(sh.id),
+                ),
+              ]),
             ),
           ),
           ListTile(
