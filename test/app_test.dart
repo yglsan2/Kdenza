@@ -365,9 +365,11 @@ group('édition des horaires', () {
     ))));
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Fin').first);
+    // le libellé « Fin » est un caption au-dessus du champ : on ouvre le dropdown via le champ lui-même
+    final finField = find.byType(DropdownButtonFormField<int>).at(1); // [0]=Début, [1]=Fin, [2]=Priorité
+    await tester.ensureVisible(finField);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Fin').first);
+    await tester.tap(finField);
     await tester.pumpAndSettle();
     await tester.tap(find.text('12:00').last);
     await tester.pumpAndSettle();
@@ -417,6 +419,38 @@ group('édition des horaires', () {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('puce-modèle « Appel 15 min » : remplit le titre et règle la durée (fin = début + 15)', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, initialDay: DateTime.now(), onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Appel 15 min'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Appel 15 min'));
+    await tester.pumpAndSettle();
+    // titre rempli + mode horaire + fin = début + 15 min (le menu Fin l'affiche)
+    expect(find.widgetWithText(TextField, 'Appel'), findsOneWidget);
+    final finField = find.byType(DropdownButtonFormField<int>).at(1); // [0]=Début, [1]=Fin, [2]=Priorité
+    final finBtn = find.descendant(of: finField, matching: find.byType(DropdownButton<int>));
+    expect(tester.widget<DropdownButton<int>>(finBtn).value, 9 * 60 + 15); // début par défaut 9 h
+    // enregistrer : persisté
+    await tester.enterText(find.widgetWithText(TextField, 'Appel'), 'Appel client');
+    await tester.ensureVisible(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final e = store.events.single;
+    expect(e.title, 'Appel client');
+    expect(e.endMinutes! - e.startMinutes!, 15);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('puces +15/+30/+60/+120 : appliquent la durée, le menu Fin la reflète, re-tap = désélection', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);
@@ -436,7 +470,7 @@ group('édition des horaires', () {
     await tester.tap(find.textContaining('+15 min'));
     await tester.pumpAndSettle();
     // le menu Fin reflète bien 09:15 (value dynamique, pas initialValue figé)
-    final finField = find.ancestor(of: find.text('Fin'), matching: find.byType(DropdownButtonFormField<int>)).last;
+    final finField = find.byType(DropdownButtonFormField<int>).at(1); // [0]=Début, [1]=Fin, [2]=Priorité
     expect(tester.widget<DropdownButton<int>>(find.descendant(of: finField, matching: find.byType(DropdownButton<int>))).value, 9 * 60 + 15);
     // re-tap sur +15 (sélectionnée) = désélection → retour au défaut 60 min
     await tester.tap(find.textContaining('+15 min'));

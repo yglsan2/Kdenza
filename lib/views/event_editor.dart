@@ -125,12 +125,24 @@ class _EventEditorState extends State<_EventEditor> {
   /// sur PC, et l'heure de fin est bien prise en compte à l'enregistrement.
   Widget _timeDropdown(bool isStart, PlannerSettings s) {
     final cur = isStart ? _start : _end;
-    return DropdownButtonFormField<int>(
+    // NB : le libellé « Début »/« Fin » est un Text AU-DESSUS du champ, pas un labelText
+    // flottant : avec un labelText, un changement programmatique de `value` (puces +15 min…)
+    // laissait le libellé en place, chevauchant l'horaire affiché.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 2),
+          child: Text(isStart ? 'Début' : 'Fin', style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+        ),
+        DropdownButtonFormField<int>(
       value: cur, // value (pas initialValue) : le menu suit toujours l'état courant (_start/_end)
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: isStart ? 'Début' : 'Fin',
         border: const OutlineInputBorder(),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         prefixIcon: Icon(isStart ? Icons.access_time : Icons.access_time_filled, size: 18),
       ),
       // pas de 15 min de 0 h à 24 h (0..1440) : toute valeur snappée (15/30/60) est dedans
@@ -148,6 +160,8 @@ class _EventEditorState extends State<_EventEditor> {
           }
         });
       },
+    ),
+      ],
     );
   }
 
@@ -298,12 +312,14 @@ class _EventEditorState extends State<_EventEditor> {
                   ])
                     ActionChip(
                       label: Text('${tpl.$1} ${tpl.$2} min'),
+                      tooltip: 'Remplit le titre « ${tpl.$1} » et règle la durée à ${tpl.$2} min (fin ${fmtTime(context, (_start + tpl.$2).clamp(0, 1440), s.use24h)})',
                       avatar: const Icon(Icons.bolt, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
                         _title.text = tpl.$1;
+                        _title.selection = TextSelection.collapsed(offset: tpl.$1.length);
                         _timed = true;
-                        _end = _start + tpl.$2;
+                        _end = (_start + tpl.$2).clamp(0, 1440);
                       }),
                     ),
                   for (final rt in widget.store.recentTitles.take(8))
