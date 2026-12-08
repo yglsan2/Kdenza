@@ -192,9 +192,27 @@ class _HomeShellState extends State<HomeShell> {
   DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime? _agendaMonth; // mois ciblé dans la vue Agenda classique (clic mini-calendrier de l'année)
   bool _inboxOpen = false; // panneau latéral « boîte de réception »
+  /// Fil d'Ariane : historique des vues visitées (max 6) — permet de savoir
+  /// où l'on est et de revenir en arrière en touchant une étape.
+  final List<int> _trail = [0];
   // clé du Scaffold : permet d'ouvrir le tiroir depuis le State (Scaffold.of(context)
   // échouerait ici car le context du State est AU-DESSUS du Scaffold qu'il construit)
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Navigation centralisée : change la page courante ET pousse l'étape
+  /// dans le fil d'Ariane (sans doublon consécutif, max 6 étapes).
+  void _goTo(int i, {DateTime? day, DateTime? month, DateTime? agendaMonth}) {
+    setState(() {
+      if (day != null) _focusedDay = day;
+      if (month != null) _focusedMonth = DateTime(month.year, month.month, 1);
+      if (agendaMonth != null) _agendaMonth = agendaMonth;
+      _index = i;
+      if (_trail.isEmpty || _trail.last != i) {
+        _trail.add(i);
+        if (_trail.length > 6) _trail.removeAt(0);
+      }
+    });
+  }
 
   /// Bascule la boîte de réception : panneau latéral fixe sur grand écran,
   /// tiroir (endDrawer) sur écran étroit (téléphone).
@@ -205,19 +223,34 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _goToDay(DateTime d) {
-    setState(() {
-      _focusedDay = d;
-      _index = 2; // onglet Jour (après Semaine + Agenda classique)
-    });
+    _goTo(2, day: d); // onglet Jour (après Semaine + Agenda classique)
   }
 
   /// Ouvre la vue Mois sur le mois demandé (depuis la vue Année par ex.).
   void _goToMonth(DateTime m) {
-    setState(() {
-      _focusedMonth = DateTime(m.year, m.month, 1);
-      _index = 3; // onglet Mois
-    });
+    _goTo(3, month: m); // onglet Calendrier (Mois)
   }
+
+  /// Libellés des 7 vues — partagés par le menu « Visualisation » et le fil d'Ariane.
+  List<String> _viewLabels(String loc) => [
+        t('tabWeek', loc),
+        'Agenda classique',
+        t('tabDay', loc),
+        'Calendrier',
+        t('tabYear', loc),
+        t('tabNotes', loc),
+        t('tabSearch', loc),
+      ];
+
+  static const List<IconData> _viewIcons = [
+    Icons.view_week,
+    Icons.view_agenda_outlined,
+    Icons.today,
+    Icons.calendar_month,
+    Icons.grid_view,
+    Icons.sticky_note_2,
+    Icons.search,
+  ];
 
   @override
   void initState() {
@@ -243,7 +276,9 @@ class _HomeShellState extends State<HomeShell> {
     final s = store.settings;
     final pages = <Widget>[
       // style Acalendar activé → la vue « Semaine » devient aussi l'agenda classique
-      s.acalendarMode ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth) : WeekView(onOpenDay: _goToDay),
+      s.acalendarMode
+          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
+          : WeekView(onOpenDay: _goToDay, onOpenAgenda: () => _goTo(1)), // « Vue agenda classique » du menu de la semaine
       AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique façon Acalendar (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
@@ -252,7 +287,7 @@ class _HomeShellState extends State<HomeShell> {
         onOpenDay: _goToDay,
       ),
       // Année juste après Mois ; clic sur un mini-mois → ouvre l'agenda classique (Acalendar) sur ce mois
-      YearView(onOpenDay: _goToDay, onOpenMonth: (m) => setState(() { _agendaMonth = m; _index = 1; })),
+      YearView(onOpenDay: _goToDay, onOpenMonth: (m) => _goTo(1, agendaMonth: m)),
       const NotesView(),
       const SearchView(),
     ];
@@ -367,7 +402,7 @@ class _HomeShellState extends State<HomeShell> {
             onSelected: (v) => Safe.run('menu visualisation', () {
               if (v.startsWith('view:')) {
                 final i = int.parse(v.substring(5));
-                setState(() => _index = i);
+                _goTo(i); // met à jour la page + le fil d'Ariane
                 // choisir « Agenda classique » active le style Acalendar sur TOUTES les vues
                 if (i == 1 || (i == 0 && s.acalendarMode)) {
                   if (!s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: true));
@@ -375,9 +410,7 @@ class _HomeShellState extends State<HomeShell> {
               } else if (v == 'style:acalendar') {
                 // bascule du style Acalendar (semaine/jour/mois/année)
                 store.updateSettings(s.copyWith(acalendarMode: !s.acalendarMode));
-                setState(() {
-                  if (!store.settings.acalendarMode && _index == 1) _index = 0;
-                });
+                if (!store.settings.acalendarMode && _index == 1) _goTo(0);
               } else if (v.startsWith('span:')) {
                 store.updateSettings(store.settings.copyWith(daySpan: int.parse(v.substring(5))));
               } else if (v == 'focus:now') {
@@ -392,8 +425,7 @@ class _HomeShellState extends State<HomeShell> {
             }, context: context),
             itemBuilder: (_) {
               final loc = s.locale;
-              final labels = [t('tabWeek', loc), 'Agenda classique', t('tabDay', loc), 'Calendrier', t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
-              final icons = [Icons.view_week, Icons.view_agenda_outlined, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
+              final labels = _viewLabels(loc);
               PopupMenuItem<String> header(String txt) => PopupMenuItem<String>(
                     enabled: false,
                     child: Text(txt, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
@@ -405,7 +437,7 @@ class _HomeShellState extends State<HomeShell> {
                   PopupMenuItem<String>(
                     value: 'view:$i',
                     child: Row(children: [
-                      Icon(icons[i], size: 20, color: _index == i ? accent : null),
+                      Icon(_viewIcons[i], size: 20, color: _index == i ? accent : null),
                       const SizedBox(width: 10),
                       Expanded(child: Text(labels[i], style: TextStyle(fontWeight: _index == i ? FontWeight.bold : FontWeight.normal, color: _index == i ? accent : null))),
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
@@ -464,7 +496,7 @@ class _HomeShellState extends State<HomeShell> {
                   onClose: () => Navigator.of(context).pop(),
                   onShowYear: () {
                     Navigator.of(context).pop();
-                    setState(() => _index = 3); // vue Année
+                    _goTo(4); // vue Année (index 4)
                   },
                 ))), context: context),
           ),
@@ -495,8 +527,8 @@ class _HomeShellState extends State<HomeShell> {
                     log.info('export PDF: ${f.path}');
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF exporté ✓')));
                     break;
-                  case 'search': setState(() => _index = 5); break;
-                  case 'month': setState(() => _index = 2); break;
+                  case 'search': _goTo(6); break; // vue Recherche (index 6)
+                  case 'month': _goTo(3); break; // vue Calendrier/Mois (index 3)
                   case 'stats': showStatsSheet(context); break;
                   case 'lock':
                     if (store.settings.appLockPin != null) {
@@ -539,7 +571,21 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: Stack(
+      body: Column(
+        children: [
+          // mini fil d'Ariane : où l'on est + retour rapide vers une vue déjà visitée
+          _BreadcrumbBar(
+            key: const ValueKey('breadcrumb'),
+            trail: _trail,
+            current: _index,
+            labels: _viewLabels(s.locale),
+            icons: _viewIcons,
+            accent: accent,
+            dark: th.dark,
+            onTap: _goTo,
+          ),
+          Expanded(
+            child: Stack(
         children: [
           // fond en dégradé vertical subtil sur les thèmes sombres (effet premium) ;
           // les thèmes clairs restent plats pour la lisibilité
@@ -568,24 +614,25 @@ class _HomeShellState extends State<HomeShell> {
                     // raccourcis clavier (desktop / tablette clavier)
                     LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyN): () =>
                         showEventEditor(context, store, initialDay: _focusedDay, onOpenDay: _goToDay),
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => setState(() => _index = 5),
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyF): () => _goTo(6), // Recherche
                     LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.comma): () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const SettingsView()),
                         ),
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => setState(() => _index = 0),
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => setState(() => _index = 1),
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => setState(() => _index = 2),
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => setState(() => _index = 3), // Année
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => setState(() => _index = 4), // Notes
-                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => setState(() => _index = 5), // Recherche
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit1): () => _goTo(0), // Semaine
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit2): () => _goTo(1), // Agenda classique
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit3): () => _goTo(2), // Jour
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit4): () => _goTo(3), // Calendrier
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit5): () => _goTo(4), // Année
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit6): () => _goTo(5), // Notes
+                    LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.digit7): () => _goTo(6), // Recherche
                     LogicalKeySet(LogicalKeyboardKey.control, LogicalKeyboardKey.keyI): () => _toggleInbox(), // Ctrl+I = inbox
                     LogicalKeySet(LogicalKeyboardKey.arrowLeft): () => setState(() {
                           _focusedDay = addDays(_focusedDay, -1);
-                          if (_index == 0) _index = 1;
+                          if (_index == 0) _goTo(1);
                         }),
                     LogicalKeySet(LogicalKeyboardKey.arrowRight): () => setState(() {
                           _focusedDay = addDays(_focusedDay, 1);
-                          if (_index == 0) _index = 1;
+                          if (_index == 0) _goTo(1);
                         }),
                   },
                   child: IndexedStack(index: _index, children: pages),
@@ -599,6 +646,9 @@ class _HomeShellState extends State<HomeShell> {
         },
           ),
         ],
+            ),
+          ),
+        ],
       ),
       // écran étroit (téléphone) : la même boîte de réception s'ouvre en tiroir
       endDrawer: InboxPanel(onClose: () {
@@ -607,6 +657,77 @@ class _HomeShellState extends State<HomeShell> {
       }),
       // plus de barre de navigation en bas : tout passe par le bouton de
       // visualisation en haut, pour laisser toute la hauteur à la grille
+    );
+  }
+}
+
+/// Mini fil d'Ariane sous la barre d'app : montre les dernières vues visitées
+/// (étape courante en plein, couleur d'accent) et permet d'y revenir d'un tap.
+class _BreadcrumbBar extends StatelessWidget {
+  const _BreadcrumbBar({
+    super.key,
+    required this.trail,
+    required this.current,
+    required this.labels,
+    required this.icons,
+    required this.accent,
+    required this.dark,
+    required this.onTap,
+  });
+
+  final List<int> trail; // indices des vues visitées (max 6, sans doublon consécutif)
+  final int current; // index de la vue affichée
+  final List<String> labels;
+  final List<IconData> icons;
+  final Color accent;
+  final bool dark;
+  final void Function(int) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = trail.length > 6 ? trail.sublist(trail.length - 6) : trail;
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.045),
+        border: Border(bottom: BorderSide(color: accent.withValues(alpha: 0.30), width: 1)),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) Icon(Icons.chevron_right, size: 13, color: Colors.grey.withValues(alpha: 0.7)),
+            _step(items[i], isCurrent: i == items.length - 1),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _step(int index, {required bool isCurrent}) {
+    final label = index >= 0 && index < labels.length ? labels[index] : '?';
+    final icon = index >= 0 && index < icons.length ? icons[index] : Icons.circle;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => onTap(index),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: isCurrent ? accent.withValues(alpha: 0.18) : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: isCurrent ? accent : accent.withValues(alpha: 0.35), width: isCurrent ? 1.4 : 0.8),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 12, color: isCurrent ? accent : null),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10.5, fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500, color: isCurrent ? accent : null),
+          ),
+        ]),
+      ),
     );
   }
 }

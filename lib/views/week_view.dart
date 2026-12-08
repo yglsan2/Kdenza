@@ -19,9 +19,11 @@ final weekBoundaryKey = GlobalKey();
 /// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
 /// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
 class WeekView extends StatefulWidget {
-  const WeekView({super.key, required this.onOpenDay});
+  const WeekView({super.key, required this.onOpenDay, this.onOpenAgenda});
 
   final void Function(DateTime day) onOpenDay;
+  /// Ouvre la vue « Agenda classique » (Acalendar) — fourni par le shell principal.
+  final void Function()? onOpenAgenda;
 
   @override
   State<WeekView> createState() => _WeekViewState();
@@ -209,6 +211,14 @@ class _WeekViewState extends State<WeekView> {
                 onSelected: (v) {
                   switch (v) {
                     case 'layout': store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)); break;
+                    case 'agenda':
+                      // « Vue agenda classique » : on délègue au shell (change de page + fil d'Ariane)
+                      if (widget.onOpenAgenda != null) {
+                        widget.onOpenAgenda!();
+                      } else {
+                        store.updateSettings(s.copyWith(acalendarMode: true));
+                      }
+                      break;
                     case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
                     case 'w1': _shift(1); break; // semaine prochaine (+7 j)
                     case 'w2': _shift(2); break; // dans 2 semaines (+14 j)
@@ -216,6 +226,8 @@ class _WeekViewState extends State<WeekView> {
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
+                  // la vue classique (Acalendar) se met DANS les vues, juste sous « Vue colonnes »
+                  PopupMenuItem(value: 'agenda', child: Text('🗓️ Vue agenda classique (Acalendar)')),
                   const PopupMenuDivider(),
                   const PopupMenuItem(value: 'w1', child: Text('Semaine prochaine (+7 j)')),
                   const PopupMenuItem(value: 'w2', child: Text('Dans 2 semaines (+14 j)')),
