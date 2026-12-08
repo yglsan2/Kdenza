@@ -320,12 +320,13 @@ class _HomeShellState extends State<HomeShell> {
     final page = Color(th.page); // couleur de fond (pour les dégradés)
     // Bouton « néon » : contour violet + fond transparent + effet premium
     // à l'appui (léger scale + halo lumineux) via [Pressable].
-    // Boîte de taille FIXE 40×40 centrée pour que TOUS les boutons de la
-    // barre aient exactement la même taille visuelle (drapeau FR compris).
+    // Boîte de taille FIXE 44×44 centrée pour que TOUS les boutons de la
+    // barre aient exactement la même taille visuelle (drapeau FR compris)
+    // ET une cible tactile conforme RGAA/Android (≥ 44 px).
     Widget neon(Widget child) {
       final box = SizedBox(
-        width: 40,
-        height: 40,
+        width: 44,
+        height: 44,
         child: Center(child: child),
       );
       return th.neon
@@ -530,7 +531,7 @@ class _HomeShellState extends State<HomeShell> {
             key: const ValueKey('lang_button'),
             tooltip: 'Langue',
             onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
-            // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 40×40 de neon()
+            // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 44×44 de neon()
             icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
           ),
           PopupMenuButton<String>(

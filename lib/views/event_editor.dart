@@ -354,25 +354,27 @@ class _EventEditorState extends State<_EventEditor> {
                       _emoji == null ? 'Aucun — appuyez pour en choisir un' : 'Choisi : $_emoji (appuyez pour changer ou retirer)',
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
                     ),
+                    // le bouton vit DANS la colonne flexible : la ligne ne déborde jamais,
+                    // même sur un écran de 320 px
+                    TextButton.icon(
+                      icon: const Icon(Icons.emoji_emotions_outlined),
+                      label: const Text('Choisir un emoji'),
+                      onPressed: () async {
+                        final em = await showEmojiPicker(context, initial: _emoji);
+                        if (em == null || !mounted) return;
+                        setState(() {
+                          _emoji = _emoji == em ? null : em;
+                          if (_emoji != null) {
+                            _title.text = '$em ${stripLeadingEmoji(_title.text)}';
+                            _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                          } else {
+                            _title.text = stripLeadingEmoji(_title.text);
+                          }
+                        });
+                      },
+                    ),
                   ],
                 ),
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.emoji_emotions_outlined),
-                label: const Text('Choisir un emoji'),
-                onPressed: () async {
-                  final em = await showEmojiPicker(context, initial: _emoji);
-                  if (em == null || !mounted) return;
-                  setState(() {
-                    _emoji = _emoji == em ? null : em;
-                    if (_emoji != null) {
-                      _title.text = '$em ${stripLeadingEmoji(_title.text)}';
-                      _title.selection = TextSelection.collapsed(offset: _title.text.length);
-                    } else {
-                      _title.text = stripLeadingEmoji(_title.text);
-                    }
-                  });
-                },
               ),
             ]),
             const SizedBox(height: 10),
@@ -551,10 +553,13 @@ class _EventEditorState extends State<_EventEditor> {
             ),
             const SizedBox(height: 10),
             // couleur personnalisée de l'événement (outrepasse la catégorie)
-            Row(
+            // Wrap : sur petit écran le chip passe à la ligne au lieu de déborder
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('Couleur perso', style: Theme.of(context).textTheme.labelLarge),
-                const Spacer(),
                 GestureDetector(
                   onTap: () => setState(() => _customColor = null),
                   child: Chip(
@@ -850,6 +855,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
       children: [
         DropdownButtonFormField<RecurrenceFreq>(
           initialValue: value.freq,
+          isExpanded: true, // le libellé long (« Toutes les semaines ») tient même à 320 px
           decoration: const InputDecoration(labelText: 'Répétition', border: OutlineInputBorder()),
           items: const [
             DropdownMenuItem(value: RecurrenceFreq.none, child: Text('Jamais')),

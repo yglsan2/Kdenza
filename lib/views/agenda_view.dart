@@ -202,12 +202,19 @@ class _AgendaViewState extends State<AgendaView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // « Lundi 8 déc. » en haut à gauche de la case
-                Row(children: [
-                  Text('${_cap(DateFormat('EEEE', 'fr').format(day))} ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: dayColor)),
-                  Text(DateFormat('d MMM', 'fr').format(day).replaceAll('.', ''), style: TextStyle(fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
-                  if (isToday) ...[const SizedBox(width: 4), const Text('· aujourd’hui', style: TextStyle(fontSize: 9, color: Colors.grey))],
-                ]),
+                // « Lundi 8 déc. » en haut à gauche de la case — tronqué proprement
+                // sur les petits écrans (jamais de débordement de la case)
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${_cap(DateFormat('EEEE', 'fr').format(day))} ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: dayColor)),
+                      TextSpan(text: DateFormat('d MMM', 'fr').format(day).replaceAll('.', ''), style: TextStyle(fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
+                      if (isToday) const TextSpan(text: ' · aujourd’hui', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Expanded(
                   child: evts.isEmpty

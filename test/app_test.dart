@@ -1504,6 +1504,73 @@ group('thèmes nommés', () {
     });
   });
 
+  group('audit smartphone 360x740 (tactile, swipes, cibles)', () {
+    Future<void> pumpPhone(WidgetTester tester, {double w = 360, double h = 740}) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = Size(w, h);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    }
+
+    testWidgets('les 7 vues tiennent sans aucun débordement en 360x740', (tester) async {
+      await pumpPhone(tester);
+      for (final kv in [0, 1, 2, 3, 4, 5, 6]) {
+        if (kv != 0) {
+          await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(ValueKey('view_$kv')));
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        }
+        // un RenderFlex qui déborde lève une exception en test : aucune ici
+        expect(tester.takeException(), isNull, reason: 'vue view_$kv : exception/débordement en 360x740');
+      }
+    });
+
+    testWidgets('appbar : chaque bouton tactile fait au moins 44x44 px (cible RGAA/Android)', (tester) async {
+      await pumpPhone(tester);
+      final buttons = find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton));
+      final n = tester.widgetList(buttons).length;
+      expect(n, greaterThanOrEqualTo(3));
+      for (var i = 0; i < n; i++) {
+        final size = tester.getSize(buttons.at(i));
+        expect(size.width, greaterThanOrEqualTo(44), reason: 'bouton appbar #$i trop étroit : $size');
+        expect(size.height, greaterThanOrEqualTo(44), reason: 'bouton appbar #$i trop plat : $size');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('swipe gauche sur la grille = semaine suivante (geste capté, aucun crash)', (tester) async {
+      await pumpPhone(tester);
+      final label = find.textContaining(RegExp(r'^Semaine \d+'));
+      expect(label, findsWidgets);
+      final before = tester.widget<Text>(label.first).data;
+      await tester.fling(find.byType(BlockWeekGrid), const Offset(-400, 0), 1200);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+      final after = tester.widget<Text>(find.textContaining(RegExp(r'^Semaine \d+')).first).data;
+      expect(after, isNot(before), reason: 'le swipe n’a pas changé de semaine');
+    });
+
+    testWidgets('tap sur une case horaire ouvre l’éditeur sans débordement en 360x740', (tester) async {
+      await pumpPhone(tester);
+      final grid = find.byType(BlockWeekGrid);
+      final c = tester.getCenter(grid);
+      await tester.tapAt(c + const Offset(24, 100));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull, reason: 'l’éditeur déborde en 360x740');
+      expect(find.byType(TextField), findsWidgets); // feuille d’édition ouverte (champ Titre)
+    });
+
+    testWidgets('très petit écran 320x568 : la vue semaine tient toujours', (tester) async {
+      await pumpPhone(tester, w: 320, h: 568);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BlockWeekGrid), findsOneWidget);
+    });
+  });
+
   group('mentions légales / licence / conformité', () {
     test('la licence MIT embarquée est lisible et créditée à DesertYGL', () async {
       final txt = await rootBundle.loadString('assets/legal/LICENSE.txt');
@@ -2330,7 +2397,22 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       final rawDay = DateFormat('EEEE', 'fr').format(day);
       final dayName = rawDay[0].toUpperCase() + rawDay.substring(1); // l'agenda met une capitale
       expect(
-        find.byWidgetPredicate((w) => w is Text && (w.data?.contains(dayName) ?? false) && w.style?.color == newDayColor),
+        // l'en-tête de case est un Text.rich (nom du jour + date, tronqué) :
+        // on descend récursivement dans les spans pour trouver celle du nom du jour
+        find.byWidgetPredicate((w) {
+          if (w is! RichText) return false;
+          if (!w.text.toPlainText().contains(dayName)) return false;
+          // parcours itératif des spans (pas de récursion)
+          final pile = <InlineSpan>[w.text];
+          while (pile.isNotEmpty) {
+            final s = pile.removeLast();
+            if (s is TextSpan) {
+              if ((s.text?.contains(dayName) ?? false) && s.style?.color == newDayColor) return true;
+              pile.addAll(s.children ?? const <InlineSpan>[]);
+            }
+          }
+          return false;
+        }),
         findsWidgets,
         reason: 'couleur du jour appliquée dans le style Calendrier',
       );
