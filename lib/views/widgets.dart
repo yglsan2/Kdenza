@@ -689,59 +689,164 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
 }
 
 /// ============================================================================
-/// Catalogue de produits habituels d'un magasin (alimentaire, hygiène, ménage).
-/// Taper un produit l'ajoute à la boîte de réception avec le magasin choisi.
+/// Catalogue de produits habituels d'un magasin, en DEUX NIVEAUX :
+/// 1. la liste des rubriques (emoji + nom + nombre de produits) ;
+/// 2. au tap sur une rubrique, la grille de ses produits en puces
+///    sélectionnables / désélectionnables (tap = toggle) ;
+/// la barre du bas ajoute toute la sélection à la boîte de réception
+/// avec le magasin choisi.
 /// ============================================================================
 Future<void> showProductCatalogDialog(BuildContext context, PlannerStore store, String shopId) async {
   final shop = store.shopOf(shopId);
   await showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => _ProductCatalogDialog(store: store, shopId: shopId, shop: shop),
+  );
+}
+
+class _ProductCatalogDialog extends StatefulWidget {
+  const _ProductCatalogDialog({required this.store, required this.shopId, required this.shop});
+  final PlannerStore store;
+  final String shopId;
+  final ShopStore? shop;
+
+  @override
+  State<_ProductCatalogDialog> createState() => _ProductCatalogDialogState();
+}
+
+class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
+  /// Produits sélectionnés (toutes rubriques confondues), persistés entre les pages.
+  final Set<String> _selected = {};
+  /// Rubrique ouverte (null = page des rubriques).
+  ProductCategory? _open;
+
+  Future<void> _addSelection(BuildContext ctx) async {
+    if (_selected.isEmpty) return;
+    SoundService.instance.playUi('confirm');
+    final items = _selected.toList()..sort();
+    for (final p in items) {
+      await widget.store.addInboxItem(p, shopId: widget.shopId);
+    }
+    if (ctx.mounted) {
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception (${widget.shop?.name ?? 'magasin'})'),
+        duration: const Duration(seconds: 2),
+      ));
+    }
+    setState(() => _selected.clear());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = widget.shop != null ? Color(widget.shop!.color) : Theme.of(context).colorScheme.primary;
+    return AlertDialog(
       title: Row(children: [
-        if (shop != null) Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(shop.color), shape: BoxShape.circle)),
-        Expanded(child: Text('Produits habituels — ${shop?.name ?? ''}', style: const TextStyle(fontSize: 16))),
+        if (widget.shop != null)
+          Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(widget.shop!.color), shape: BoxShape.circle)),
+        Expanded(
+          child: Text(
+            _open == null
+                ? 'Produits habituels — ${widget.shop?.name ?? ''}'
+                : '${_open!.emoji} ${_open!.name}',
+            style: const TextStyle(fontSize: 16),
+          ),
+        ),
+        if (_open != null)
+          IconButton(
+            tooltip: 'Retour aux rubriques',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => setState(() => _open = null),
+          ),
       ]),
       content: SizedBox(
         width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final c in productCatalog) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                  child: Text('${c.emoji} ${c.name}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final p in c.products)
-                      ActionChip(
-                        label: Text(p, style: const TextStyle(fontSize: 11)),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () async {
-                          await store.addInboxItem(p, shopId: shopId);
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                              content: Text('« $p » ajouté à la boîte de réception (${shop?.name ?? 'magasin'})'),
-                              duration: const Duration(seconds: 2),
-                            ));
-                          }
-                        },
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
+        height: 380,
+        child: _open == null ? _rubriquesPage(dark, accent) : _produitsPage(dark, accent),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Fermer')),
+        if (_selected.isNotEmpty) ...[
+          TextButton.icon(
+            icon: const Icon(Icons.clear_all),
+            label: const Text('Tout désélectionner'),
+            onPressed: () => setState(() => _selected.clear()),
+          ),
+          const SizedBox(width: 4),
+          FilledButton.icon(
+            icon: const Icon(Icons.add_shopping_cart),
+            label: Text('Ajouter ${_selected.length} produit(s)'),
+            onPressed: () => _addSelection(context),
+          ),
+          const SizedBox(width: 4),
+        ],
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fermer')),
       ],
-    ),
-  );
+    );
+  }
+
+  /// Page 1 : la liste des rubriques du catalogue.
+  Widget _rubriquesPage(bool dark, Color accent) {
+    return ListView.separated(
+      itemCount: productCatalog.length,
+      separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
+      itemBuilder: (context, i) {
+        final c = productCatalog[i];
+        return ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          leading: Text(c.emoji, style: const TextStyle(fontSize: 22)),
+          title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (_selected.any((p) => c.products.contains(p)))
+              Chip(
+                label: Text('${_selected.where((p) => c.products.contains(p)).length} ✓', style: const TextStyle(fontSize: 11)),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: accent.withValues(alpha: 0.18),
+                side: BorderSide(color: accent.withValues(alpha: 0.5)),
+              ),
+            const SizedBox(width: 4),
+            Text('${c.products.length}', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            const Icon(Icons.chevron_right),
+          ]),
+          onTap: () {
+            SoundService.instance.playUi('click');
+            setState(() => _open = c);
+          },
+        );
+      },
+    );
+  }
+
+  /// Page 2 : les produits de la rubrique ouverte, en puces à bascule.
+  Widget _produitsPage(bool dark, Color accent) {
+    final c = _open!;
+    return SingleChildScrollView(
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final p in c.products)
+            FilterChip(
+              label: Text(p, style: const TextStyle(fontSize: 12)),
+              selected: _selected.contains(p),
+              selectedColor: accent.withValues(alpha: 0.30),
+              checkmarkColor: accent,
+              side: BorderSide(color: _selected.contains(p) ? accent : (dark ? Colors.white24 : Colors.black26)),
+              onSelected: (v) {
+                SoundService.instance.playUi(v ? 'confirm' : 'click');
+                setState(() {
+                  if (v) {
+                    _selected.add(p);
+                  } else {
+                    _selected.remove(p);
+                  }
+                });
+              },
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// ============================================================================

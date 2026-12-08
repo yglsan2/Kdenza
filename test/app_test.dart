@@ -17,6 +17,7 @@ import 'package:agenda_libre/assistant/ai_client.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/emojis.dart';
+import 'package:agenda_libre/products_catalog.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog;
@@ -1730,14 +1731,28 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     ))));
     await tester.tap(find.text('catalogue'));
     await tester.pumpAndSettle();
-    // les rayons Noublipo sont présents
-    expect(find.textContaining('Fruits'), findsWidgets);
-    expect(find.textContaining('Boulangerie'), findsWidgets);
-    expect(find.textContaining('Hygiène & soins'), findsWidgets);
-    // tap sur un produit -> inbox avec magasin
-    await tester.ensureVisible(find.text('Baguette').first);
+    // page 1 = liste des rubriques uniquement (pas de produits affichés)
+    expect(find.text('Fruits'), findsOneWidget);
+    expect(find.text('Boulangerie'), findsOneWidget);
+    // la liste est virtualisée : seules les premières rubriques sont dans l'arbre
+    expect(productCatalog.length, 19); // les 19 rayons Noublipo sont bien chargés
+    expect(find.text('🍎'), findsWidgets); // emoji de la rubrique
+    expect(find.text('Baguette'), findsNothing); // pas de produit avant d'ouvrir la rubrique
+    // tap sur la rubrique Boulangerie -> page 2 avec les produits
+    await tester.tap(find.text('Boulangerie'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Baguette').first);
+    expect(find.text('Baguette'), findsOneWidget);
+    // tap sur le produit = sélection (puce cochée), re-tap = désélection
+    await tester.tap(find.text('Baguette'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajouter 1 produit(s)'), findsOneWidget);
+    await tester.tap(find.text('Baguette')); // désélection
+    await tester.pumpAndSettle();
+    expect(find.text('Ajouter 1 produit(s)'), findsNothing);
+    await tester.tap(find.text('Baguette')); // resélection
+    await tester.pumpAndSettle();
+    // ajouter la sélection -> inbox avec magasin
+    await tester.tap(find.text('Ajouter 1 produit(s)'));
     await tester.pumpAndSettle();
     expect(store.inbox.length, 1);
     expect(store.inbox.single.text, 'Baguette');
