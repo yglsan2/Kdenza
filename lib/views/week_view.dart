@@ -110,7 +110,7 @@ class _WeekViewState extends State<WeekView> {
                   child: ActionChip(
                     avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
                     label: Text(
-                      s.profile == 'moi' ? s.profileNameMoi : s.profileNameInvite,
+                      s.profile == 'moi' ? profileMoiLabel(s) : s.profileNameInvite,
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                     backgroundColor: currentAccent().withValues(alpha: 0.12),

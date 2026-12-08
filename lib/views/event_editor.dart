@@ -353,7 +353,8 @@ class _EventEditorState extends State<_EventEditor> {
                 children: [
                   for (final d in const [15, 30, 60, 120])
                     ChoiceChip(
-                      label: Text('+$d min'),
+                      // libellé explicite : la puce règle la DURÉE, donc l'heure de FIN résultante
+                      label: Text('+$d min → fin ${fmtTime(context, (_start + d).clamp(0, 1440), s.use24h)}'),
                       selected: (_end - _start) == d,
                       visualDensity: VisualDensity.compact,
                       // re-taper sur la puce sélectionnée = désélection (retour au défaut 1 h)
@@ -368,7 +369,7 @@ class _EventEditorState extends State<_EventEditor> {
               initialValue: _owner,
               decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
               items: [
-                DropdownMenuItem(value: 'moi', child: Text(s.profileNameMoi)),
+                DropdownMenuItem(value: 'moi', child: Text(profileMoiLabel(s))), // jamais « Toi »
                 DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
               ],
               onChanged: (v) => setState(() => _owner = v ?? 'moi'),

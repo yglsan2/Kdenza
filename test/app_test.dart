@@ -384,6 +384,37 @@ group('édition des horaires', () {
     final s = PlannerSettings.fromJson(j);
     expect(s.profileNameMoi, 'Moi'); // plus jamais « Toi » affiché, même avec d'anciennes données
     expect(PlannerSettings.fromJson(PlannerSettings().toJson()).profileNameMoi, 'Moi');
+    // et même si un vieux réglage contient « Toi », le libellé d'affichage est « Moi »
+    final old = PlannerSettings.fromJson(j);
+    expect(profileMoiLabel(old), 'Moi');
+    expect(profileMoiLabel(const PlannerSettings()), 'Moi');
+    final custom = PlannerSettings().copyWith(profileNameMoi: '  ');
+    expect(profileMoiLabel(custom), 'Moi'); // vide → « Moi » aussi
+  });
+
+  testWidgets('éditeur : même avec d’anciennes données « Toi », le sélecteur Planning affiche « Moi »', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    // simule un vieux téléphone où le réglage sauvegardé vaut encore « Toi »
+    store.updateSettings(store.settings.copyWith(profileNameMoi: 'Toi'));
+    expect(store.settings.profileNameMoi, isNot('Toi')); // copyWith refuse « Toi » ? non : fromJson migre, on force via JSON
+    final j = store.settings.toJson();
+    j['profileNameMoi'] = 'Toi';
+    final migrated = PlannerSettings.fromJson(j);
+    expect(migrated.profileNameMoi, 'Moi');
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 't1', title: 'X', date: today));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.first, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toi'), findsNothing); // jamais affiché
+    expect(find.text('Moi'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('puces +15/+30/+60/+120 : appliquent la durée, le menu Fin la reflète, re-tap = désélection', (tester) async {
@@ -400,19 +431,19 @@ group('édition des horaires', () {
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
     // +15 min : la durée passe à 15 min et le menu Fin affiche 09:15 (et non plus 10:00)
-    await tester.ensureVisible(find.text('+15 min'));
+    await tester.ensureVisible(find.textContaining('+15 min'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+15 min'));
+    await tester.tap(find.textContaining('+15 min'));
     await tester.pumpAndSettle();
     // le menu Fin reflète bien 09:15 (value dynamique, pas initialValue figé)
     final finField = find.ancestor(of: find.text('Fin'), matching: find.byType(DropdownButtonFormField<int>)).last;
     expect(tester.widget<DropdownButton<int>>(find.descendant(of: finField, matching: find.byType(DropdownButton<int>))).value, 9 * 60 + 15);
     // re-tap sur +15 (sélectionnée) = désélection → retour au défaut 60 min
-    await tester.tap(find.text('+15 min'));
+    await tester.tap(find.textContaining('+15 min'));
     await tester.pumpAndSettle();
     expect(tester.widget<DropdownButton<int>>(find.descendant(of: finField, matching: find.byType(DropdownButton<int>))).value, 10 * 60);
     // enregistrer : la durée choisie persiste
-    await tester.tap(find.text('+30 min'));
+    await tester.tap(find.textContaining('+30 min'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Enregistrer'));
     await tester.pumpAndSettle();

@@ -302,6 +302,10 @@ class SubTask {
       );
 }
 
+/// Libellé affiché pour le planning « moi » : l'ancien « Toi » ne s'affiche
+/// JAMAIS (migration en « Moi », ici aussi par sécurité à l'affichage).
+String profileMoiLabel(PlannerSettings s) => s.profileNameMoi.trim() == 'Toi' ? 'Moi' : (s.profileNameMoi.trim().isEmpty ? 'Moi' : s.profileNameMoi.trim());
+
 /// Formate un délai de rappel (en minutes) en texte humain :
 /// null/0 → « Aucun », 90 → « 1 h 30 », 3075 → « 2 j 3 h 15 min ».
 String formatReminder(int? minutes) {
@@ -620,7 +624,7 @@ class PlannerSettings {
         dayZoom: (dayZoom ?? this.dayZoom).clamp(0.8, 2.5),
         profileNameMoi: () {
           final v = (profileNameMoi ?? this.profileNameMoi).trim();
-          return v.isEmpty ? 'Moi' : v;
+          return (v.isEmpty || v == 'Toi') ? 'Moi' : v; // « Toi » n'est jamais conservé
         }(),
         profileNameInvite: () {
           final v = (profileNameInvite ?? this.profileNameInvite).trim();
