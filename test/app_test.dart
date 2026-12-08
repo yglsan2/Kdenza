@@ -339,6 +339,33 @@ group('édition des horaires', () {
     expect(store.events.first.startMinutes, 9 * 60);
     expect(PlannerEvent.fromJson(store.events.first.toJson()).endMinutes, 12 * 60);
   });
+
+  testWidgets('le sélecteur de planning utilise les noms personnalisés (Moi / Invité), jamais « Toi »', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    store.updateSettings(store.settings.copyWith(profileNameMoi: 'Moi', profileNameInvite: 'Sarah'));
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 'e1', title: 'Test', date: today));
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.first, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    // le menu déroulant « Planning » affiche les noms des deux plannings personnalisables
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Toi'), findsNothing); // l'ancien libellé ne doit plus exister
+    expect(find.text('Moi'), findsWidgets);
+    // ouvre le dropdown : « Sarah » (nom perso de l'invité) doit apparaître
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Sarah'), findsOneWidget);
+    expect(find.text('Moi'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 });
 
 group('habitudes, objectifs chiffrés, profils', () {
@@ -951,7 +978,12 @@ group('thèmes nommés', () {
       expect(find.text('1 bloc(s)'), findsOneWidget);
       expect(find.textContaining('mois le plus chargé'), findsOneWidget);
       // tap sur le nom du mois courant → retour à la vue Mois
-      await tester.tap(find.text(DateFormat('MMMM', 'fr').format(now)));
+      // (liste lazy : on scrolle jusqu'au mois courant avant de taper)
+      final monthName = find.text(DateFormat('MMMM', 'fr').format(now));
+      final yearScroll = find.descendant(of: find.byType(YearView), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(monthName, 300, scrollable: yearScroll);
+      await tester.pumpAndSettle();
+      await tester.tap(monthName);
       await tester.pumpAndSettle();
       expect(find.byType(MonthView), findsOneWidget);
       expect(tester.takeException(), isNull);

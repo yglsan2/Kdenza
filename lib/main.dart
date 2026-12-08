@@ -173,13 +173,16 @@ class _HomeShellState extends State<HomeShell> {
   DateTime _focusedDay = DateTime.now();
   DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
   bool _inboxOpen = false; // panneau latéral « boîte de réception »
+  // clé du Scaffold : permet d'ouvrir le tiroir depuis le State (Scaffold.of(context)
+  // échouerait ici car le context du State est AU-DESSUS du Scaffold qu'il construit)
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   /// Bascule la boîte de réception : panneau latéral fixe sur grand écran,
   /// tiroir (endDrawer) sur écran étroit (téléphone).
   void _toggleInbox() {
     final wide = MediaQuery.of(context).size.width >= 860;
     setState(() => _inboxOpen = !_inboxOpen);
-    if (!wide && _inboxOpen) Scaffold.of(context).openEndDrawer();
+    if (!wide && _inboxOpen) _scaffoldKey.currentState?.openEndDrawer();
   }
 
   void _goToDay(DateTime d) {
@@ -241,6 +244,7 @@ class _HomeShellState extends State<HomeShell> {
           : box;
     }
     return Scaffold(
+      key: _scaffoldKey,
       appBar: AppBar(
         // ombre portée légère sous la barre en mode sombre (profondeur premium)
         elevation: th.dark ? 2 : 0,

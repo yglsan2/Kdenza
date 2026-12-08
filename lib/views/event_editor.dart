@@ -361,13 +361,13 @@ class _EventEditorState extends State<_EventEditor> {
               ),
             ],
             const SizedBox(height: 12),
-            // planning propriétaire (Toi / Invité)
+            // planning propriétaire : les deux noms sont personnalisables dans la vue Semaine
             DropdownButtonFormField<String>(
               initialValue: _owner,
               decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
-              items: const [
-                DropdownMenuItem(value: 'moi', child: Text('Toi')),
-                DropdownMenuItem(value: 'invite', child: Text('Invité')),
+              items: [
+                DropdownMenuItem(value: 'moi', child: Text(s.profileNameMoi)),
+                DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
               ],
               onChanged: (v) => setState(() => _owner = v ?? 'moi'),
             ),
