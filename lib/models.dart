@@ -1066,3 +1066,15 @@ class MiscItem {
         done: j['done'] as bool? ?? false,
       );
 }
+
+/// Grille de mois TOUJOURS complète pour les (mini-)calendriers :
+/// 6 semaines × 7 jours = 42 cellules, en commençant au 1er jour de semaine
+/// choisi dans les réglages (semaine contenant le 1er du mois).
+/// Les trous de début sont remplis avec les derniers jours du mois précédent
+/// (affichés grisés, ex. « L30 ») et ceux de fin avec les premiers jours du
+/// mois suivant — plus aucune case vide (ex. décembre 2026 : L30 … D10 janvier).
+List<DateTime> fullMonthGrid(DateTime month, int startOfWeek) {
+  final first = DateTime(month.year, month.month, 1);
+  final start = startOfWeekFor(first, startOfWeek);
+  return List.generate(42, (i) => addDays(start, i));
+}

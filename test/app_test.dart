@@ -2504,6 +2504,71 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(tester.takeException(), isNull);
     });
 
+
+    test('fullMonthGrid : 42 cellules complètes, trous remplis (déc. 2026 = L30 … D10 janv.)', () {
+      // décembre 2026 commence un mardi → la grille démarre lundi 30 nov. et finit dimanche 10 janv. 2027
+      final grid = fullMonthGrid(DateTime(2026, 12, 1), 1);
+      expect(grid.length, 42);
+      expect(grid.first, DateTime(2026, 11, 30)); // lundi
+      expect(grid.first.weekday, 1);
+      expect(grid.last, DateTime(2027, 1, 10)); // dimanche
+      expect(grid.last.weekday, 7);
+      expect(grid.contains(DateTime(2026, 12, 1)), isTrue);
+      expect(grid.contains(DateTime(2026, 12, 31)), isTrue);
+      // aucun trou : 42 jours consécutifs
+      for (var i = 1; i < 42; i++) {
+        expect(grid[i].difference(grid[i - 1]).inDays, 1);
+      }
+      // février 2026 (commence dimanche) → démarre lundi 26 janv.
+      final feb = fullMonthGrid(DateTime(2026, 2, 1), 1);
+      expect(feb.first, DateTime(2026, 1, 26));
+      expect(feb.length, 42);
+      // 1er jour de semaine réglable : mercredi → grille commençant mercredi
+      final grid3 = fullMonthGrid(DateTime(2026, 12, 1), 3);
+      expect(grid3.first.weekday, 3);
+      expect(grid3.length, 42);
+    });
+
+    testWidgets('mode Calendrier : tap sur une case jour vide de l’agenda → fenêtre de création en modal, on RESTE en mode calendrier', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final today = DateTime.now();
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch)); // mode Calendrier
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaView), findsOneWidget);
+      expect(store.settings.acalendarMode, isTrue);
+      // le mini-calendrier du mois en cours affiche les jours des mois voisins grisés (ex. L30)
+      final now = DateTime.now();
+      final grid = fullMonthGrid(DateTime(now.year, now.month, 1), 1);
+      final firstOut = grid.first;
+      if (firstOut.month != now.month) {
+        final lbl = '${DateFormat('E', 'fr').format(firstOut).substring(0, 1).toUpperCase()}${firstOut.day}';
+        expect(find.text(lbl), findsOneWidget, reason: 'mini-cal : $lbl (jour du mois précédent) doit remplir le trou');
+      }
+      // tap sur la case du jour (en-tête « Mardi 8 déc »…) → fenêtre de création EN MODAL
+      final dn = DateFormat('EEEE', 'fr').format(today); final dayName = dn[0].toUpperCase() + dn.substring(1); await tester.tap(find.textContaining(dayName).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Enregistrer'), findsOneWidget); // éditeur ouvert (création tâche / shopping list)
+      expect(find.byType(AgendaView), findsOneWidget); // l'agenda (mode calendrier) reste derrière
+      expect(store.settings.acalendarMode, isTrue); // PAS de repasse en mode block
+      // on ferme l'éditeur
+      await tester.tap(find.byTooltip('Fermer sans enregistrer'));
+      await tester.pumpAndSettle();
+      // appui long sur la case → voir le jour (vue Jour, qui reste en style calendrier)
+      await tester.longPress(find.textContaining(dayName).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DayView), findsOneWidget);
+      expect(store.settings.acalendarMode, isTrue); // toujours mode calendrier
+      expect(find.text('HORAIRES'), findsNothing); // vue Jour en style calendrier (pas la timeline block)
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+    });
+
     test('habitudes : partagées (store global) entre les vues — cochage du jour identique partout', () async {
       store = PlannerStore(notifications: null);
       final today = DateTime.now();

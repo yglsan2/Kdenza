@@ -188,26 +188,31 @@ class _MonthViewState extends State<MonthView> {
   Widget _buildGrid(BuildContext context, PlannerSettings s, int lead, int daysInMonth, DateTime today) {
     final first = _month;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // grille TOUJOURS complète : 42 cellules (6 semaines), trous remplis avec les
+    // jours du mois précédent / suivant affichés en grisé — plus de case vide
+    final grid = fullMonthGrid(first, s.startOfWeek);
     return GridView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, childAspectRatio: 0.9),
-      itemCount: lead + daysInMonth,
+      itemCount: grid.length,
       itemBuilder: (context, index) {
-        if (index < lead) return const SizedBox.shrink();
-        final day = DateTime(first.year, first.month, index - lead + 1);
+        final day = grid[index];
+        final inMonth = day.month == first.month && day.year == first.year;
         final isToday = day == today;
         final evts = store.eventsOn(day);
         final misc = _miscOn(day);
         final dayColor = Color(s.weekdayColor(day.weekday));
         final isWeekend = day.weekday == 6 || day.weekday == 7; // samedi / dimanche
         final holiday = frenchHolidayName(day); // jour férié FR (null sinon)
-        final cellBg = isToday
-            ? dayColor.withValues(alpha: dark ? 0.35 : 0.30)
-            : isWeekend
-                ? (dark ? Colors.blueGrey.withValues(alpha: 0.16) : Colors.blueGrey.withValues(alpha: 0.10))
-                : holiday != null
-                    ? (dark ? Colors.redAccent.withValues(alpha: 0.14) : Colors.redAccent.withValues(alpha: 0.08))
-                    : dayColor.withValues(alpha: dark ? 0.12 : 0.16);
+        final cellBg = !inMonth
+            ? Colors.transparent // jour d'un autre mois : juste le numéro grisé
+            : isToday
+                ? dayColor.withValues(alpha: dark ? 0.35 : 0.30)
+                : isWeekend
+                    ? (dark ? Colors.blueGrey.withValues(alpha: 0.16) : Colors.blueGrey.withValues(alpha: 0.10))
+                    : holiday != null
+                        ? (dark ? Colors.redAccent.withValues(alpha: 0.14) : Colors.redAccent.withValues(alpha: 0.08))
+                        : dayColor.withValues(alpha: dark ? 0.12 : 0.16);
         return InkWell(
           onTap: () => widget.onOpenDay(day),
           // appui long : ajout rapide d'un événement directement à cette date
@@ -225,7 +230,11 @@ class _MonthViewState extends State<MonthView> {
               // case-bloc du jour : fond teinté (aujourd'hui / week-end / férié) + bordure couleur du jour
               color: cellBg,
               border: Border.all(
-                color: isToday ? dayColor : (holiday != null ? Colors.redAccent.withValues(alpha: 0.7) : dayColor.withValues(alpha: 0.8)),
+                color: !inMonth
+                    ? Colors.grey.withValues(alpha: 0.15)
+                    : isToday
+                        ? dayColor
+                        : (holiday != null ? Colors.redAccent.withValues(alpha: 0.7) : dayColor.withValues(alpha: 0.8)),
                 width: isToday ? 2 : 1.2,
               ),
               borderRadius: BorderRadius.circular(10),
@@ -234,11 +243,15 @@ class _MonthViewState extends State<MonthView> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // numéro du jour : en couleur si aujourd'hui, rouge si férié, sinon normal
+                // numéro du jour : en couleur si aujourd'hui, rouge si férié, grisé si autre mois
                 Text('${day.day}', style: TextStyle(
                   fontSize: 13 * s.fontScale,
                   fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
-                  color: isToday ? dayColor : (holiday != null ? Colors.redAccent : (isWeekend ? Colors.blueGrey : null)),
+                  color: !inMonth
+                      ? Colors.grey.withValues(alpha: 0.45)
+                      : isToday
+                          ? dayColor
+                          : (holiday != null ? Colors.redAccent : (isWeekend ? Colors.blueGrey : null)),
                 )),
                 const SizedBox(height: 3),
                 // pastilles de couleur des événements du jour (style classique), max 4 + « +n »

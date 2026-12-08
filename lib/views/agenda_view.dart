@@ -7,6 +7,7 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -113,6 +114,18 @@ class _AgendaViewState extends State<AgendaView> {
                 _controller.animateToPage(_page + 1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
               },
             ),
+            // « + » : fenêtre contextuelle de création (tâche / shopping list) pour aujourd'hui,
+            // en modal — on reste en mode calendrier
+            IconButton(
+              key: const ValueKey('agenda_add'),
+              tooltip: 'Ajouter une activité aujourd’hui (fenêtre de création)',
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: () {
+                SoundService.instance.playUi('click');
+                final now = DateTime.now();
+                showEventEditor(context, store, initialDay: DateTime(now.year, now.month, now.day), onOpenDay: widget.onOpenDay);
+              },
+            ),
           ]),
         ),
         Expanded(
@@ -169,6 +182,14 @@ class _AgendaViewState extends State<AgendaView> {
           borderRadius: BorderRadius.circular(12),
           onTap: () {
             SoundService.instance.playUi('click');
+            // MODE CALENDRIER : on RESTE en mode calendrier → la fenêtre contextuelle
+            // de création (tâche / shopping list…) s'ouvre EN MODAL au-dessus de l'agenda,
+            // sans repasser en mode block.
+            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+          },
+          // appui long sur la case = voir le détail du jour (vue Jour)
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
             widget.onOpenDay(day);
           },
           child: Container(
@@ -295,11 +316,12 @@ class _AgendaViewState extends State<AgendaView> {
                   child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 1, crossAxisSpacing: 1),
-                    itemCount: lead + daysInMonth,
+                    // grille complète 42 cellules : trous remplis par les jours
+                    // du mois précédent / suivant (grisés, ex. « L30 » … « D10 »)
+                    itemCount: fullMonthGrid(month, s.startOfWeek).length,
                     itemBuilder: (context, index) {
-                      if (index < lead) return const SizedBox.shrink();
-                      final day = DateTime(month.year, month.month, index - lead + 1);
-                      return _miniDay(day, s, today);
+                      final day = fullMonthGrid(month, s.startOfWeek)[index];
+                      return _miniDay(day, s, today, inMonth: day.month == month.month && day.year == month.year);
                     },
                   ),
                 ),
@@ -311,15 +333,17 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 
-  /// Mini-jour du mini-calendrier : numéro (rouge si dimanche/férié, cerclé si aujourd’hui)
-  /// + pastilles de couleur des événements du jour.
-  Widget _miniDay(DateTime day, PlannerSettings s, DateTime today) {
+  /// Mini-jour du mini-calendrier : numéro (rouge si dimanche/férié, cerclé si aujourd’hui,
+  /// grisé « L30 »/« D10 » si jour d’un autre mois) + pastilles de couleur des événements.
+  Widget _miniDay(DateTime day, PlannerSettings s, DateTime today, {required bool inMonth}) {
     final dayColor = Color(s.weekdayColor(day.weekday));
     final evts = store.eventsOn(day);
     final isToday = isSameDay(day, today);
     final isSunday = day.weekday == 7;
     final holiday = frenchHolidayName(day);
     final special = isSunday || holiday != null;
+    // jour d'un autre mois : on affiche « L30 » (lettre du jour + numéro) en grisé
+    final label = inMonth ? '${day.day}' : '${DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase()}${day.day}';
     return InkWell(
       borderRadius: BorderRadius.circular(4),
       onTap: () {
@@ -335,11 +359,15 @@ class _AgendaViewState extends State<AgendaView> {
             decoration: isToday ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: dayColor, width: 1.6)) : null,
             child: Center(
               child: Text(
-                '${day.day}',
+                label,
                 style: TextStyle(
-                  fontSize: 8.5,
+                  fontSize: inMonth ? 8.5 : 6.5,
                   fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
-                  color: isToday ? dayColor : (special ? Colors.redAccent : null),
+                  color: !inMonth
+                      ? Colors.grey.withValues(alpha: 0.55)
+                      : isToday
+                          ? dayColor
+                          : (special ? Colors.redAccent : null),
                 ),
               ),
             ),

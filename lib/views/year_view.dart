@@ -151,6 +151,8 @@ class _MiniMonth extends StatelessWidget {
     final s = store.settings;
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final lead = (DateTime(month.year, month.month, 1).weekday - s.startOfWeek) % 7;
+    // grille complète 42 jours (6 semaines) : trous remplis par les mois voisins
+    final grid = fullMonthGrid(month, s.startOfWeek);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -195,19 +197,19 @@ class _MiniMonth extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             // 8 colonnes : n° de semaine (à gauche, façon calendrier classique) + 7 jours
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 0.5, crossAxisSpacing: 0.5),
-            itemCount: (lead + daysInMonth + 6) ~/ 7 * 8, // lignes complètes
+            itemCount: 48, // 6 lignes complètes × 8 colonnes (n° de semaine + 7 jours)
             itemBuilder: (context, index) {
               final row = index ~/ 8;
               final col = index % 8;
               if (col == 0) {
                 // numéro de semaine ISO de la ligne (en gris à gauche)
-                final firstDayOfRow = DateTime(month.year, month.month, 1).add(Duration(days: row * 7 - lead));
-                final wk = isoWeekNumber(firstDayOfRow);
+                final wk = isoWeekNumber(grid[row * 7]);
                 return Center(child: Text('$wk', style: TextStyle(fontSize: 7, color: Colors.grey.withValues(alpha: 0.7))));
               }
-              final dayIndex = row * 7 + col - 1 - lead; // 0-based dans le mois
-              if (dayIndex < 0 || dayIndex >= daysInMonth) return const SizedBox.shrink();
-              final day = DateTime(month.year, month.month, dayIndex + 1);
+              final day = grid[row * 7 + col - 1];
+              final inMonth = day.month == month.month && day.year == month.year;
+              // jour d'un autre mois : « L30 »/« D10 » grisé au lieu d'une case vide
+              final label = inMonth ? '${day.day}' : '${DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase()}${day.day}';
               final isToday = day == today;
               final evts = store.eventsOn(day);
               final color = Color(s.weekdayColor(day.weekday));
@@ -230,11 +232,15 @@ class _MiniMonth extends StatelessWidget {
                           : null,
                       child: Center(
                         child: Text(
-                          '${day.day}',
+                          label,
                           style: TextStyle(
-                            fontSize: 8,
+                            fontSize: inMonth ? 8 : 6,
                             fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
-                            color: isToday ? currentAccent() : (special ? Colors.redAccent : (dark ? Colors.white70 : Colors.black54)),
+                            color: !inMonth
+                                ? Colors.grey.withValues(alpha: 0.55)
+                                : isToday
+                                    ? currentAccent()
+                                    : (special ? Colors.redAccent : (dark ? Colors.white70 : Colors.black54)),
                           ),
                         ),
                       ),
