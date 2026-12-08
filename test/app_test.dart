@@ -2435,6 +2435,75 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(tester.takeException(), isNull);
     });
 
+
+    testWidgets('mode Calendrier : tap sur un RDV de l’agenda → fiche détail en modal (calendrier toujours derrière), Modifier → éditeur normal', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final today = DateTime.now();
+      final day = DateTime(today.year, today.month, today.day);
+      await store.addEvent(PlannerEvent(id: 'cal1', title: 'RDV édition', date: day, startMinutes: 10 * 60, endMinutes: 11 * 60, emoji: '🩺'));
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch)); // mode Calendrier
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaView), findsOneWidget);
+      // tap sur la ligne du RDV → fiche détail en modal, PAS de navigation vers la vue Jour time-block
+      await tester.tap(find.textContaining('RDV édition'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaView), findsOneWidget); // le calendrier reste en arrière-plan
+      expect(find.text('Modifier'), findsOneWidget); // fiche détail ouverte
+      // « Modifier » → l'éditeur normal (même système d'édition que partout), toujours au-dessus du calendrier
+      await tester.tap(find.text('Modifier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enregistrer'), findsOneWidget); // éditeur ouvert
+      expect(find.byWidgetPredicate((w) => w is TextField && (w.controller?.text.contains('RDV édition') ?? false)), findsOneWidget); // titre pré-rempli
+      expect(find.byType(AgendaView), findsOneWidget); // calendrier toujours visible derrière
+      await tester.tap(find.byTooltip('Fermer sans enregistrer'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('vue Jour : en mode Calendrier elle reste en style calendrier (liste des RDV, pas la timeline time-block) ; en mode Block elle redevient la timeline', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final today = DateTime.now();
+      final day = DateTime(today.year, today.month, today.day);
+      await store.addEvent(PlannerEvent(id: 'cal2', title: 'RDV jour cal', date: day, startMinutes: 10 * 60, endMinutes: 11 * 60));
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle();
+      // mode Calendrier + vue Jour
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('view_2'))); // Jour
+      await tester.pumpAndSettle();
+      expect(find.byType(DayView), findsOneWidget);
+      // style calendrier : PAS de timeline horaire, mais la liste des RDV du jour
+      expect(find.text('HORAIRES'), findsNothing);
+      expect(find.textContaining('RDV jour cal'), findsWidgets);
+      // tap sur le RDV → fiche détail en modal, la vue Jour calendrier reste derrière
+      await tester.tap(find.textContaining('RDV jour cal').first); // ligne RDV (le chip « prochain » contient aussi le titre)
+      await tester.pumpAndSettle();
+      expect(find.text('Modifier'), findsOneWidget);
+      expect(find.byType(DayView), findsOneWidget);
+      // on ferme la fiche (Échap / retour) puis on coupe le mode Calendrier
+      await tester.tap(find.text('Fermer')); // bouton Fermer de la fiche détail
+      await tester.pumpAndSettle();
+      await store.updateSettings(store.settings.copyWith(acalendarMode: false));
+      await tester.pumpAndSettle();
+      // mode Block : la vue Jour redevient bien la timeline time-block
+      expect(find.text('HORAIRES'), findsWidgets);
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+    });
+
     test('habitudes : partagées (store global) entre les vues — cochage du jour identique partout', () async {
       store = PlannerStore(notifications: null);
       final today = DateTime.now();

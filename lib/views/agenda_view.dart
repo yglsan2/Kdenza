@@ -14,6 +14,7 @@ import '../store.dart';
 import '../sounds.dart';
 import 'month_view.dart' show frenchHolidayName;
 import 'widgets.dart';
+import 'event_editor.dart';
 
 class AgendaView extends StatefulWidget {
   const AgendaView({super.key, required this.onOpenDay, this.initialMonth});
@@ -192,7 +193,12 @@ class _AgendaViewState extends State<AgendaView> {
                       : ListView(
                           children: [
                             for (final e in evts.take(8))
-                              Padding(
+                              // tap sur la ligne = fiche détail (édition normale, en modal :
+                              // le calendrier reste visible en arrière-plan) ; appui long = éditeur direct
+                              GestureDetector(
+                                onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: widget.onOpenDay)),
+                                onLongPress: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: widget.onOpenDay),
+                                child: Padding(
                                 padding: const EdgeInsets.only(bottom: 2),
                                 child: Row(children: [
                                   Container(
@@ -221,6 +227,7 @@ class _AgendaViewState extends State<AgendaView> {
                                     ),
                                   ),
                                 ]),
+                              ),
                               ),
                             if (evts.length > 8) Text('… +${evts.length - 8}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
                           ],

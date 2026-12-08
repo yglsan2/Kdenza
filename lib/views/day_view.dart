@@ -219,6 +219,19 @@ class _DayViewState extends State<DayView> {
                 },
                 child: ListView(
             children: [
+              // MODE CALENDRIER : la vue Jour reste en style calendrier (liste des RDV
+              // du jour façon agenda) — on ne repasse PAS en time-block en arrière-plan.
+              if (s.acalendarMode) ...[
+                _calDayHeader(context, day, s),
+                if (events.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Rien de prévu ce jour — touchez + pour ajouter une activité.', style: TextStyle(color: Colors.grey)),
+                  ),
+                for (final e in [...timed, ...tasks]) _calEventRow(context, day, e, s),
+              ],
+              // MODE TIME BLOCKING : tâches (sans heure) puis timeline horaire
+              if (!s.acalendarMode) ...[
               // tâches (sans heure)
               if (tasks.isNotEmpty) ...[
                 _section(context, 'Tâches'),
@@ -227,6 +240,7 @@ class _DayViewState extends State<DayView> {
               ],
               // timeline horaire : même plage que la grille semaine (ex. 8 h → 0 h)
               _section(context, 'Horaires'),
+              ],
               ...List.generate(s.gridEndHour.clamp(s.gridStartHour + 1, 24) - s.gridStartHour, (i) {
                 final h = s.gridStartHour + i;
                 // événements CHEVAUCHANT l'heure h (et pas seulement commençant à h)
@@ -345,4 +359,66 @@ class _DayViewState extends State<DayView> {
           Expanded(child: Container(height: 2, decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: LinearGradient(colors: [currentAccent().withValues(alpha: 0.7), currentAccent().withValues(alpha: 0)])))),
         ]),
       );
+
+  /// En-tête du jour en style calendrier (nom du jour coloré + bouton « + »).
+  Widget _calDayHeader(BuildContext context, DateTime day, PlannerSettings s) {
+    final dayColor = Color(s.weekdayColor(day.weekday));
+    final name = DateFormat('EEEE', 'fr').format(day);
+    final cap = name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: Row(children: [
+        Text('$cap ${DateFormat('d MMM', 'fr').format(day)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: dayColor)),
+        const Spacer(),
+        IconButton(
+          tooltip: 'Ajouter une activité ce jour',
+          icon: const Icon(Icons.add_circle_outline),
+          onPressed: () => showEventEditor(context, store, initialDay: day, onOpenDay: (_) {}),
+        ),
+      ]),
+    );
+  }
+
+  /// Ligne d'événement en style calendrier : tap = fiche détail (édition normale),
+  /// appui long = éditeur direct. Le tout en modal → le calendrier reste visible derrière.
+  Widget _calEventRow(BuildContext context, DateTime day, PlannerEvent e, PlannerSettings s) {
+    final cat = store.categoryOf(e);
+    final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : Color(s.weekdayColor(day.weekday)));
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {})),
+      onLongPress: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {}),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: e.done ? 0.10 : (dark ? 0.16 : 0.12)),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.6), width: 0.8),
+        ),
+        child: Row(children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          if (e.startMinutes != null) ...[
+            Text(
+              '${fmtTime(context, e.startMinutes!, s.use24h)}${e.endMinutes != null ? '–${fmtTime(context, e.endMinutes!, s.use24h)}' : ''}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700, decoration: e.done ? TextDecoration.lineThrough : null),
+            ),
+          ),
+          if (e.reminderMinutes != null) const Icon(Icons.notifications_active, size: 14, color: Colors.grey),
+          if (e.attachments.isNotEmpty) const Icon(Icons.attach_file, size: 14, color: Colors.grey),
+        ]),
+      ),
+    );
+  }
 }
