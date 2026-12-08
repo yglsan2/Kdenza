@@ -32,8 +32,16 @@ List<Category> defaultCategories() => const [
 class PlannerStore extends ChangeNotifier {
   PlannerStore({FlutterLocalNotificationsPlugin? notifications})
       : _notifications = notifications {
-    load();
+    // Le chargement démarre tout de suite, mais les méthodes publiques qui
+    // modifient l'état (importBackup…) attendent [ready] d'abord : sinon le
+    // load asynchrone risquerait d'écraser l'état fraîchement importé.
+    _ready = load();
   }
+
+  /// Future du chargement initial (démarré par le constructeur) : à attendre
+  /// avant toute mutation pour éviter la course load/import.
+  late final Future<void> _ready;
+  Future<void> get ready => _ready;
 
   final FlutterLocalNotificationsPlugin? _notifications;
 
@@ -172,7 +180,35 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
+  /// Debounce d'écriture : les modifications rapprochées (drag de bloc, sliders,
+  /// cases cochées en rafale…) sont coalescées en UNE écriture différée de 400 ms
+  /// au lieu d'un JSON complet à chaque geste. La première écrit immédiatement.
+  Timer? _saveTimer;
+  DateTime? _lastWrite;
+
+  /// Écriture immédiate et garantie (appelée à la fermeture de l'app via
+  /// le cycle de vie, et utilisable par les tests) : annule le debounce en cours.
+  Future<void> flush() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    await _saveNow();
+  }
+
   Future<void> _save() async {
+    final sinceLast = _lastWrite == null ? null : DateTime.now().difference(_lastWrite!);
+    if (sinceLast != null && sinceLast.inMilliseconds < 400) {
+      // une écriture récente existe : on laisse le timer faire le travail
+      _saveTimer?.cancel();
+      _saveTimer = Timer(const Duration(milliseconds: 400), () {
+        _saveTimer = null;
+        _saveNow();
+      });
+      return;
+    }
+    await _saveNow();
+  }
+
+  Future<void> _saveNow() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
@@ -198,6 +234,7 @@ class PlannerStore extends ChangeNotifier {
         }),
       );
       log.debug('save: ${events.length} événements écrits');
+      _lastWrite = DateTime.now();
     } on Exception catch (e, st) {
       // plugin SharedPreferences indisponible, disque plein… : log + on garde l'état en mémoire
       log.error('_save: échec d’écriture (state conservé en mémoire)', e, st);
@@ -1123,6 +1160,7 @@ class PlannerStore extends ChangeNotifier {
   /// Restaure une sauvegarde JSON (remplace l'état courant).
   Future<bool> importBackup(String raw) async {
     try {
+      await _ready; // attend la fin du chargement initial (évite d'être écrasé par lui)
       final j = jsonDecode(raw) as Map<String, dynamic>;
       settings = PlannerSettings.fromJson(j['settings'] as Map<String, dynamic>);
       categories

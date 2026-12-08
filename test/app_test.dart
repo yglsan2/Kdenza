@@ -121,6 +121,27 @@ void main() {
   });
 
   group('backup / ics / objectifs', () {
+    test('persistance : debounce coalescé + flush écrit tout (pas de perte)', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = PlannerStore(notifications: null);
+      await s.ready;
+      await s.addEvent(PlannerEvent(id: 'p1', title: 'A', date: DateTime(2026, 5, 4)));
+      await s.addNote('note1'); // dans la fenêtre de 400 ms → écriture différée
+      await s.addNote('note2');
+      // rien n'est encore forcément écrit pour les notes (debounce) :
+      await s.flush(); // écriture immédiate garantie
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('agenda_libre_v1')!;
+      expect(raw, contains('note1'));
+      expect(raw, contains('note2'));
+      expect(raw, contains('"A"'));
+      // recharge dans un store neuf : tout est là
+      final s2 = PlannerStore(notifications: null);
+      await s2.ready;
+      expect(s2.events.single.title, 'A');
+      expect(s2.notes.length, 2);
+    });
+
     test('backup JSON aller-retour', () async {
       final a = PlannerStore(notifications: null);
       await a.addEvent(PlannerEvent(id: 'x', title: 'Réunion', date: DateTime(2026, 5, 4), startMinutes: 600));
@@ -251,7 +272,7 @@ void main() {
       // ouvre le menu du bouton calendrier en haut, puis choisit VSD
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('VSD — ven, sam, dim'));
+      await tester.tap(find.text(spanLabel(3, 1))); // « 3 j — ven–dim »
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 3);
       // la grille n'affiche plus que VEN / SAM / DIM
@@ -312,6 +333,23 @@ void main() {
       expect(autoEndOfWeek(4), 3);
       expect(autoEndOfWeek(1), 7);
       expect(autoEndOfWeek(7), 6);
+    });
+    test('span relatif au 1er jour configuré : semaine mer→mar, 5 j = mer..dim', () async {
+      await initializeDateFormatting('fr', null);
+      final weekStart = DateTime(2026, 1, 7); // mercredi
+      expect(visibleDaysFor(weekStart, 7, 3).map((e) => e.weekday), [3, 4, 5, 6, 7, 1, 2]);
+      expect(visibleDaysFor(weekStart, 5, 3).map((e) => e.weekday), [3, 4, 5, 6, 7]);
+      expect(visibleDaysFor(weekStart, 3, 3).map((e) => e.weekday), [7, 1, 2]); // 3 derniers = dim, lun, mar
+      expect(visibleDaysFor(weekStart, 2, 3).map((e) => e.weekday), [1, 2]); // 2 derniers = lun, mar
+      expect(visibleDaysFor(weekStart, 1, 3).single.weekday, 3);
+    });
+    test('spanLabel suit le 1er jour configuré', () async {
+      await initializeDateFormatting('fr', null);
+      expect(spanLabel(5, 1), '5 j — lun–ven');
+      expect(spanLabel(3, 1), '3 j — ven–dim');
+      expect(spanLabel(2, 1), '2 j — sam–dim');
+      expect(spanLabel(5, 3), '5 j — mer–dim');
+      expect(spanLabel(7, 1), '7 j — semaine complète');
     });
   });
 group('édition des horaires', () {

@@ -181,12 +181,9 @@ class SettingsView extends StatelessWidget {
             title: const Text('Jours affichés en vue semaine'),
             trailing: DropdownButton<int>(
               value: s.daySpan,
-              items: const [
-                DropdownMenuItem(value: 7, child: Text('7 jours (semaine)')),
-                DropdownMenuItem(value: 5, child: Text('5 jours (lun–ven)')),
-                DropdownMenuItem(value: 3, child: Text('VSD (ven–dim)')),
-                DropdownMenuItem(value: 2, child: Text('Week-end (sam–dim)')),
-                DropdownMenuItem(value: 1, child: Text('1 jour')),
+              items: [
+                for (final span in [7, 5, 3, 2, 1])
+                  DropdownMenuItem(value: span, child: Text(span == 7 ? '7 jours (semaine complète)' : spanLabel(span, s.startOfWeek))),
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(daySpan: v)) : null,
             ),

@@ -43,6 +43,7 @@ void main() async {
     Intl.defaultLocale = 'en';
   }
   store = PlannerStore(notifications: _notifications);
+  await store.ready; // chargement initial terminé avant toute interaction
   // Les notifications sont un plus, pas un requis : un échec ne bloque pas le démarrage.
   await Safe.runAsync('initNotifications', () => store.initNotifications());
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
@@ -57,7 +58,23 @@ void main() async {
       if (store.settings.widgetEnabled) updateHomeWidget();
     }, quiet: true);
   });
+  // Sauvegarde garantie à la fermeture / mise en arrière-plan de l'app :
+  // le debounce d'écriture du store est vidé proprement (pas de perte de données).
+  WidgetsBinding.instance.addObserver(_StoreFlusher());
   runApp(const AgendaLibreApp());
+}
+
+/// Observateur de cycle de vie : vide le debounce de sauvegarde du store
+/// quand l'app passe en arrière-plan ou est fermée.
+class _StoreFlusher extends WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      Safe.runAsync('store.flush', () => store.flush());
+    }
+  }
 }
 
 class AgendaLibreApp extends StatelessWidget {
@@ -362,13 +379,14 @@ class _HomeShellState extends State<HomeShell> {
                 const PopupMenuDivider(),
                 // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
                 header('ZOOM SUR LES JOURS (vue semaine)'),
-                for (final e in const [(7, '7 j — semaine complète'), (5, '5 j — lun–ven'), (3, 'VSD — ven, sam, dim'), (2, 'WE — week-end (sam, dim)'), (1, '1 j — un seul jour')])
+                // libellés dynamiques : ils suivent le 1er jour de semaine choisi dans les réglages
+                for (final span in [7, 5, 3, 2, 1])
                   PopupMenuItem<String>(
-                    value: 'span:${e.$1}',
+                    value: 'span:$span',
                     child: Row(children: [
-                      if (store.settings.daySpan == e.$1) Icon(Icons.check, size: 18, color: accent) else const SizedBox(width: 18),
+                      if (store.settings.daySpan == span) Icon(Icons.check, size: 18, color: accent) else const SizedBox(width: 18),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(e.$2)),
+                      Expanded(child: Text(spanLabel(span, s.startOfWeek))),
                     ]),
                   ),
                 const PopupMenuDivider(),

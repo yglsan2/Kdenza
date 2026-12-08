@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 /// Fréquence de récurrence d'un événement.
 enum RecurrenceFreq { none, daily, weekly, monthly, yearly }
 
@@ -825,20 +826,41 @@ DateTime startOfWeekFor(DateTime date, int startOfWeek) {
 /// Jours affichés en vue semaine selon [span] :
 /// 7 = semaine complète, 5 = lun–ven, 3 = ven–sam–dim (VSD), 2 = sam–dim (week-end),
 /// 1 = un seul jour. Les vues 5/3/2 sont ancrées sur le lundi de la semaine.
+/// Jours visibles pour une vue « span » (7/5/3/2/1), relativement au premier
+/// jour de semaine CONFIGURÉ (et non en dur lundi) : 5 j = les 5 premiers jours
+/// de la semaine configurée, 3 j = les 3 derniers, 2 j = les 2 derniers, 1 j = le 1er.
 List<DateTime> visibleDaysFor(DateTime weekStart, int span, int startOfWeek) {
   final base = startOfWeekFor(weekStart, startOfWeek);
-  final monday = startOfWeekFor(weekStart, 1);
   switch (span) {
     case 5:
-      return List.generate(5, (i) => addDays(monday, i));
+      return List.generate(5, (i) => addDays(base, i));
     case 3:
-      return List.generate(3, (i) => addDays(monday, 4 + i));
+      return List.generate(3, (i) => addDays(base, 4 + i));
     case 2:
-      return List.generate(2, (i) => addDays(monday, 5 + i));
+      return List.generate(2, (i) => addDays(base, 5 + i));
     case 1:
       return [base];
     default:
       return List.generate(7, (i) => addDays(base, i));
+  }
+}
+
+/// Libellé d'une plage de jours façon « lun–ven » (noms courts, depuis le 1er jour configuré).
+String spanLabel(int span, int startOfWeek) {
+  String d(int weekday) => DateFormat('E', 'fr').format(DateTime(2024, 1, weekday)).replaceAll('.', '').toLowerCase();
+  // 2024-01-01 = lundi (weekday 1) : DateTime(2024,1,wd) avec wd = 1..7 → lundi..dimanche
+  int wd(int k) => ((startOfWeek - 1 + k) % 7) + 1; // jour de semaine du k-ième jour de la semaine configurée
+  switch (span) {
+    case 5:
+      return '5 j — ${d(wd(0))}–${d(wd(4))}';
+    case 3:
+      return '3 j — ${d(wd(4))}–${d(wd(6))}';
+    case 2:
+      return '2 j — ${d(wd(5))}–${d(wd(6))}';
+    case 1:
+      return '1 j — ${d(wd(0))}';
+    default:
+      return '7 j — semaine complète';
   }
 }
 
