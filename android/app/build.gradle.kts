@@ -38,11 +38,12 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
-            // R8 + shrinker de resources actifs (comportement par défaut du plugin
-            // Flutter) : on lit explicitement proguard-rules.pro pour y garder
-            // res/raw (sonneries d'alarme référencées par nom depuis Dart).
+            // R8 actif (comportement par défaut du plugin Flutter), mais PAS de
+            // shrinker de resources : les sonneries d'alarme res/raw/*.wav sont
+            // référencées par nom depuis Dart (RawResourceAndroidNotificationSound)
+            // et seraient supprimées. 11 WAV = ~412 Ko, négligeable.
             isMinifyEnabled = true
-            isShrinkResources = true
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
