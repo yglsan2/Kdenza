@@ -126,14 +126,15 @@ class _EventEditorState extends State<_EventEditor> {
   Widget _timeDropdown(bool isStart, PlannerSettings s) {
     final cur = isStart ? _start : _end;
     return DropdownButtonFormField<int>(
-      initialValue: cur,
+      value: cur, // value (pas initialValue) : le menu suit toujours l'état courant (_start/_end)
       isExpanded: true,
       decoration: InputDecoration(
         labelText: isStart ? 'Début' : 'Fin',
         border: const OutlineInputBorder(),
         prefixIcon: Icon(isStart ? Icons.access_time : Icons.access_time_filled, size: 18),
       ),
-      items: List.generate(48, (i) => i * 30)
+      // pas de 15 min de 0 h à 24 h (0..1440) : toute valeur snappée (15/30/60) est dedans
+      items: List.generate(97, (i) => i * 15)
           .map((m) => DropdownMenuItem<int>(value: m, child: Text(fmtTime(context, m, s.use24h))))
           .toList(),
       onChanged: (v) {
@@ -141,7 +142,7 @@ class _EventEditorState extends State<_EventEditor> {
         setState(() {
           if (isStart) {
             _start = v;
-            if (_end <= _start) _end = _start + 60;
+            if (_end <= _start) _end = (_start + 60).clamp(0, 1440);
           } else {
             _end = v > _start ? v : _start + 60;
           }
@@ -355,7 +356,8 @@ class _EventEditorState extends State<_EventEditor> {
                       label: Text('+$d min'),
                       selected: (_end - _start) == d,
                       visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _end = _start + d),
+                      // re-taper sur la puce sélectionnée = désélection (retour au défaut 1 h)
+                      onSelected: (_) => setState(() => _end = ((_end - _start) == d ? _start + 60 : _start + d).clamp(0, 1440)),
                     ),
                 ],
               ),

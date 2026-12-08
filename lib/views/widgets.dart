@@ -1,5 +1,6 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../emojis.dart';
 import '../models.dart';
@@ -552,6 +553,8 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
   late int _j; // jours
   late int _h; // heures
   late int _m; // minutes
+  final _totalCtrl = TextEditingController(); // saisie libre du total en minutes
+  final _totalFocus = FocusNode();
 
   @override
   void initState() {
@@ -560,6 +563,14 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
     _j = t ~/ 1440;
     _h = (t % 1440) ~/ 60;
     _m = t % 60;
+    _totalCtrl.text = '$t';
+  }
+
+  @override
+  void dispose() {
+    _totalCtrl.dispose();
+    _totalFocus.dispose();
+    super.dispose();
   }
 
   int get _total => _j * 1440 + _h * 60 + _m;
@@ -568,6 +579,8 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
         _j = j.clamp(0, 365);
         _h = h.clamp(0, 23);
         _m = m.clamp(0, 59);
+        // on resynchronise le champ « total en minutes » sans écraser la saisie en cours
+        if (!_totalFocus.hasFocus) _totalCtrl.text = '$_total';
       });
 
   Widget _stepper(String label, int value, void Function(int) onChanged) {
@@ -633,6 +646,24 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
                 _stepper('Heures', _h, (v) => _set(_j, v, _m)),
                 _stepper('Minutes', _m, (v) => _set(_j, _h, v)),
               ],
+            ),
+            const SizedBox(height: 8),
+            // saisie libre façon Acalendar : taper directement le délai total en minutes
+            TextField(
+              controller: _totalCtrl,
+              focusNode: _totalFocus,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: '… ou taper le délai total en minutes',
+                hintText: 'ex. 95 = 1 h 35',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                final n = int.tryParse(v);
+                if (n != null && n >= 0) _set(n ~/ 1440, (n % 1440) ~/ 60, n % 60);
+              },
             ),
             const SizedBox(height: 10),
             Center(

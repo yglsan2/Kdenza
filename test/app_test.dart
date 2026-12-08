@@ -378,6 +378,50 @@ group('édition des horaires', () {
     expect(PlannerEvent.fromJson(store.events.first.toJson()).endMinutes, 12 * 60);
   });
 
+  test('migration : un ancien réglage profileNameMoi="Toi" rechargé devient « Moi »', () {
+    final j = PlannerSettings().toJson();
+    j['profileNameMoi'] = 'Toi';
+    final s = PlannerSettings.fromJson(j);
+    expect(s.profileNameMoi, 'Moi'); // plus jamais « Toi » affiché, même avec d'anciennes données
+    expect(PlannerSettings.fromJson(PlannerSettings().toJson()).profileNameMoi, 'Moi');
+  });
+
+  testWidgets('puces +15/+30/+60/+120 : appliquent la durée, le menu Fin la reflète, re-tap = désélection', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(id: 'd1', title: 'Bloc', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.first, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    // +15 min : la durée passe à 15 min et le menu Fin affiche 09:15 (et non plus 10:00)
+    await tester.ensureVisible(find.text('+15 min'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+15 min'));
+    await tester.pumpAndSettle();
+    // le menu Fin reflète bien 09:15 (value dynamique, pas initialValue figé)
+    final finField = find.ancestor(of: find.text('Fin'), matching: find.byType(DropdownButtonFormField<int>)).last;
+    expect(tester.widget<DropdownButton<int>>(find.descendant(of: finField, matching: find.byType(DropdownButton<int>))).value, 9 * 60 + 15);
+    // re-tap sur +15 (sélectionnée) = désélection → retour au défaut 60 min
+    await tester.tap(find.text('+15 min'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButton<int>>(find.descendant(of: finField, matching: find.byType(DropdownButton<int>))).value, 10 * 60);
+    // enregistrer : la durée choisie persiste
+    await tester.tap(find.text('+30 min'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(store.events.first.endMinutes, 9 * 60 + 30);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('le sélecteur de planning utilise les noms personnalisés (Moi / Invité), jamais « Toi »', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);
@@ -939,8 +983,8 @@ group('thèmes nommés', () {
       await tester.tap(find.text('ouvrir'));
       await tester.pumpAndSettle();
       expect(find.text('Rappel avant le début'), findsOneWidget);
-      // valeur initiale 15 min : 0 j 0 h 15 min
-      expect(find.text('15'), findsOneWidget);
+      // valeur initiale 15 min : affichée dans le stepper Minutes ET le champ « total »
+      expect(find.text('15'), findsNWidgets(2));
       // Jours +1, Heures +2, Minutes +15 (30 au total)
       Future<void> tapVis(Finder f) async {
         await tester.ensureVisible(f);
@@ -958,6 +1002,26 @@ group('thèmes nommés', () {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(result, 1 * 1440 + 2 * 60 + 30); // 1590
+    });
+
+    testWidgets('sélecteur de rappel : saisie libre « 95 » minutes = 1 h 35 (façon Acalendar)', (tester) async {
+      store = PlannerStore(notifications: null);
+      int? result;
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () async {
+          result = await showReminderPicker(context, initial: null);
+        }, child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      // tape 95 dans le champ « total en minutes »
+      await tester.enterText(find.byType(TextField), '95');
+      await tester.pumpAndSettle();
+      // les steppers se synchronisent : 0 j, 1 h, 35 min + le résumé
+      expect(find.text('Rappel 1 h 35 min avant'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(result, 95);
     });
 
     testWidgets('sélecteur de rappel : Annuler renvoie null (ne change rien), 0 = Aucun', (tester) async {

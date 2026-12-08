@@ -744,7 +744,8 @@ class PlannerSettings {
         recentEmojis: ((j['recentEmojis'] as List?)?.map((e) => e as String).toList() ?? const []), // migration v14
         uiSoundVolume: ((j['uiSoundVolume'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.35), // migration v15
         dayZoom: ((j['dayZoom'] as num?)?.toDouble().clamp(0.8, 2.5) ?? 1.0), // migration v17
-        profileNameMoi: (j['profileNameMoi'] as String?) ?? 'Moi',
+        // migration : l'ancien libellé « Toi » (avant renommage en « Moi ») est remplacé
+        profileNameMoi: ((j['profileNameMoi'] as String?) ?? 'Moi') == 'Toi' ? 'Moi' : (j['profileNameMoi'] as String?) ?? 'Moi',
         profileNameInvite: (j['profileNameInvite'] as String?) ?? 'Invité', // migration v18
         notificationsEnabled: j['notificationsEnabled'] as bool? ?? true,
         vibrate: j['vibrate'] as bool? ?? true,
