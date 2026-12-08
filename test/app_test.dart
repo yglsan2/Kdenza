@@ -2059,6 +2059,59 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     expect(tester.takeException(), isNull);
   });
 
+  test('pièce jointe : persistée dans l’événement (aller-retour JSON)', () {
+    final e = PlannerEvent(
+      id: 'e1', title: 'Apporter le chien à tata', date: DateTime(2026, 12, 8),
+      attachments: const ['/storage/emulated/0/DCIM/chien.jpg', '/docs/ordonnance.pdf'],
+    );
+    final e2 = PlannerEvent.fromJson(e.toJson());
+    expect(e2.attachments, ['/storage/emulated/0/DCIM/chien.jpg', '/docs/ordonnance.pdf']);
+    // tolérance : ancien événement sans la clé
+    final old = PlannerEvent.fromJson({'id': 'x', 'title': 't', 'date': '2026-12-08', 'recurrence': const Recurrence().toJson()});
+    expect(old.attachments, isEmpty);
+  });
+
+  testWidgets('éditeur : « Joindre photo ou fichier… » ouvre les 3 options (📷 photo, 🖼️ galerie, 📄 fichier) ; fiche détail liste les pièces jointes', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addEvent(PlannerEvent(
+      id: 'ev_att', title: 'Apporter le chien à tata', date: DateTime.now(),
+      startMinutes: 10 * 60, endMinutes: 11 * 60, emoji: '🐶',
+      attachments: const ['/sdcard/DCIM/chien.jpg'],
+    ));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    // 1) éditeur : le bouton + la puce de la pièce jointe existante
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.single, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Joindre photo ou fichier…'), findsOneWidget);
+    expect(find.text('chien.jpg'), findsOneWidget); // puce de la pièce jointe
+    await tester.tap(find.text('Joindre photo ou fichier…'));
+    await tester.pumpAndSettle();
+    expect(find.text('📎 Joindre photo ou fichier'), findsOneWidget);
+    expect(find.text('Prendre une photo'), findsOneWidget);
+    expect(find.text('Image de la galerie'), findsOneWidget);
+    expect(find.text('Fichier local'), findsOneWidget);
+    await tester.tap(find.text('Prendre une photo')); // ferme le sélecteur (pas de caméra en test)
+    await tester.pumpAndSettle();
+    // 2) fiche détail (tap) : section pièces jointes + indicateur 📎 sur la tuile
+    await tester.tap(find.text('Enregistrer')); // ferme l'éditeur en enregistrant
+    await tester.pumpAndSettle();
+    expect(store.events.single.attachments, ['/sdcard/DCIM/chien.jpg']); // conservé à l'enregistrement
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventDetailSheet(ctx, store, store.events.single), child: const Text('zoom'))),
+    ))));
+    await tester.tap(find.text('zoom'));
+    await tester.pumpAndSettle();
+    expect(find.text('📎 Pièces jointes (1)'), findsOneWidget);
+    expect(find.text('chien.jpg'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('suggestion « produit associé + magasin habituel » : Chocolat -> propose Pain dans Lidl', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);

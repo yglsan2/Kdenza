@@ -166,6 +166,7 @@ class PlannerEvent {
     this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
     this.shopId, // magasin associé (listes de courses, pastille de couleur façon Noublipo)
     this.subtasks = const [], // checklist du bloc (sous-tâches façon TickTick / Todoist)
+    this.attachments = const [], // pièces jointes (chemins photo/fichier : 📷 caméra, 🖼️ galerie, 📄 fichier)
   });
 
   final String id;
@@ -185,6 +186,7 @@ class PlannerEvent {
   final int priority;
   final String? shopId; // magasin (courses)
   final List<SubTask> subtasks; // sous-tâches cochables du bloc
+  final List<String> attachments; // pièces jointes (chemins locaux : 📷 photo, 🖼️ image, 📄 fichier)
 
   bool get isTask => startMinutes == null;
 
@@ -215,6 +217,7 @@ class PlannerEvent {
     int? priority,
     String? shopId,
     List<SubTask>? subtasks,
+    List<String>? attachments,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -234,6 +237,7 @@ class PlannerEvent {
         priority: priority ?? this.priority,
         shopId: shopId ?? this.shopId,
         subtasks: subtasks ?? this.subtasks,
+        attachments: attachments ?? this.attachments,
       );
 
   Map<String, dynamic> toJson() => {
@@ -254,6 +258,7 @@ class PlannerEvent {
         'priority': priority,
         'shopId': shopId,
         'subtasks': subtasks.map((s) => s.toJson()).toList(),
+        'attachments': attachments,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -279,6 +284,8 @@ class PlannerEvent {
         subtasks: ((j['subtasks'] as List?) ?? const [])
             .map((s) => SubTask.fromJson(s as Map<String, dynamic>))
             .toList(),
+        // tolérant : événements enregistrés avant les pièces jointes
+        attachments: ((j['attachments'] as List?) ?? const []).map((e) => e as String).toList(),
       );
   }
 }

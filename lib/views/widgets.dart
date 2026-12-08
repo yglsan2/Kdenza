@@ -1,4 +1,5 @@
 import '../palette.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:intl/intl.dart';
@@ -275,6 +276,12 @@ class EventTile extends StatelessWidget {
                 ),
                 if (!event.recurrence.isNone)
                   const Icon(Icons.repeat, size: 11, color: Colors.black45),
+                // 📎 au moins une pièce jointe (photo / image / fichier)
+                if (event.attachments.isNotEmpty)
+                  Tooltip(
+                    message: '${event.attachments.length} pièce(s) jointe(s) — voir dans la fiche (tap)',
+                    child: const Icon(Icons.attach_file, size: 11, color: Colors.black45),
+                  ),
                 if (event.reminderMinutes != null)
                   Tooltip(
                     message: 'Rappel ${formatReminder(event.reminderMinutes)} avant le début',
@@ -1428,6 +1435,39 @@ class _EventDetailSheet extends StatelessWidget {
                             },
                           )),
                     ],
+                    // ---- pièces jointes (photo / image / fichier) ----
+                    if (e.attachments.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('📎 Pièces jointes (${e.attachments.length})', style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      const SizedBox(height: 2),
+                      for (final a in e.attachments)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Text(_attEmoji(a), style: const TextStyle(fontSize: 20)),
+                          title: Text(a.replaceAll('\\', '/').split('/').last, style: const TextStyle(fontSize: 13)),
+                          trailing: const Icon(Icons.open_in_new, size: 16, color: Colors.grey),
+                          onTap: () {
+                            SoundService.instance.playUi('click');
+                            if (_attEmoji(a) == '🖼️') {
+                              // image : aperçu en grand dans une boîte de dialogue
+                              showDialog<void>(
+                                context: context,
+                                builder: (dctx) => Dialog(
+                                  child: InteractiveViewer(
+                                    child: Image.file(File(a), errorBuilder: (_, __, ___) => const Padding(
+                                      padding: EdgeInsets.all(24),
+                                      child: Text('Image illisible', style: TextStyle(color: Colors.redAccent)),
+                                    )),
+                                  ),
+                                ),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(a), duration: const Duration(seconds: 3)));
+                            }
+                          },
+                        ),
+                    ],
                     const SizedBox(height: 14),
                     // ---- actions ----
                     Row(
@@ -1489,6 +1529,13 @@ class _EventDetailSheet extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Émoji d'une pièce jointe selon son extension (image → 🖼️, sinon 📄).
+  static String _attEmoji(String path) {
+    final n = path.toLowerCase();
+    if (n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png') || n.endsWith('.gif') || n.endsWith('.webp') || n.endsWith('.heic')) return '🖼️';
+    return '📄';
   }
 
   Widget _infoChip(BuildContext context, IconData icon, String label, {Color? color}) {

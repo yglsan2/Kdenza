@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../safe.dart';
+import '../sounds.dart';
 import '../palette.dart';
 import '../emojis.dart';
 import 'color_picker.dart';
@@ -69,6 +73,7 @@ class _EventEditorState extends State<_EventEditor> {
   String? _shopId;
   List<SubTask> _subtasks = []; // checklist du bloc (sous-tâches façon TickTick)
   final _subtaskCtrl = TextEditingController();
+  List<String> _attachments = []; // pièces jointes (📷 photo, 🖼️ image galerie, 📄 fichier)
 
   @override
   void initState() {
@@ -99,6 +104,7 @@ class _EventEditorState extends State<_EventEditor> {
     _priority = e?.priority ?? 0;
     _shopId = e?.shopId;
     _subtasks = List<SubTask>.from(e?.subtasks ?? const []);
+    _attachments = List<String>.from(e?.attachments ?? const []);
   }
 
   @override
@@ -175,6 +181,82 @@ class _EventEditorState extends State<_EventEditor> {
     });
   }
 
+  /// Nom affichable d'une pièce jointe (dernier segment du chemin).
+  static String _attachmentName(String path) {
+    final p = path.replaceAll('\\', '/');
+    return p.split('/').last;
+  }
+
+  /// Émoji selon le type de fichier (image → 🖼️, sinon 📄).
+  static String _attachmentEmoji(String path) {
+    final n = _attachmentName(path).toLowerCase();
+    if (n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png') || n.endsWith('.gif') || n.endsWith('.webp') || n.endsWith('.heic')) return '🖼️';
+    return '📄';
+  }
+
+  /// Fenêtre contextuelle « Joindre photo ou fichier » : 3 options avec émojis.
+  /// Toute erreur (permission refusée, plugin indisponible…) est absorbée : l'app continue.
+  Future<void> _pickAttachment() async {
+    SoundService.instance.playUi('click');
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text('📎 Joindre photo ou fichier', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            ),
+            ListTile(
+              leading: const Text('📷', style: TextStyle(fontSize: 24)),
+              title: const Text('Prendre une photo', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('appareil photo'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await Safe.runAsync('pickImage.camera', () async {
+                  final x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
+                  if (x != null && mounted) setState(() => _attachments.add(x.path));
+                }, quiet: true);
+                if (mounted) setState(() {});
+              },
+            ),
+            ListTile(
+              leading: const Text('🖼️', style: TextStyle(fontSize: 24)),
+              title: const Text('Image de la galerie', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('une ou plusieurs images existantes'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await Safe.runAsync('pickImage.gallery', () async {
+                  final xs = await ImagePicker().pickMultiImage(imageQuality: 85);
+                  if (xs.isNotEmpty && mounted) setState(() => _attachments.addAll(xs.map((x) => x.path)));
+                }, quiet: true);
+                if (mounted) setState(() {});
+              },
+            ),
+            ListTile(
+              leading: const Text('📄', style: TextStyle(fontSize: 24)),
+              title: const Text('Fichier local', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('PDF, doc, vidéo, audio…'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await Safe.runAsync('pickFile', () async {
+                  final r = await FilePicker.platform.pickFiles(allowMultiple: true);
+                  if (r != null && r.files.isNotEmpty && mounted) {
+                    setState(() => _attachments.addAll(r.files.map((f) => f.path ?? f.name)));
+                  }
+                }, quiet: true);
+                if (mounted) setState(() {});
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));
@@ -206,6 +288,7 @@ class _EventEditorState extends State<_EventEditor> {
       priority: _priority,
       shopId: _shopId,
       subtasks: _subtasks,
+      attachments: _attachments,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
@@ -638,6 +721,38 @@ class _EventEditorState extends State<_EventEditor> {
                 ],
               );
             }),
+            const SizedBox(height: 10),
+            // ---- pièces jointes : photo (caméra), image (galerie), fichier local ----
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                const Icon(Icons.attach_file, size: 16),
+                const SizedBox(width: 6),
+                const Text('Pièces jointes', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                  label: const Text('Joindre photo ou fichier…'),
+                  onPressed: _pickAttachment,
+                ),
+              ]),
+            ),
+            if (_attachments.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final a in _attachments)
+                    Chip(
+                      avatar: Text(_attachmentEmoji(a), style: const TextStyle(fontSize: 14)),
+                      label: Text(_attachmentName(a), style: const TextStyle(fontSize: 11)),
+                      deleteIcon: const Icon(Icons.close, size: 14),
+                      onDeleted: () => setState(() => _attachments.remove(a)),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [
