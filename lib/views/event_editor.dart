@@ -423,18 +423,19 @@ class _EventEditorState extends State<_EventEditor> {
                 setState(() => _shopId = v);
               },
             ),
-            // produits habituels du magasin choisi (catalogue alimentaire + hygiène/ménage)
-            if (_shopId != null) ...[
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ActionChip(
-                  avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
-                  label: Text('Produits habituels de ${widget.store.shopOf(_shopId!)?.name ?? 'ce magasin'}…'),
-                  onPressed: () => showProductCatalogDialog(context, widget.store, _shopId!),
-                ),
+            // catalogue de produits habituels : TOUJOURS accessible, même sans magasin choisi
+            // (sans magasin → les produits partent dans l’inbox sans shopId, zéro friction)
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ActionChip(
+                avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
+                label: Text(_shopId != null
+                    ? 'Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…'
+                    : 'Produits habituels (sans magasin)…'),
+                onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
               ),
-            ],
+            ),
             const SizedBox(height: 12),
             // code couleur : catégories
             Text('Couleur', style: Theme.of(context).textTheme.labelLarge),

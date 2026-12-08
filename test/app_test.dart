@@ -1894,6 +1894,39 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('catalogue accessible SANS magasin : produits soins/santé/propreté ajoutés à l’inbox sans shopId', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null); // aucun magasin enregistré
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showProductCatalogDialog(ctx, store, null),
+        child: const Text('catalogue sans magasin'),
+      )),
+    ))));
+    await tester.tap(find.text('catalogue sans magasin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Produits habituels (sans magasin)'), findsOneWidget);
+    expect(find.text('Mes produits personnalisés'), findsNothing); // pas de tuile perso sans magasin
+    // on va dans Hygiène & soins (shampoing, savon, pansements…)
+    await tester.scrollUntilVisible(find.text('Hygiène & soins'), 60, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hygiène & soins'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Savon'), 60, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Savon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter 1 produit(s)'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(store.inbox, hasLength(1));
+    expect(store.inbox.single.text, 'Savon');
+    expect(store.inbox.single.shopId, isNull); // aucun magasin : zéro friction
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('suggestion « produit associé + magasin habituel » : Chocolat -> propose Pain dans Lidl', (tester) async {
     await initializeDateFormatting('fr', null);
     store = PlannerStore(notifications: null);

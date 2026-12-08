@@ -698,19 +698,19 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
 /// la barre du bas ajoute toute la sélection à la boîte de réception
 /// avec le magasin choisi.
 /// ============================================================================
-Future<void> showProductCatalogDialog(BuildContext context, PlannerStore store, String shopId) async {
-  final shop = store.shopOf(shopId);
+/// [shopId] est facultatif : sans magasin choisi, le catalogue s’ouvre quand même
+/// « sans magasin » (les produits partent dans l’inbox sans shopId).
+Future<void> showProductCatalogDialog(BuildContext context, PlannerStore store, String? shopId) async {
   await showDialog<void>(
     context: context,
-    builder: (ctx) => _ProductCatalogDialog(store: store, shopId: shopId, shop: shop),
+    builder: (ctx) => _ProductCatalogDialog(store: store, shopId: shopId),
   );
 }
 
 class _ProductCatalogDialog extends StatefulWidget {
-  const _ProductCatalogDialog({required this.store, required this.shopId, required this.shop});
+  const _ProductCatalogDialog({required this.store, this.shopId});
   final PlannerStore store;
-  final String shopId;
-  final ShopStore? shop;
+  final String? shopId;
 
   @override
   State<_ProductCatalogDialog> createState() => _ProductCatalogDialogState();
@@ -789,7 +789,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             _showPerso
                 ? '⭐ Mes produits — ${_shop?.name ?? ''}'
                 : _open == null
-                    ? 'Produits habituels — ${_shop?.name ?? ''}'
+                    ? (_shop == null ? 'Produits habituels (sans magasin)' : 'Produits habituels — ${_shop!.name}')
                     : '${_open!.emoji} ${_open!.name}',
             style: const TextStyle(fontSize: 16),
           ),
@@ -839,12 +839,14 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     final persoSelected = _shop == null
         ? 0
         : _selected.where((p) => _shop!.customProducts.any((c) => c.name == p)).length;
+    final hasShop = _shop != null;
     return ListView.separated(
-      itemCount: productCatalog.length + 1,
+      // la tuile « Mes produits personnalisés » n’a de sens que rattachée à un magasin
+      itemCount: productCatalog.length + (hasShop ? 1 : 0),
       separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
       itemBuilder: (context, i) {
         // première tuile : les produits personnalisés du magasin
-        if (i == 0) {
+        if (hasShop && i == 0) {
           return ListTile(
             dense: true,
             tileColor: accent.withValues(alpha: 0.08),
@@ -872,7 +874,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             },
           );
         }
-        final c = productCatalog[i - 1];
+        final c = productCatalog[hasShop ? i - 1 : i];
         return ListTile(
           dense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -905,7 +907,16 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   /// Page « Mes produits personnalisés » : puces à bascule émoji+couleur + ajout/édition/suppression.
   Widget _persoPage(bool dark, Color accent) {
     final shop = _shop;
-    final products = shop?.customProducts ?? const <CustomProduct>[];
+    // sans magasin choisi, pas de produits perso possibles
+    if (shop == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('Choisissez d’abord un magasin dans l’éditeur pour créer des produits personnalisés ⭐', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+        ),
+      );
+    }
+    final products = shop.customProducts;
     return ListView(
       children: [
         for (final p in products)
@@ -932,7 +943,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                         title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
                         onTap: () async {
                           Navigator.pop(mctx);
-                          await widget.store.removeCustomProduct(widget.shopId, p.id);
+                          await widget.store.removeCustomProduct(widget.shopId!, p.id); // page perso = magasin renseigné
                           setState(() => _selected.remove(p.name));
                         },
                       ),
@@ -1049,13 +1060,15 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ),
       ),
     );
-    if (ok == true && name.text.trim().isNotEmpty) {
+    // le formulaire n’est atteignable que depuis la page perso, donc shopId est renseigné ici
+    final shopId = widget.shopId;
+    if (ok == true && name.text.trim().isNotEmpty && shopId != null) {
       SoundService.instance.playUi('confirm');
       if (existing == null) {
-        await widget.store.addCustomProduct(widget.shopId, name.text, emoji: emoji, color: color);
+        await widget.store.addCustomProduct(shopId, name.text, emoji: emoji, color: color);
       } else {
         await widget.store.updateCustomProduct(
-          widget.shopId,
+          shopId,
           existing.copyWith(name: name.text.trim(), emoji: emoji, color: color),
         );
       }

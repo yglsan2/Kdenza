@@ -505,6 +505,13 @@ class SettingsView extends StatelessWidget {
             title: const Text('Ajouter un magasin…'),
             onTap: () => showEditShopDialog(context),
           ),
+          // catalogue produits accessible SANS magasin (alimentaire + soins/santé/propreté)
+          ListTile(
+            leading: const Icon(Icons.shopping_basket_outlined),
+            title: const Text('Catalogue produits (sans magasin)…'),
+            subtitle: const Text('aliments, soins, santé, propreté — pré-sélections directes'),
+            onTap: () => showProductCatalogDialog(context, store, null),
+          ),
           // préférences culinaires : tags affichés dans l'inbox
           ...store.settings.culinaryPrefs.map(
             (p) => ListTile(
