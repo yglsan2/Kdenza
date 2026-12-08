@@ -351,21 +351,60 @@ class NoteItem {
 
 /// Magasin / enseigne pour les listes de courses (façon Noublipo) :
 /// nom + pastille de couleur (prédéfinie ou perso).
+/// Produit personnalisé ajouté par l'utilisateur dans un magasin (nom + émoji + pastille couleur).
+class CustomProduct {
+  const CustomProduct({required this.id, required this.name, this.emoji, this.color});
+
+  final String id;
+  final String name;
+  final String? emoji;
+  final int? color; // ARGB de la pastille (null = couleur du magasin à l'affichage)
+
+  CustomProduct copyWith({String? name, String? emoji, int? color}) => CustomProduct(
+        id: id,
+        name: name ?? this.name,
+        emoji: emoji ?? this.emoji,
+        color: color ?? this.color,
+      );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'emoji': emoji, 'color': color};
+
+  factory CustomProduct.fromJson(Map<String, dynamic> j) => CustomProduct(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        emoji: j['emoji'] as String?,
+        color: (j['color'] as num?)?.toInt(),
+      );
+}
+
 class ShopStore {
-  const ShopStore({required this.id, required this.name, this.color = 0xFF607D8B});
+  const ShopStore({required this.id, required this.name, this.color = 0xFF607D8B, this.customProducts = const []});
 
   final String id;
   final String name;
   final int color;
+  final List<CustomProduct> customProducts; // produits ajoutés perso pour ce magasin
 
-  ShopStore copyWith({String? name, int? color}) => ShopStore(id: id, name: name ?? this.name, color: color ?? this.color);
+  ShopStore copyWith({String? name, int? color, List<CustomProduct>? customProducts}) => ShopStore(
+        id: id,
+        name: name ?? this.name,
+        color: color ?? this.color,
+        customProducts: customProducts ?? this.customProducts,
+      );
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'color': color,
+        'customProducts': customProducts.map((p) => p.toJson()).toList(),
+      };
 
   factory ShopStore.fromJson(Map<String, dynamic> j) => ShopStore(
         id: j['id'] as String,
         name: j['name'] as String,
         color: (j['color'] as num?)?.toInt() ?? 0xFF607D8B,
+        // tolérant : les magasins enregistrés avant les produits perso n'ont pas la clé
+        customProducts: ((j['customProducts'] as List?) ?? const []).map((p) => CustomProduct.fromJson(p as Map<String, dynamic>)).toList(),
       );
 }
 
@@ -373,13 +412,15 @@ class ShopStore {
 /// on y ajoute ses idées/courses, puis on glisse les éléments importants sur l'agenda.
 /// Peut être rattaché à un magasin ([shopId]) et/ou récurrent (hebdo).
 class InboxItem {
-  const InboxItem({required this.id, required this.text, this.createdAt, this.shopId, this.recurring = false});
+  const InboxItem({required this.id, required this.text, this.createdAt, this.shopId, this.recurring = false, this.emoji, this.color});
 
   final String id;
   final String text;
   final DateTime? createdAt;
   final String? shopId; // magasin associé (null = aucun)
   final bool recurring; // true = réapparaît chaque semaine quand on le traite
+  final String? emoji; // émoji du produit perso (affiché et repris sur l'événement)
+  final int? color; // pastille couleur du produit perso (reprise sur l'événement)
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -387,6 +428,8 @@ class InboxItem {
         'createdAt': createdAt?.toIso8601String(),
         'shopId': shopId,
         'recurring': recurring,
+        'emoji': emoji,
+        'color': color,
       };
 
   factory InboxItem.fromJson(Map<String, dynamic> j) {
@@ -396,6 +439,9 @@ class InboxItem {
       createdAt: j['createdAt'] == null ? null : DateTime.tryParse(j['createdAt'] as String),
       shopId: j['shopId'] as String?,
       recurring: j['recurring'] as bool? ?? false,
+      // tolérant : éléments enregistrés avant les produits personnalisés
+      emoji: j['emoji'] as String?,
+      color: (j['color'] as num?)?.toInt(),
     );
   }
 }

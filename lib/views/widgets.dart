@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 
 import '../emojis.dart';
 import '../products_catalog.dart';
+import '../product_suggestions.dart';
 import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
+import 'color_picker.dart';
 
 /// Bouton « premium » : à l'appui, la tuile se rétrécit légèrement
 /// (scale 0.92) et émet un halo de la couleur d'accent.
@@ -719,13 +721,26 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   final Set<String> _selected = {};
   /// Rubrique ouverte (null = page des rubriques).
   ProductCategory? _open;
+  /// Page « Mes produits personnalisés » ouverte.
+  bool _showPerso = false;
+
+  /// Métadonnées (émoji/couleur) d'un produit personnalisé du magasin.
+  CustomProduct? _metaOf(String name) {
+    final shop = widget.shop;
+    if (shop == null) return null;
+    for (final p in shop.customProducts) {
+      if (p.name == name) return p;
+    }
+    return null;
+  }
 
   Future<void> _addSelection(BuildContext ctx) async {
     if (_selected.isEmpty) return;
     SoundService.instance.playUi('confirm');
     final items = _selected.toList()..sort();
     for (final p in items) {
-      await widget.store.addInboxItem(p, shopId: widget.shopId);
+      final meta = _metaOf(p);
+      await widget.store.addInboxItem(p, shopId: widget.shopId, emoji: meta?.emoji, color: meta?.color);
     }
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
@@ -734,6 +749,10 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
       ));
     }
     setState(() => _selected.clear());
+    // couche de suggestion : « Chocolat » → proposer « Pain » dans le magasin habituel…
+    if (ctx.mounted && items.isNotEmpty) {
+      await maybeSuggestPairing(ctx, widget.store, items.first, shopId: widget.shopId);
+    }
   }
 
   @override
@@ -746,23 +765,32 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           Container(width: 14, height: 14, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(widget.shop!.color), shape: BoxShape.circle)),
         Expanded(
           child: Text(
-            _open == null
-                ? 'Produits habituels — ${widget.shop?.name ?? ''}'
-                : '${_open!.emoji} ${_open!.name}',
+            _showPerso
+                ? '⭐ Mes produits — ${widget.shop?.name ?? ''}'
+                : _open == null
+                    ? 'Produits habituels — ${widget.shop?.name ?? ''}'
+                    : '${_open!.emoji} ${_open!.name}',
             style: const TextStyle(fontSize: 16),
           ),
         ),
-        if (_open != null)
+        if (_showPerso || _open != null)
           IconButton(
             tooltip: 'Retour aux rubriques',
             icon: const Icon(Icons.arrow_back),
-            onPressed: () => setState(() => _open = null),
+            onPressed: () => setState(() {
+              _open = null;
+              _showPerso = false;
+            }),
           ),
       ]),
       content: SizedBox(
         width: 420,
         height: 380,
-        child: _open == null ? _rubriquesPage(dark, accent) : _produitsPage(dark, accent),
+        child: _showPerso
+            ? _persoPage(dark, accent)
+            : _open == null
+                ? _rubriquesPage(dark, accent)
+                : _produitsPage(dark, accent),
       ),
       actions: [
         if (_selected.isNotEmpty) ...[
@@ -784,13 +812,46 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     );
   }
 
-  /// Page 1 : la liste des rubriques du catalogue.
+  /// Page 1 : la liste des rubriques du catalogue + l'entrée « Mes produits personnalisés ».
   Widget _rubriquesPage(bool dark, Color accent) {
+    final persoCount = widget.shop?.customProducts.length ?? 0;
+    final persoSelected = widget.shop == null
+        ? 0
+        : _selected.where((p) => widget.shop!.customProducts.any((c) => c.name == p)).length;
     return ListView.separated(
-      itemCount: productCatalog.length,
+      itemCount: productCatalog.length + 1,
       separatorBuilder: (_, __) => Divider(height: 1, color: dark ? Colors.white12 : Colors.black12),
       itemBuilder: (context, i) {
-        final c = productCatalog[i];
+        // première tuile : les produits personnalisés du magasin
+        if (i == 0) {
+          return ListTile(
+            dense: true,
+            tileColor: accent.withValues(alpha: 0.08),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Text('⭐', style: TextStyle(fontSize: 22)),
+            title: const Text('Mes produits personnalisés', style: TextStyle(fontWeight: FontWeight.w800)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (persoSelected > 0)
+                Chip(
+                  label: Text('$persoSelected ✓', style: const TextStyle(fontSize: 11)),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: accent.withValues(alpha: 0.18),
+                  side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                ),
+              const SizedBox(width: 4),
+              Text('$persoCount', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              const Icon(Icons.chevron_right),
+            ]),
+            onTap: () {
+              SoundService.instance.playUi('click');
+              setState(() {
+                _open = null;
+                _showPerso = true;
+              });
+            },
+          );
+        }
+        final c = productCatalog[i - 1];
         return ListTile(
           dense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -810,11 +871,175 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           ]),
           onTap: () {
             SoundService.instance.playUi('click');
-            setState(() => _open = c);
+            setState(() {
+              _showPerso = false;
+              _open = c;
+            });
           },
         );
       },
     );
+  }
+
+  /// Page « Mes produits personnalisés » : puces à bascule émoji+couleur + ajout/édition/suppression.
+  Widget _persoPage(bool dark, Color accent) {
+    final shop = widget.shop;
+    final products = shop?.customProducts ?? const <CustomProduct>[];
+    return ListView(
+      children: [
+        for (final p in products)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: GestureDetector(
+              // appui long = menu Modifier / Supprimer du produit perso
+              onLongPress: () {
+                SoundService.instance.playUi('pickup');
+                showModalBottomSheet<void>(
+                  context: context,
+                  builder: (mctx) => SafeArea(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      ListTile(
+                        leading: const Icon(Icons.edit_outlined),
+                        title: Text('Modifier « ${p.name} »'),
+                        onTap: () {
+                          Navigator.pop(mctx);
+                          _showCustomProductForm(existing: p);
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                        title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+                        onTap: () async {
+                          Navigator.pop(mctx);
+                          await widget.store.removeCustomProduct(widget.shopId, p.id);
+                          setState(() => _selected.remove(p.name));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              },
+              child: FilterChip(
+                label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${p.name}', style: const TextStyle(fontSize: 12)),
+                selected: _selected.contains(p.name),
+                selectedColor: (p.color != null ? Color(p.color!) : accent).withValues(alpha: 0.30),
+                checkmarkColor: p.color != null ? Color(p.color!) : accent,
+                side: BorderSide(color: _selected.contains(p.name)
+                    ? (p.color != null ? Color(p.color!) : accent)
+                    : (dark ? Colors.white24 : Colors.black26)),
+                onSelected: (v) {
+                  SoundService.instance.playUi(v ? 'confirm' : 'click');
+                  setState(() {
+                    if (v) {
+                      _selected.add(p.name);
+                    } else {
+                      _selected.remove(p.name);
+                    }
+                  });
+                },
+              ),
+            ),
+          ),
+        ListTile(
+          dense: true,
+          leading: const Icon(Icons.add_circle_outline),
+          title: const Text('Ajouter un produit personnalisé…', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: const Text('nom + émoji + pastille de couleur au choix'),
+          onTap: () {
+            SoundService.instance.playUi('click');
+            _showCustomProductForm();
+          },
+        ),
+        if (products.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('Aucun produit perso pour l’instant — ajoutez ici vos produits avec leur émoji et leur couleur.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          ),
+      ],
+    );
+  }
+
+  /// Formulaire d’ajout/édition d’un produit personnalisé (nom, émoji, couleur).
+  Future<void> _showCustomProductForm({CustomProduct? existing}) async {
+    final name = TextEditingController(text: existing?.name ?? '');
+    String? emoji = existing?.emoji;
+    int? color = existing?.color;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(existing == null ? 'Nouveau produit perso' : 'Modifier « ${existing.name} »', style: const TextStyle(fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextField(
+                controller: name,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Nom du produit', border: OutlineInputBorder()),
+                textInputAction: TextInputAction.done,
+              ),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: Text(emoji ?? '😀', style: const TextStyle(fontSize: 18)),
+                    label: const Text('Émoji'),
+                    onPressed: () async {
+                      final em = await showEmojiPicker(ctx, initial: emoji);
+                      if (em != null) setState(() => emoji = em);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  icon: Icon(Icons.color_lens, color: color != null ? Color(color!) : null),
+                  label: const Text('Couleur'),
+                  onPressed: () async {
+                    final c = await showColorPickerDialog(ctx, initial: color ?? 0xFF607D8B);
+                    if (c != null) setState(() => color = c);
+                  },
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, children: [
+                for (final c in const [0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA, 0xFF6D4C41, 0xFF90A4AE])
+                  GestureDetector(
+                    onTap: () => setState(() => color = c),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Color(c),
+                        shape: BoxShape.circle,
+                        border: color == c ? Border.all(color: Colors.black, width: 2) : null,
+                      ),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && name.text.trim().isNotEmpty) {
+      SoundService.instance.playUi('confirm');
+      if (existing == null) {
+        await widget.store.addCustomProduct(widget.shopId, name.text, emoji: emoji, color: color);
+      } else {
+        await widget.store.updateCustomProduct(
+          widget.shopId,
+          existing.copyWith(name: name.text.trim(), emoji: emoji, color: color),
+        );
+      }
+      setState(() {});
+    }
   }
 
   /// Page 2 : les produits de la rubrique ouverte, en puces à bascule.

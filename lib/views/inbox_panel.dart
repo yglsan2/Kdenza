@@ -306,13 +306,23 @@ class _InboxPanelState extends State<InboxPanel> {
         ),
         child: Row(
           children: [
-            // pastille de couleur du magasin (façon Noublipo)
-            if (store.shopOf(item.shopId) != null) ...[
+            // émoji du produit perso
+            if (item.emoji != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(item.emoji!, style: const TextStyle(fontSize: 15)),
+              ),
+            ],
+            // pastille : couleur du produit perso, sinon couleur du magasin (façon Noublipo)
+            if (item.color != null || store.shopOf(item.shopId) != null) ...[
               Container(
                 width: 10,
                 height: 10,
                 margin: const EdgeInsets.only(right: 6),
-                decoration: BoxDecoration(color: Color(store.shopOf(item.shopId)!.color), shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: item.color != null ? Color(item.color!) : Color(store.shopOf(item.shopId)!.color),
+                  shape: BoxShape.circle,
+                ),
               ),
             ],
             // poignée de réordonnancement (la glisser-déposer vers l'agenda se fait au appui long sur la tuile)

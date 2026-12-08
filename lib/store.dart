@@ -350,7 +350,7 @@ class PlannerStore extends ChangeNotifier {
   // ---------------------------------------------------------------- boîte de réception (inbox)
 
   /// Ajoute un élément dans la boîte de réception (texte + magasin + récurrent hebdo).
-  Future<void> addInboxItem(String text, {String? shopId, bool recurring = false}) async {
+  Future<void> addInboxItem(String text, {String? shopId, bool recurring = false, String? emoji, int? color}) async {
     final t = text.trim();
     if (t.isEmpty) return;
     inbox.insert(0, InboxItem(
@@ -359,7 +359,47 @@ class PlannerStore extends ChangeNotifier {
       createdAt: DateTime.now(),
       shopId: shopId,
       recurring: recurring,
+      emoji: emoji,
+      color: color,
     ));
+    await _save();
+    notifyListeners();
+  }
+
+  /// Ajoute un produit personnalisé à un magasin (nom + émoji + pastille couleur).
+  Future<void> addCustomProduct(String shopId, String name, {String? emoji, int? color}) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    final i = shops.indexWhere((s) => s.id == shopId);
+    if (i < 0) return;
+    final shop = shops[i];
+    final p = CustomProduct(id: 'cp_${DateTime.now().microsecondsSinceEpoch}', name: n, emoji: emoji, color: color);
+    shops[i] = shop.copyWith(customProducts: [...shop.customProducts, p]);
+    await _save();
+    notifyListeners();
+  }
+
+  /// Met à jour un produit personnalisé existant (renommer, changer émoji/couleur).
+  Future<void> updateCustomProduct(String shopId, CustomProduct product) async {
+    final i = shops.indexWhere((s) => s.id == shopId);
+    if (i < 0) return;
+    final shop = shops[i];
+    shops[i] = shop.copyWith(customProducts: [
+      for (final p in shop.customProducts) p.id == product.id ? product : p,
+    ]);
+    await _save();
+    notifyListeners();
+  }
+
+  /// Supprime un produit personnalisé d'un magasin.
+  Future<void> removeCustomProduct(String shopId, String productId) async {
+    final i = shops.indexWhere((s) => s.id == shopId);
+    if (i < 0) return;
+    final shop = shops[i];
+    shops[i] = shop.copyWith(customProducts: [
+      for (final p in shop.customProducts)
+        if (p.id != productId) p,
+    ]);
     await _save();
     notifyListeners();
   }
@@ -377,6 +417,8 @@ class PlannerStore extends ChangeNotifier {
         createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
         shopId: item.shopId,
         recurring: true,
+        emoji: item.emoji,
+        color: item.color,
       ));
     }
     await _save();
@@ -454,18 +496,21 @@ class PlannerStore extends ChangeNotifier {
       final i = inbox.indexWhere((x) => x.id == inboxId);
       if (i < 0) return;
       final item = inbox[i];
-      // un emoji en début de texte devient l'emoji de l'événement
-      String? emoji;
+      // l'emoji du produit perso, sinon un emoji en début de texte, devient l'emoji de l'événement
+      String? emoji = item.emoji;
       var title = item.text;
-      final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(title);
-      if (em != null) {
-        emoji = em.group(1);
-        title = title.substring(em.end).trim();
+      if (emoji == null) {
+        final em = RegExp(r'^\s*(\p{Emoji}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Emoji})*)', unicode: true).firstMatch(title);
+        if (em != null) {
+          emoji = em.group(1);
+          title = title.substring(em.end).trim();
+        }
       }
       final ev = PlannerEvent(
         id: 'e_${DateTime.now().microsecondsSinceEpoch}',
         title: title,
         emoji: emoji,
+        customColor: item.color, // pastille couleur du produit perso reprise sur le bloc
         date: DateTime(day.year, day.month, day.day),
         startMinutes: startMinutes,
         endMinutes: endMinutes,
@@ -473,7 +518,7 @@ class PlannerStore extends ChangeNotifier {
       );
       inbox.removeAt(i);
       await addEvent(ev);
-      // élément récurrent hebdo : il revient dans l'inbox la semaine prochaine
+      // élément récurrent hebdo : il revient dans l'inbox la semaine prochaine (émoji/couleur conservés)
       if (item.recurring) {
         inbox.add(InboxItem(
           id: 'in_${DateTime.now().microsecondsSinceEpoch}_r',
@@ -481,6 +526,8 @@ class PlannerStore extends ChangeNotifier {
           createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
           shopId: item.shopId,
           recurring: true,
+          emoji: item.emoji,
+          color: item.color,
         ));
         await _save();
       }

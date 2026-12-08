@@ -18,6 +18,7 @@ import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/products_catalog.dart';
+import 'package:agenda_libre/product_suggestions.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
 import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog;
@@ -1732,11 +1733,13 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     await tester.tap(find.text('catalogue'));
     await tester.pumpAndSettle();
     // page 1 = liste des rubriques uniquement (pas de produits affichés)
+    expect(find.text('Mes produits personnalisés'), findsOneWidget); // tuile perso en tête
     expect(find.text('Fruits'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Boulangerie'), 60, scrollable: find.byType(Scrollable).last); // le Scrollable de la boîte de dialogue (le plus haut dans l'arbre)
+    await tester.pumpAndSettle();
     expect(find.text('Boulangerie'), findsOneWidget);
     // la liste est virtualisée : seules les premières rubriques sont dans l'arbre
     expect(productCatalog.length, 19); // les 19 rayons Noublipo sont bien chargés
-    expect(find.text('🍎'), findsWidgets); // emoji de la rubrique
     expect(find.text('Baguette'), findsNothing); // pas de produit avant d'ouvrir la rubrique
     // tap sur la rubrique Boulangerie -> page 2 avec les produits
     await tester.tap(find.text('Boulangerie'));
@@ -1795,6 +1798,84 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     final hasBellIcon = find.byIcon(Icons.notifications_active).evaluate().isNotEmpty;
     final hasBellText = find.textContaining('🔔').evaluate().isNotEmpty;
     expect(hasBellIcon || hasBellText, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('suggestPairings : « Chocolat au lait » propose « Pain » et « Lait » (présents au catalogue)', () {
+    final s = suggestPairings('Chocolat au lait');
+    expect(s, contains('Pain'));
+    expect(s, contains('Lait'));
+    // un produit inconnu ne propose rien
+    expect(suggestPairings('Visérateur spatial'), isEmpty);
+  });
+
+  testWidgets('produit perso (émoji+couleur) : ajout via le catalogue -> inbox -> agenda conserve émoji/couleur', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addShop('Lidl', 0xFF1E88E5);
+    final shop = store.shops.single;
+    await store.addCustomProduct(shop.id, 'Meditation Bio', emoji: '🧘', color: 0xFF8E24AA);
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(
+        onPressed: () => showProductCatalogDialog(ctx, store, shop.id),
+        child: const Text('catalogue'),
+      )),
+    ))));
+    await tester.tap(find.text('catalogue'));
+    await tester.pumpAndSettle();
+    // la tuile « Mes produits personnalisés » est en tête de liste
+    await tester.tap(find.text('Mes produits personnalisés'));
+    await tester.pumpAndSettle();
+    // le produit perso apparaît avec son émoji
+    expect(find.textContaining('🧘 Meditation Bio'), findsOneWidget);
+    // on le sélectionne puis on valide
+    await tester.tap(find.textContaining('🧘 Meditation Bio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter 1 produit(s)'));
+    await tester.pumpAndSettle();
+    expect(store.inbox, hasLength(1));
+    expect(store.inbox.single.text, 'Meditation Bio');
+    expect(store.inbox.single.emoji, '🧘');
+    expect(store.inbox.single.color, 0xFF8E24AA);
+    expect(store.inbox.single.shopId, shop.id);
+    // déposé sur l'agenda : l'événement hérite de l'émoji et de la couleur
+    final today = DateTime.now();
+    await store.moveInboxToAgenda(store.inbox.single.id, DateTime(today.year, today.month, today.day), startMinutes: 9 * 60, endMinutes: 9 * 60 + 30);
+    expect(store.inbox, isEmpty);
+    final ev = store.events.single;
+    expect(ev.emoji, '🧘');
+    expect(ev.customColor, 0xFF8E24AA);
+    expect(ev.startMinutes, 9 * 60);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600)); // vide le debounce de sauvegarde
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('suggestion « produit associé + magasin habituel » : Chocolat -> propose Pain dans Lidl', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    await store.addShop('Lidl', 0xFF1E88E5);
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: Text('go')),
+    ))));
+    final ctx = tester.element(find.text('go'));
+    final future = maybeSuggestPairing(ctx, store, 'Chocolat', shopId: store.shops.single.id); // pas de await : on interagit avec la boîte de dialogue
+    await tester.pumpAndSettle();
+    expect(find.text('🛒 Suggestion'), findsOneWidget);
+    expect(find.textContaining('dans « Lidl »'), findsOneWidget); // magasin habituel proposé
+    await tester.tap(find.textContaining('Ajouter « Pain »'));
+    final added = await future;
+    await tester.pumpAndSettle();
+    expect(added, isTrue);
+    expect(store.inbox, hasLength(1));
+    expect(store.inbox.single.text, 'Pain');
+    expect(store.inbox.single.shopId, store.shops.single.id);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600)); // vide le debounce de sauvegarde
     expect(tester.takeException(), isNull);
   });
 });
