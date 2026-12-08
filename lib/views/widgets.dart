@@ -271,7 +271,10 @@ class EventTile extends StatelessWidget {
                 if (!event.recurrence.isNone)
                   const Icon(Icons.repeat, size: 11, color: Colors.black45),
                 if (event.reminderMinutes != null)
-                  const Icon(Icons.notifications_active_outlined, size: 11, color: Colors.black45),
+                  Tooltip(
+                    message: 'Rappel ${formatReminder(event.reminderMinutes)} avant le début',
+                    child: const Icon(Icons.notifications_active_outlined, size: 11, color: Colors.black45),
+                  ),
               ],
             ),
           ),
@@ -518,6 +521,136 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// ============================================================================
+/// Sélecteur de délai de rappel : puces de préréglages + saisie personnalisée
+/// Jours / Heures / Minutes (avec steppers +/-).
+/// Retourne : null = annulé (ne rien changer) ; 0 = « Aucun rappel » ;
+/// sinon le délai en minutes. Les appelants font `v == 0 ? null : v`.
+/// ============================================================================
+Future<int?> showReminderPicker(BuildContext context, {required int? initial}) {
+  return showDialog<int?>(
+    context: context,
+    builder: (ctx) => _ReminderPickerDialog(initial: initial),
+  );
+}
+
+class _ReminderPickerDialog extends StatefulWidget {
+  const _ReminderPickerDialog({required this.initial});
+  final int? initial;
+
+  @override
+  State<_ReminderPickerDialog> createState() => _ReminderPickerDialogState();
+}
+
+class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
+  static const presets = <int?>[null, 5, 15, 30, 60, 120, 1440, 2880];
+
+  late int _j; // jours
+  late int _h; // heures
+  late int _m; // minutes
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.initial ?? 0;
+    _j = t ~/ 1440;
+    _h = (t % 1440) ~/ 60;
+    _m = t % 60;
+  }
+
+  int get _total => _j * 1440 + _h * 60 + _m;
+
+  void _set(int j, int h, int m) => setState(() {
+        _j = j.clamp(0, 365);
+        _h = h.clamp(0, 23);
+        _m = m.clamp(0, 59);
+      });
+
+  Widget _stepper(String label, int value, void Function(int) onChanged) {
+    return Column(
+      children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        const SizedBox(height: 2),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            tooltip: 'Diminuer $label',
+            icon: const Icon(Icons.remove_circle_outline, size: 20),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => onChanged(value - 1),
+          ),
+          SizedBox(
+            width: 44,
+            child: Text('$value', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          ),
+          IconButton(
+            tooltip: 'Augmenter $label',
+            icon: const Icon(Icons.add_circle_outline, size: 20),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => onChanged(value + 1),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Row(children: [
+        Icon(Icons.notifications_active_outlined, size: 20),
+        SizedBox(width: 8),
+        Text('Rappel avant le début'),
+      ]),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // préréglages rapides
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in presets)
+                  ChoiceChip(
+                    label: Text(p == null ? 'Aucun' : formatReminder(p)),
+                    selected: (p == null && _total == 0) || p == _total,
+                    onSelected: (_) => _set(p == null ? 0 : p ~/ 1440, p == null ? 0 : (p % 1440) ~/ 60, p == null ? 0 : p % 60),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text('Personnalisé :', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _stepper('Jours', _j, (v) => _set(v, _h, _m)),
+                _stepper('Heures', _h, (v) => _set(_j, v, _m)),
+                _stepper('Minutes', _m, (v) => _set(_j, _h, v)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: Text(
+                _total == 0 ? 'Aucun rappel' : 'Rappel ${formatReminder(_total)} avant',
+                style: TextStyle(fontWeight: FontWeight.w800, color: currentAccent()),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(null), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_total), // 0 = « Aucun rappel »
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }

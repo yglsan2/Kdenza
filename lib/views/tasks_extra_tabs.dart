@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../store.dart';
 import 'event_editor.dart';
+import '../models.dart';
 import 'widgets.dart' show fmtTime;
 
 /// Onglet SEMAINES TYPES : enregistrer la semaine actuelle comme modèle,
@@ -107,7 +108,7 @@ class RemindersTab extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.notifications_active_outlined),
             title: Text(e.title),
-            subtitle: Text('${DateFormat('EEE d MMM', 'fr').format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24h)} · rappel ${e.reminderMinutes} min avant'),
+            subtitle: Text('${DateFormat('EEE d MMM', 'fr').format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24h)} · rappel ${formatReminder(e.reminderMinutes)} avant'),
             onTap: () => showEventEditor(context, store, event: e, onOpenDay: (_) {}),
           ),
       ],

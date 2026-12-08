@@ -361,17 +361,15 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.notifications_outlined),
             title: const Text('Rappel par défaut'),
-            trailing: DropdownButton<int>(
-              value: s.defaultReminderMinutes,
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('Aucun')),
-                DropdownMenuItem(value: 5, child: Text('5 min')),
-                DropdownMenuItem(value: 15, child: Text('15 min')),
-                DropdownMenuItem(value: 30, child: Text('30 min')),
-                DropdownMenuItem(value: 60, child: Text('1 h')),
-                DropdownMenuItem(value: 1440, child: Text('1 jour')),
-              ],
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(defaultReminderMinutes: v)) : null,
+            subtitle: const Text('Appliqué automatiquement à chaque nouveau bloc horaire'),
+            trailing: OutlinedButton.icon(
+              icon: const Icon(Icons.tune, size: 16),
+              label: Text(s.defaultReminderMinutes <= 0 ? 'Aucun' : formatReminder(s.defaultReminderMinutes)),
+              onPressed: () async {
+                final v = await showReminderPicker(context, initial: s.defaultReminderMinutes <= 0 ? null : s.defaultReminderMinutes);
+                if (v == null) return; // annulé
+                store.updateSettings(s.copyWith(defaultReminderMinutes: v)); // 0 = aucun
+              },
             ),
           ),
           SoundSwitchListTile(

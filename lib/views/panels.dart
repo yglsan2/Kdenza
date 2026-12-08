@@ -105,7 +105,7 @@ void showRemindersSheet(BuildContext context) {
                                     ),
                                     const SizedBox(width: 6),
                                     Chip(
-                                      label: Text('-${e.reminderMinutes} min', style: const TextStyle(fontSize: 10)),
+                                      label: Text('-${formatReminder(e.reminderMinutes)}', style: const TextStyle(fontSize: 10)),
                                       visualDensity: VisualDensity.compact,
                                       backgroundColor: accent.withValues(alpha: 0.15),
                                     ),

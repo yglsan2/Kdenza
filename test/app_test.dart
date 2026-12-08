@@ -19,7 +19,7 @@ import 'package:agenda_libre/assistant/parser.dart';
 import 'package:agenda_libre/emojis.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
-import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker;
+import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
@@ -875,6 +875,122 @@ group('thèmes nommés', () {
       expect(picked, '🥛');
       // l'emoji choisi est mémorisé dans les récents
       expect(store.settings.recentEmojis.first, '🥛');
+    });
+  });
+
+  group('rappels personnalisés (jours/heures/minutes)', () {
+    test('formatReminder : Aucun, minutes, heures, jours', () {
+      expect(formatReminder(null), 'Aucun');
+      expect(formatReminder(0), 'Aucun');
+      expect(formatReminder(5), '5 min');
+      expect(formatReminder(60), '1 h');
+      expect(formatReminder(90), '1 h 30 min');
+      expect(formatReminder(1440), '1 j');
+      expect(formatReminder(3075), '2 j 3 h 15 min');
+    });
+
+    testWidgets('sélecteur de rappel : 1 j + 2 h + 30 min = 1590 min, OK renvoie la valeur', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      int? result;
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () async {
+          result = await showReminderPicker(context, initial: 15);
+        }, child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rappel avant le début'), findsOneWidget);
+      // valeur initiale 15 min : 0 j 0 h 15 min
+      expect(find.text('15'), findsOneWidget);
+      // Jours +1, Heures +2, Minutes +15 (30 au total)
+      Future<void> tapVis(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+      await tapVis(find.byTooltip('Augmenter Jours'));
+      await tapVis(find.byTooltip('Augmenter Heures'));
+      await tapVis(find.byTooltip('Augmenter Heures'));
+      for (var i = 0; i < 15; i++) {
+        await tapVis(find.byTooltip('Augmenter Minutes'));
+      }
+      expect(find.text('Rappel 1 j 2 h 30 min avant'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(result, 1 * 1440 + 2 * 60 + 30); // 1590
+    });
+
+    testWidgets('sélecteur de rappel : Annuler renvoie null (ne change rien), 0 = Aucun', (tester) async {
+      store = PlannerStore(notifications: null);
+      int? result = 999;
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+        return Scaffold(body: Center(child: TextButton(onPressed: () async {
+          result = await showReminderPicker(context, initial: 60);
+        }, child: const Text('ouvrir'))));
+      })));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(result, isNull); // annulé
+      // rouvre, remet tout à zéro -> OK renvoie 0 (« Aucun »)
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Diminuer Minutes')); // 60 -> 59... on remet à 0 via la puce « Aucun »
+      await tester.tap(find.text('Aucun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucun rappel'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(result, 0); // 0 = aucun rappel
+    });
+
+    testWidgets('éditeur : un rappel personnalisé (2 j 3 h) persiste sur l’événement', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      final today = DateTime.now();
+      await store.addEvent(PlannerEvent(id: 'r1', title: 'Gros truc', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60));
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+        body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, event: store.events.first, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+      ))));
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      // ouvre le sélecteur personnalisé depuis l'éditeur
+      await tester.ensureVisible(find.text('Personnalisé…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Personnalisé…'));
+      await tester.pumpAndSettle();
+      Future<void> tapVis(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+      // NB : « Aucun » existe aussi dans l'éditeur derrière la boîte de dialogue → on scope sur l'AlertDialog
+      final inDialog = (Finder f) => find.descendant(of: find.byType(AlertDialog), matching: f);
+      await tapVis(inDialog(find.text('Aucun'))); // remet le délai initial (15 min) à zéro
+      await tapVis(inDialog(find.byTooltip('Augmenter Jours')));
+      await tapVis(inDialog(find.byTooltip('Augmenter Jours')));
+      for (var i = 0; i < 3; i++) {
+        await tapVis(inDialog(find.byTooltip('Augmenter Heures')));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Rappel 2 j 3 h avant'), findsOneWidget);
+      await tapVis(inDialog(find.text('OK')));
+      await tester.pumpAndSettle();
+      // enregistre l'événement
+      await tester.ensureVisible(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      expect(store.events.first.reminderMinutes, 2 * 1440 + 3 * 60); // 3060 min
+      expect(formatReminder(store.events.first.reminderMinutes), '2 j 3 h');
+      expect(tester.takeException(), isNull);
     });
   });
 

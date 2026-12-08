@@ -494,21 +494,48 @@ class _EventEditorState extends State<_EventEditor> {
               onChanged: (v) => setState(() => _priority = v ?? 0),
             ),
             const SizedBox(height: 12),
-            // rappel
+            // rappel : préréglages rapides + délai précis J/H/Min personnalisable
             if (_timed)
-              DropdownButtonFormField<int?>(
-                initialValue: _reminder,
-                decoration: const InputDecoration(labelText: 'Rappel', border: OutlineInputBorder()),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('Aucun')),
-                  DropdownMenuItem(value: 5, child: Text('5 min avant')),
-                  DropdownMenuItem(value: 15, child: Text('15 min avant')),
-                  DropdownMenuItem(value: 30, child: Text('30 min avant')),
-                  DropdownMenuItem(value: 60, child: Text('1 h avant')),
-                  DropdownMenuItem(value: 1440, child: Text('1 jour avant')),
-                ],
-                onChanged: (v) => setState(() => _reminder = v),
-              ),
+              Builder(builder: (context) {
+                const presets = <int?>[null, 5, 15, 30, 60, 1440];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(Icons.notifications_active_outlined, size: 16),
+                      const SizedBox(width: 6),
+                      const Text('Rappel', style: TextStyle(fontWeight: FontWeight.w700)),
+                      const Spacer(),
+                      Text(
+                        _reminder == null ? 'Aucun' : '${formatReminder(_reminder)} avant',
+                        style: TextStyle(fontSize: 12, color: currentAccent(), fontWeight: FontWeight.w700),
+                      ),
+                    ]),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final p in presets)
+                          ChoiceChip(
+                            label: Text(p == null ? 'Aucun' : formatReminder(p)),
+                            selected: _reminder == p,
+                            onSelected: (_) => setState(() => _reminder = p),
+                          ),
+                        ActionChip(
+                          avatar: const Icon(Icons.tune, size: 16),
+                          label: const Text('Personnalisé…'),
+                          onPressed: () async {
+                            final v = await showReminderPicker(context, initial: _reminder);
+                            if (v == null || !mounted) return; // annulé
+                            setState(() => _reminder = v == 0 ? null : v);
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              }),
             const SizedBox(height: 10),
             TextField(
               controller: _note,

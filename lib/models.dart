@@ -301,6 +301,20 @@ class SubTask {
       );
 }
 
+/// Formate un délai de rappel (en minutes) en texte humain :
+/// null/0 → « Aucun », 90 → « 1 h 30 », 3075 → « 2 j 3 h 15 min ».
+String formatReminder(int? minutes) {
+  if (minutes == null || minutes <= 0) return 'Aucun';
+  final j = minutes ~/ 1440;
+  final h = (minutes % 1440) ~/ 60;
+  final m = minutes % 60;
+  final parts = <String>[];
+  if (j > 0) parts.add('$j j');
+  if (h > 0) parts.add('$h h');
+  if (m > 0) parts.add('$m min');
+  return parts.join(' ');
+}
+
 /// Note libre « à ne pas oublier », sans date.
 class NoteItem {
   const NoteItem({required this.id, required this.text, this.done = false, this.createdAt});
