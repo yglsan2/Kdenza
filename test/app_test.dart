@@ -438,7 +438,9 @@ group('édition des horaires', () {
     expect(find.widgetWithText(TextField, 'Appel'), findsOneWidget);
     final finField = find.byType(DropdownButtonFormField<int>).at(1); // [0]=Début, [1]=Fin, [2]=Priorité
     final finBtn = find.descendant(of: finField, matching: find.byType(DropdownButton<int>));
-    expect(tester.widget<DropdownButton<int>>(finBtn).value, 9 * 60 + 15); // début par défaut 9 h
+    expect(tester.widget<DropdownButton<int>>(finBtn).value, 9 * 60 + 15);
+    // et le TEXTE affiché dans le menu Fin est bien « 09:15 » (rien ne « bugue » visuellement)
+    expect(find.descendant(of: finBtn, matching: find.text('09:15')), findsOneWidget); // début par défaut 9 h
     // enregistrer : persisté
     await tester.enterText(find.widgetWithText(TextField, 'Appel'), 'Appel client');
     await tester.ensureVisible(find.text('Enregistrer'));
