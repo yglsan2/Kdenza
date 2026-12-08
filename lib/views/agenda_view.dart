@@ -12,11 +12,13 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import '../sounds.dart';
+import 'month_view.dart' show frenchHolidayName;
 import 'widgets.dart';
 
 class AgendaView extends StatefulWidget {
-  const AgendaView({super.key, required this.onOpenDay});
+  const AgendaView({super.key, required this.onOpenDay, this.initialMonth});
   final void Function(DateTime) onOpenDay;
+  final DateTime? initialMonth; // mois ciblé (clic sur un mini-calendrier de la vue Année)
 
   @override
   State<AgendaView> createState() => _AgendaViewState();
@@ -24,13 +26,47 @@ class AgendaView extends StatefulWidget {
 
 class _AgendaViewState extends State<AgendaView> {
   static const _basePage = 5000; // page centrale = semaine courante (scroll infini)
-  final _controller = PageController(initialPage: _basePage);
+  late final int _initialPage;
+  late final PageController _controller;
   int _page = _basePage;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMonth != null) {
+      // page de la semaine contenant le milieu du mois ciblé
+      final mid = DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 15);
+      final ws = startOfWeekFor(DateTime(mid.year, mid.month, mid.day), store.settings.startOfWeek);
+      final todayWs = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      final weeks = (ws.difference(todayWs).inDays / 7).round();
+      _initialPage = _basePage + weeks;
+    } else {
+      _initialPage = _basePage;
+    }
+    _controller = PageController(initialPage: _initialPage);
+    _page = _initialPage;
+  }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Recalle la vue sur le mois de [widget.initialMonth] (clic depuis la vue Année).
+  @override
+  void didUpdateWidget(covariant AgendaView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialMonth != null && widget.initialMonth != oldWidget.initialMonth) {
+      final mid = DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 15);
+      final ws = startOfWeekFor(DateTime(mid.year, mid.month, mid.day), store.settings.startOfWeek);
+      final todayWs = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      final weeks = (ws.difference(todayWs).inDays / 7).round();
+      _page = _basePage + weeks;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.jumpToPage(_page);
+      });
+    }
   }
 
   DateTime _weekStart(int page) {
@@ -175,7 +211,9 @@ class _AgendaViewState extends State<AgendaView> {
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         decoration: e.done ? TextDecoration.lineThrough : null,
-                                        color: e.done ? Colors.grey : null,
+                                        // titre coloré façon Acalendar (couleur de l'événement/catégorie)
+                                        color: e.done ? Colors.grey : (e.customColor != null ? Color(e.customColor!) : (store.categoryOf(e) != null ? Color(store.categoryOf(e)!.color) : null)),
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
@@ -193,73 +231,127 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 
-  /// Case mini-calendrier : la semaine en ultra simplifié (L19 M20 M21 J22 V23 S24 D25)
-  /// avec une pastille par jour contenant des événements.
+  /// Case mini-calendrier : le MOIS complet en ultra simplifié (façon Acalendar) —
+  /// en-tête L M M J V S D, dimanches et jours fériés en rouge, aujourd’hui cerclé,
+  /// pastilles de couleur sous les jours avec événements. Tap → ouvre le jour.
   Widget _miniCalCell(DateTime weekStart, PlannerSettings s) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = Theme.of(context).colorScheme.primary;
+    // mois contenant le milieu de la semaine affichée
+    final mid = addDays(weekStart, 3);
+    final month = DateTime(mid.year, mid.month, 1);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final lead = (DateTime(month.year, month.month, 1).weekday - s.startOfWeek) % 7;
+    final today = DateTime.now();
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
         color: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent.withValues(alpha: 0.4), width: 0.8),
-          ),
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('🗓️ Semaine ${DateFormat('w', 'fr').format(weekStart)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-              const SizedBox(height: 4),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < 7; i++) _miniDay(addDays(weekStart, i), s),
-                  ],
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => widget.onOpenDay(month), // tap sur le titre → vue du mois
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: accent.withValues(alpha: 0.4), width: 0.8),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.calendar_month, size: 13, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Text(DateFormat('MMMM yyyy', 'fr').format(month), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                ]),
+                const SizedBox(height: 4),
+                // en-tête L M M J V S D
+                Row(
+                  children: List.generate(7, (i) {
+                    final wd = ((s.startOfWeek - 1 + i) % 7) + 1;
+                    return Expanded(
+                      child: Center(
+                        child: Text(
+                          DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                          style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Color(s.weekdayColor(wd))),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Expanded(
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 1, crossAxisSpacing: 1),
+                    itemCount: lead + daysInMonth,
+                    itemBuilder: (context, index) {
+                      if (index < lead) return const SizedBox.shrink();
+                      final day = DateTime(month.year, month.month, index - lead + 1);
+                      return _miniDay(day, s, today);
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Mini-jour : « L19 » + pastilles d'événements du jour.
-  Widget _miniDay(DateTime day, PlannerSettings s) {
+  /// Mini-jour du mini-calendrier : numéro (rouge si dimanche/férié, cerclé si aujourd’hui)
+  /// + pastilles de couleur des événements du jour.
+  Widget _miniDay(DateTime day, PlannerSettings s, DateTime today) {
     final dayColor = Color(s.weekdayColor(day.weekday));
-    final n = store.eventsOn(day).length;
-    final isToday = isSameDay(day, DateTime.now());
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '${DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase()}${day.day}',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-            color: isToday ? dayColor : null,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var k = 0; k < n.clamp(0, 3); k++)
-              Container(
-                width: 5,
-                height: 5,
-                margin: const EdgeInsets.only(right: 1.5),
-                decoration: BoxDecoration(color: dayColor, shape: BoxShape.circle),
+    final evts = store.eventsOn(day);
+    final isToday = isSameDay(day, today);
+    final isSunday = day.weekday == 7;
+    final holiday = frenchHolidayName(day);
+    final special = isSunday || holiday != null;
+    return InkWell(
+      borderRadius: BorderRadius.circular(4),
+      onTap: () {
+        SoundService.instance.playUi('click');
+        widget.onOpenDay(day);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 16,
+            height: 16,
+            decoration: isToday ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: dayColor, width: 1.6)) : null,
+            child: Center(
+              child: Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
+                  color: isToday ? dayColor : (special ? Colors.redAccent : null),
+                ),
               ),
-          ],
-        ),
-      ],
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final e in evts.take(2))
+                Container(
+                  width: 4,
+                  height: 4,
+                  margin: const EdgeInsets.only(right: 1),
+                  decoration: BoxDecoration(
+                    color: e.customColor != null ? Color(e.customColor!) : (store.categoryOf(e) != null ? Color(store.categoryOf(e)!.color) : dayColor),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

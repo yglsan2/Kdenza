@@ -190,6 +190,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   DateTime _focusedDay = DateTime.now();
   DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime? _agendaMonth; // mois ciblé dans la vue Agenda classique (clic mini-calendrier de l'année)
   bool _inboxOpen = false; // panneau latéral « boîte de réception »
   // clé du Scaffold : permet d'ouvrir le tiroir depuis le State (Scaffold.of(context)
   // échouerait ici car le context du State est AU-DESSUS du Scaffold qu'il construit)
@@ -239,20 +240,22 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final s = store.settings;
     final pages = <Widget>[
-      WeekView(onOpenDay: _goToDay),
-      AgendaView(onOpenDay: _goToDay), // agenda classique façon Acalendar (switchable avec le time-blocking)
+      // style Acalendar activé → la vue « Semaine » devient aussi l'agenda classique
+      s.acalendarMode ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth) : WeekView(onOpenDay: _goToDay),
+      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique façon Acalendar (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
         initialMonth: _focusedMonth,
         onMonthChanged: (m) => _focusedMonth = DateTime(m.year, m.month, 1),
         onOpenDay: _goToDay,
       ),
-      YearView(onOpenDay: _goToDay, onOpenMonth: _goToMonth), // Année juste après Mois : regroupement logique
+      // Année juste après Mois ; clic sur un mini-mois → ouvre l'agenda classique (Acalendar) sur ce mois
+      YearView(onOpenDay: _goToDay, onOpenMonth: (m) => setState(() { _agendaMonth = m; _index = 1; })),
       const NotesView(),
       const SearchView(),
     ];
-    final s = store.settings;
     final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
     final accent = Color(th.accent);
     final page = Color(th.page); // couleur de fond (pour les dégradés)
@@ -363,7 +366,18 @@ class _HomeShellState extends State<HomeShell> {
             icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisable
             onSelected: (v) => Safe.run('menu visualisation', () {
               if (v.startsWith('view:')) {
-                setState(() => _index = int.parse(v.substring(5)));
+                final i = int.parse(v.substring(5));
+                setState(() => _index = i);
+                // choisir « Agenda classique » active le style Acalendar sur TOUTES les vues
+                if (i == 1 || (i == 0 && s.acalendarMode)) {
+                  if (!s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: true));
+                }
+              } else if (v == 'style:acalendar') {
+                // bascule du style Acalendar (semaine/jour/mois/année)
+                store.updateSettings(s.copyWith(acalendarMode: !s.acalendarMode));
+                setState(() {
+                  if (!store.settings.acalendarMode && _index == 1) _index = 0;
+                });
               } else if (v.startsWith('span:')) {
                 store.updateSettings(store.settings.copyWith(daySpan: int.parse(v.substring(5))));
               } else if (v == 'focus:now') {
@@ -378,7 +392,7 @@ class _HomeShellState extends State<HomeShell> {
             }, context: context),
             itemBuilder: (_) {
               final loc = s.locale;
-              final labels = [t('tabWeek', loc), 'Agenda classique', t('tabDay', loc), t('tabMonth', loc), t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
+              final labels = [t('tabWeek', loc), 'Agenda classique', t('tabDay', loc), 'Calendrier', t('tabYear', loc), t('tabNotes', loc), t('tabSearch', loc)];
               final icons = [Icons.view_week, Icons.view_agenda_outlined, Icons.today, Icons.calendar_month, Icons.grid_view, Icons.sticky_note_2, Icons.search];
               PopupMenuItem<String> header(String txt) => PopupMenuItem<String>(
                     enabled: false,
@@ -397,6 +411,15 @@ class _HomeShellState extends State<HomeShell> {
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ),
+                // style global façon Acalendar (s'applique à toutes les vues)
+                PopupMenuItem<String>(
+                  value: 'style:acalendar',
+                  child: Row(children: [
+                    if (s.acalendarMode) Icon(Icons.check, size: 18, color: accent) else const SizedBox(width: 18),
+                    const SizedBox(width: 8),
+                    const Expanded(child: Text('🗓️ Style calendrier classique (Acalendar) — toutes les vues')),
+                  ]),
+                ),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
                 header('ZOOM SUR LES JOURS (vue semaine)'),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../store.dart';
+import '../models.dart';
+import 'month_view.dart' show frenchHolidayName;
 
 /// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
 /// toute l'année. Chaque jour = un petit rectangle de sa couleur de semaine,
@@ -113,7 +115,7 @@ class _YearViewState extends State<YearView> {
             padding: const EdgeInsets.all(8),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              childAspectRatio: 0.82,
+              childAspectRatio: 0.70,
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
             ),
@@ -150,7 +152,7 @@ class _MiniMonth extends StatelessWidget {
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final lead = (DateTime(month.year, month.month, 1).weekday - s.startOfWeek) % 7;
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF14141A) : Colors.white.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(12),
@@ -191,47 +193,70 @@ class _MiniMonth extends StatelessWidget {
         Expanded(
           child: GridView.builder(
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 2, crossAxisSpacing: 2),
-            itemCount: lead + daysInMonth,
+            // 8 colonnes : n° de semaine (à gauche, façon Acalendar) + 7 jours
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 0.5, crossAxisSpacing: 0.5),
+            itemCount: (lead + daysInMonth + 6) ~/ 7 * 8, // lignes complètes
             itemBuilder: (context, index) {
-              if (index < lead) return const SizedBox.shrink();
-              final day = DateTime(month.year, month.month, index - lead + 1);
+              final row = index ~/ 8;
+              final col = index % 8;
+              if (col == 0) {
+                // numéro de semaine ISO de la ligne (style Acalendar, en gris à gauche)
+                final firstDayOfRow = DateTime(month.year, month.month, 1).add(Duration(days: row * 7 - lead));
+                final wk = isoWeekNumber(firstDayOfRow);
+                return Center(child: Text('$wk', style: TextStyle(fontSize: 7, color: Colors.grey.withValues(alpha: 0.7))));
+              }
+              final dayIndex = row * 7 + col - 1 - lead; // 0-based dans le mois
+              if (dayIndex < 0 || dayIndex >= daysInMonth) return const SizedBox.shrink();
+              final day = DateTime(month.year, month.month, dayIndex + 1);
               final isToday = day == today;
-              final count = store.eventsOn(day).length;
+              final evts = store.eventsOn(day);
               final color = Color(s.weekdayColor(day.weekday));
-              // heatmap : l'intensité de remplissage reflète la charge du jour
-              // (0 = vide, 1-2 = léger, 3-4 = moyen, 5+ = plein), façon GitHub
-              final double fill = count == 0
-                  ? (dark ? 0.18 : 0.30)
-                  : count <= 2
-                      ? (dark ? 0.40 : 0.55)
-                      : count <= 4
-                          ? (dark ? 0.62 : 0.78)
-                          : (dark ? 0.88 : 0.97);
+              final holiday = frenchHolidayName(day);
+              final special = day.weekday == 7 || holiday != null; // dimanche / férié → rouge
               return Tooltip(
-                message: 'Voir ce jour dans la vue Jour',
+                message: holiday != null ? '🎌 $holiday' : 'Voir ce jour dans la vue Jour',
                 child: InkWell(
                 onTap: () => onOpenDay(day),
                 borderRadius: BorderRadius.circular(3),
-                child: Container(
-                  decoration: BoxDecoration(
-                    // mini case-bloc : remplissage couleur du jour + bordure de la même couleur
-                    color: color.withValues(alpha: fill),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: isToday ? currentAccent() : color.withValues(alpha: 0.65),
-                      width: isToday ? 2 : 0.8,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${day.day}',
-                      style: TextStyle(
-                        fontSize: 8,
-                        color: count > 0 ? Colors.white : (dark ? Colors.white70 : Colors.black54),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // numéro : cerclé accent si aujourd’hui, rouge si dimanche/férié
+                    Container(
+                      width: 11,
+                      height: 11,
+                      decoration: isToday
+                          ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: currentAccent(), width: 1.4))
+                          : null,
+                      child: Center(
+                        child: Text(
+                          '${day.day}',
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
+                            color: isToday ? currentAccent() : (special ? Colors.redAccent : (dark ? Colors.white70 : Colors.black54)),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    // pastilles de couleur des événements du jour
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final e in evts.take(2))
+                          Container(
+                            width: 3,
+                            height: 3,
+                            margin: const EdgeInsets.only(right: 1),
+                            decoration: BoxDecoration(
+                              color: e.customColor != null ? Color(e.customColor!) : color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
                 ),
               );

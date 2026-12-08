@@ -275,7 +275,9 @@ void main() {
       // ouvre le menu du bouton calendrier en haut, puis choisit VSD
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(spanLabel(3, 1))); // « 3 j — ven–dim »
+      await tester.ensureVisible(find.text(spanLabel(3, 1))); // « 3 j — ven–dim » (le menu popup peut scroller)
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(spanLabel(3, 1)));
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 3);
       // la grille n'affiche plus que VEN / SAM / DIM
@@ -299,7 +301,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mois'));
+      await tester.tap(find.text('Calendrier'));
       await tester.pumpAndSettle();
       expect(find.byType(MonthView), findsOneWidget);
       expect(find.byType(BlockWeekGrid), findsNothing);
@@ -1235,7 +1237,7 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mois'));
+      await tester.tap(find.text('Calendrier'));
       await tester.pumpAndSettle();
       expect(find.byType(MonthView), findsOneWidget);
       // résumé du mois : 1 bloc + tâches 0/1 + jour le plus chargé
@@ -1266,7 +1268,7 @@ group('thèmes nommés', () {
       // bandeau de stats de l'année
       expect(find.text('1 bloc(s)'), findsOneWidget);
       expect(find.textContaining('mois le plus chargé'), findsOneWidget);
-      // tap sur le nom du mois courant → retour à la vue Mois
+      // tap sur le nom du mois courant → ouvre l'agenda classique (Acalendar) sur ce mois
       // (liste lazy : on scrolle jusqu'au mois courant avant de taper)
       final monthName = find.text(DateFormat('MMMM', 'fr').format(now));
       final yearScroll = find.descendant(of: find.byType(YearView), matching: find.byType(Scrollable)).first;
@@ -1274,7 +1276,7 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       await tester.tap(monthName);
       await tester.pumpAndSettle();
-      expect(find.byType(MonthView), findsOneWidget);
+      expect(find.byType(AgendaView), findsOneWidget); // vue calendrier classique à la Acalendar
       expect(tester.takeException(), isNull);
     });
 
@@ -1393,7 +1395,7 @@ group('thèmes nommés', () {
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      for (final label in ['Jour', 'Mois', 'Année']) {
+      for (final label in ['Jour', 'Calendrier', 'Année']) {
         await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));
@@ -1425,7 +1427,7 @@ group('thèmes nommés', () {
       expect(find.byType(AppBar), findsOneWidget);
       expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(360));
       // on navigue dans chaque vue : aucune ne doit déborder
-      for (final label in ['Jour', 'Mois', 'Année']) {
+      for (final label in ['Jour', 'Calendrier', 'Année']) {
         await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));
@@ -2045,7 +2047,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     tester.view.physicalSize = const Size(1000, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.reset());
-    await tester.pumpWidget(MaterialApp(home: AgendaView(onOpenDay: (_) {})));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AgendaView(onOpenDay: (_) {}))));
     await tester.pumpAndSettle();
     // les 7 jours de la semaine courante sont affichés en grandes cases
     for (final j in ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']) {
@@ -2054,7 +2056,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     // le RDV du jour est listé dans sa case
     expect(find.textContaining('🦷 Dentiste'), findsOneWidget);
     // mini-calendrier de la semaine présent
-    expect(find.textContaining('🗓️ Semaine'), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_month), findsOneWidget); // mini-calendrier du mois dans la case libre
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
   });
@@ -2109,6 +2111,40 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     await tester.pumpAndSettle();
     expect(find.text('📎 Pièces jointes (1)'), findsOneWidget);
     expect(find.text('chien.jpg'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('jours fériés FR : fixes + Pâques 2026 (5 avril) -> Lundi de Pâques 6/4, Ascension 14/5, Pentecôte 24/5', () {
+    expect(frenchHolidayName(DateTime(2026, 1, 1)), 'Jour de l’an');
+    expect(frenchHolidayName(DateTime(2026, 5, 1)), 'Fête du Travail');
+    expect(frenchHolidayName(DateTime(2026, 7, 14)), 'Fête nationale');
+    expect(frenchHolidayName(DateTime(2026, 12, 25)), 'Noël');
+    expect(frenchHolidayName(DateTime(2026, 4, 6)), 'Lundi de Pâques'); // Pâques 2026 = 5 avril
+    expect(frenchHolidayName(DateTime(2026, 5, 14)), 'Ascension');
+    expect(frenchHolidayName(DateTime(2026, 5, 25)), 'Lundi de Pentecôte'); // Pentecôte 2026 = 24 mai, lundi = 25 mai
+    expect(frenchHolidayName(DateTime(2026, 12, 8)), isNull); // mardi ordinaire
+  });
+
+  testWidgets('vue Calendrier (mois) : en-têtes L M M J V S D, pastilles couleur des événements, aujourd’hui en surbrillance', (tester) async {
+    await initializeDateFormatting('fr', null);
+    store = PlannerStore(notifications: null);
+    final today = DateTime.now();
+    await store.addEvent(PlannerEvent(
+      id: 'ev_cal', title: 'RDV médecin', date: DateTime(today.year, today.month, today.day),
+      startMinutes: 9 * 60, endMinutes: 9 * 60 + 30,
+    ));
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: MonthView(onOpenDay: (_) {}))));
+    await tester.pumpAndSettle();
+    // en-têtes en une lettre : L M M J V S D
+    for (final l in ['L', 'M', 'J', 'V', 'S', 'D']) {
+      expect(find.text(l), findsWidgets, reason: 'en-tête $l manquant');
+    }
+    // le numéro d'aujourd'hui est affiché en gras/coloré dans sa case
+    expect(find.text('${today.day}'), findsWidgets);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
   });
 

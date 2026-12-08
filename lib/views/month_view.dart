@@ -140,9 +140,10 @@ class _MonthViewState extends State<MonthView> {
                 return Expanded(
                   child: Center(
                     child: Text(
-                      DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 2).toUpperCase(),
+                      // en-tête façon Acalendar : une seule lettre L M M J V S D
+                      DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
                       // en-tête coloré de la couleur du jour (UX bloc)
-                      style: TextStyle(fontSize: 11 * s.fontScale, color: Color(s.weekdayColor(wd)), fontWeight: FontWeight.w800),
+                      style: TextStyle(fontSize: 12 * s.fontScale, color: Color(s.weekdayColor(wd)), fontWeight: FontWeight.w800),
                     ),
                   ),
                 );
@@ -198,6 +199,15 @@ class _MonthViewState extends State<MonthView> {
         final evts = store.eventsOn(day);
         final misc = _miscOn(day);
         final dayColor = Color(s.weekdayColor(day.weekday));
+        final isWeekend = day.weekday == 6 || day.weekday == 7; // samedi / dimanche
+        final holiday = frenchHolidayName(day); // jour férié FR (null sinon)
+        final cellBg = isToday
+            ? dayColor.withValues(alpha: dark ? 0.35 : 0.30)
+            : isWeekend
+                ? (dark ? Colors.blueGrey.withValues(alpha: 0.16) : Colors.blueGrey.withValues(alpha: 0.10))
+                : holiday != null
+                    ? (dark ? Colors.redAccent.withValues(alpha: 0.14) : Colors.redAccent.withValues(alpha: 0.08))
+                    : dayColor.withValues(alpha: dark ? 0.12 : 0.16);
         return InkWell(
           onTap: () => widget.onOpenDay(day),
           // appui long : ajout rapide d'un événement directement à cette date
@@ -207,13 +217,15 @@ class _MonthViewState extends State<MonthView> {
             showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
           },
           borderRadius: BorderRadius.circular(10),
-          child: Container(
+          child: Tooltip(
+            message: holiday != null ? '🎌 $holiday' : (isWeekend ? 'Week-end' : ''),
+            child: Container(
             margin: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              // case-bloc du jour : fond teinté + bordure pleine couleur du jour, coins arrondis
-              color: dayColor.withValues(alpha: isToday ? (dark ? 0.35 : 0.30) : (dark ? 0.12 : 0.16)),
+              // case-bloc du jour : fond teinté (aujourd'hui / week-end / férié) + bordure couleur du jour
+              color: cellBg,
               border: Border.all(
-                color: dayColor.withValues(alpha: isToday ? 1 : 0.8),
+                color: isToday ? dayColor : (holiday != null ? Colors.redAccent.withValues(alpha: 0.7) : dayColor.withValues(alpha: 0.8)),
                 width: isToday ? 2 : 1.2,
               ),
               borderRadius: BorderRadius.circular(10),
@@ -222,23 +234,29 @@ class _MonthViewState extends State<MonthView> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('${day.day}', style: TextStyle(fontSize: 13 * s.fontScale, fontWeight: isToday ? FontWeight.w900 : FontWeight.w700, color: isToday ? dayColor : null)),
+                // numéro du jour : en couleur si aujourd'hui, rouge si férié, sinon normal
+                Text('${day.day}', style: TextStyle(
+                  fontSize: 13 * s.fontScale,
+                  fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
+                  color: isToday ? dayColor : (holiday != null ? Colors.redAccent : (isWeekend ? Colors.blueGrey : null)),
+                )),
                 const SizedBox(height: 3),
-                // mini-blocs d'événements façon grille time-blocking (barres colorées)
-                Column(
+                // pastilles de couleur des événements du jour (façon Acalendar), max 4 + « +n »
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (final e in evts.take(2))
+                    for (final e in evts.take(4))
                       Container(
-                        width: double.infinity,
-                        height: 5,
-                        margin: const EdgeInsets.fromLTRB(6, 0, 6, 2),
+                        width: 6,
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
                         decoration: BoxDecoration(
                           color: e.customColor != null ? Color(e.customColor!) : Color(store.categoryOf(e)?.color ?? 0xFF90A4AE),
-                          borderRadius: BorderRadius.circular(3),
+                          shape: BoxShape.circle,
                         ),
                       ),
-                    if (evts.length > 2)
-                      Text('+${evts.length - 2}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                    if (evts.length > 4)
+                      Text('+${evts.length - 4}', style: const TextStyle(fontSize: 9, color: Colors.grey)),
                   ],
                 ),
                 // icônes rappels hors tableau (facture 🧾, anniversaire 🎂)
@@ -273,6 +291,7 @@ class _MonthViewState extends State<MonthView> {
                 ),
               ],
             ),
+          ),
           ),
         );
       },
@@ -352,4 +371,48 @@ class _MonthViewState extends State<MonthView> {
       },
     );
   }
+}
+
+/// ============================================================================
+/// Jours fériés de France métropolitaine (fixes + Pâques, algorithme de Meeus).
+/// Retourne le nom du jour férié pour [day], ou null.
+/// ============================================================================
+String? frenchHolidayName(DateTime day) {
+  String? name;
+  if (day.month == 1 && day.day == 1) name = 'Jour de l’an';
+  if (day.month == 5 && day.day == 1) name = 'Fête du Travail';
+  if (day.month == 5 && day.day == 8) name = 'Victoire 1945';
+  if (day.month == 7 && day.day == 14) name = 'Fête nationale';
+  if (day.month == 8 && day.day == 15) name = 'Assomption';
+  if (day.month == 11 && day.day == 1) name = 'Toussaint';
+  if (day.month == 11 && day.day == 11) name = 'Armistice 1918';
+  if (day.month == 12 && day.day == 25) name = 'Noël';
+  if (name != null) return name;
+  // Pâques (Meeus) + jours mobiles
+  final easter = _easterSunday(day.year);
+  final mobile = <DateTime, String>{
+    DateTime(day.year, easter.month, easter.day + 1): 'Lundi de Pâques',
+    DateTime(day.year, easter.month, easter.day + 39): 'Ascension',
+    DateTime(day.year, easter.month, easter.day + 50): 'Lundi de Pentecôte',
+  };
+  return mobile[DateTime(day.year, day.month, day.day)];
+}
+
+/// Dimanche de Pâques d'une année (algorithme de Meeus/Jones/Butcher).
+DateTime _easterSunday(int year) {
+  final a = year % 19;
+  final b = year ~/ 100;
+  final c = year % 100;
+  final d = b ~/ 4;
+  final e = b % 4;
+  final f = (b + 8) ~/ 25;
+  final g = (b - f + 1) ~/ 3;
+  final h = (19 * a + b - d - g + 15) % 30;
+  final i = c ~/ 4;
+  final k = c % 4;
+  final l = (32 + 2 * e + 2 * i - h - k) % 7;
+  final m = (a + 11 * h + 22 * l) ~/ 451;
+  final month = (h + l - 7 * m + 114) ~/ 31;
+  final day = ((h + l - 7 * m + 114) % 31) + 1;
+  return DateTime(year, month, day);
 }
