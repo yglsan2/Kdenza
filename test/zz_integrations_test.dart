@@ -16,6 +16,8 @@ import 'package:agenda_libre/sync/realtime.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/integrations/dev_sync.dart';
 import 'package:agenda_libre/sounds.dart';
+import 'package:agenda_libre/assistant/assistant.dart';
+import 'package:agenda_libre/ics/ics_intent.dart';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
@@ -309,4 +311,36 @@ void main() {
       }
     });
   });
+group('Saisie rapide : lien collé = tâche auto (sans IA)', () {
+  test('parseAndAdd avec une URL GitHub crée une tâche titrée, même hors ligne', () async {
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    final created = await parseAndAdd('https://github.com/acme/app/issues/42');
+    expect(created, hasLength(1));
+    expect(created.single.title, 'acme/app #42');
+    expect(created.single.note, contains('github.com'));
+    expect(store.events.single.emoji, '🐙');
+  });
+
+  test('parseAndAdd avec un lien Meet crée un bloc avec videoLink', () async {
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    final created = await parseAndAdd('https://meet.google.com/abc-defg-hij');
+    expect(created, hasLength(1));
+    expect(created.single.videoLink, 'https://meet.google.com/abc-defg-hij');
+    expect(created.single.emoji, '🎥');
+  });
+
+  test('icsIntent : importIcsText importe un VCALENDAR et ignore le non-ics', () async {
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:invite1@x\r\nDTSTART:20260510T140000\r\nDTEND:20260510T150000\r\nSUMMARY:Réunion invité\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+    final n = await importIcsText(ics);
+    expect(n, 1);
+    expect(store.events.single.title, 'Réunion invité');
+    expect(store.events.single.startMinutes, 14 * 60);
+    expect(await importIcsText('pas un calendrier'), 0); // ignoré sans erreur
+    expect(await importIcsText(ics), 0); // dédoublonné par UID
+  });
+});
 }

@@ -14,6 +14,7 @@ import 'store.dart';
 import 'sync/sync_service.dart';
 import 'sync/realtime.dart';
 import 'integrations/dev_sync.dart';
+import 'ics/ics_intent.dart';
 import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
@@ -64,6 +65,8 @@ void main() async {
   // Auto-cochage : un ticket GitHub/Linear passé « done » coche le bloc Kdenza
   // (poll 5 min, seulement si un token dev est configuré).
   await Safe.runAsync('devsync.start', () => DevSyncService.instance.start(store));
+  // Invitations .ics reçues depuis Gmail/Outlook/Mail (« Ouvrir avec Kdenza »)
+  await Safe.runAsync('icsIntent.init', () => initIcsSharing());
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
   // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
   SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);

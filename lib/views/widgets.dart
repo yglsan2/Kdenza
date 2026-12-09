@@ -1569,6 +1569,52 @@ class _EventDetailSheet extends StatelessWidget {
                         ),
                     ],
                     const SizedBox(height: 14),
+                    // ---- actions contextuelles (lien, duplication) ----
+                    Builder(builder: (ctx) {
+                      final link = detectLink('${e.title} ${e.note}');
+                      final hasLink = link != null && !link.isVideo; // visio déjà géré plus haut
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (hasLink)
+                            OutlinedButton.icon(
+                              key: const ValueKey('detail_open_link'),
+                              icon: Text(link!.emoji, style: const TextStyle(fontSize: 14)),
+                              label: Text('Ouvrir sur ${link.label}', style: const TextStyle(fontSize: 12)),
+                              onPressed: () => Safe.runAsync('link.open', () async {
+                                await launchUrl(Uri.parse(link.url), mode: LaunchMode.externalApplication);
+                              }),
+                            ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('detail_duplicate'),
+                            icon: const Icon(Icons.content_copy, size: 16),
+                            label: const Text('Dupliquer (semaine prochaine)', style: TextStyle(fontSize: 12)),
+                            onPressed: () async {
+                              SoundService.instance.playUi('confirm');
+                              // même heure, même durée, même contenu : J+7 (pratique pour
+                              // les récurrences manuelles : stand-up, point hebdo, atelier…)
+                              final dup = e.copyWith(
+                                id: '${e.id}-dup-${appNow().millisecondsSinceEpoch}',
+                                date: e.date.add(const Duration(days: 7)),
+                                done: false,
+                                carried: false,
+                                recurrence: const Recurrence(),
+                              );
+                              await store.addEvent(dup);
+                              if (context.mounted) {
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                  content: Text('« ${e.title} » dupliqué dans 7 jours ✓'),
+                                  duration: const Duration(seconds: 3),
+                                ));
+                              }
+                            },
+                          ),
+                        ],
+                      );
+                    }),
+                    const SizedBox(height: 10),
                     // ---- actions ----
                     Row(
                       children: [

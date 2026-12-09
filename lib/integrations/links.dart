@@ -104,8 +104,8 @@ String? titleFromUrl(String url) {
   final seg = path.split('/').where((s) => s.isNotEmpty).toList();
   switch (info.service) {
     case 'github':
-      if (seg.length >= 4 && seg[2] == 'issues') return '${seg[1]} #${seg[3]}';
-      if (seg.length >= 4 && seg[2] == 'pull') return '${seg[1]} PR #${seg[3]}';
+      if (seg.length >= 4 && seg[2] == 'issues') return '${seg[0]}/${seg[1]} #${seg[3]}';
+      if (seg.length >= 4 && seg[2] == 'pull') return '${seg[0]}/${seg[1]} PR #${seg[3]}';
       if (seg.length >= 2) return '${seg[0]}/${seg[1]}';
       return 'GitHub';
     case 'gitlab':

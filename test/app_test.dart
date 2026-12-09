@@ -3149,8 +3149,8 @@ group('Intégrations : détection de liens (visio, GitHub, Linear, Jira, Slack, 
   });
 
   test('titleFromUrl : titres propres extraits des URL de tickets', () {
-    expect(titleFromUrl('https://github.com/owner/repo/issues/42'), 'repo #42');
-    expect(titleFromUrl('https://github.com/owner/repo/pull/7'), 'repo PR #7');
+    expect(titleFromUrl('https://github.com/owner/repo/issues/42'), 'owner/repo #42');
+    expect(titleFromUrl('https://github.com/owner/repo/pull/7'), 'owner/repo PR #7');
     expect(titleFromUrl('https://gitlab.com/grp/repo/-/issues/42'), 'repo #42');
     expect(titleFromUrl('https://gitlab.com/grp/repo/-/merge_requests/3'), 'repo MR !3');
     expect(titleFromUrl('https://linear.app/ws/team/issue/ABC-42/titre'), 'ABC-42');

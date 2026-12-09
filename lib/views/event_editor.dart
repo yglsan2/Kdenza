@@ -112,7 +112,24 @@ class _EventEditorState extends State<_EventEditor> {
     _attachments = List<String>.from(e?.attachments ?? const []);
     _videoLink = e?.videoLink ?? videoLinkIn('${e?.title ?? ''} ${e?.note ?? ''}');
     _bufferAfter = e?.bufferAfter ?? false;
+    // Zéro friction : si le presse-papiers contient un lien visio (copié depuis
+    // Meet/Zoom/Teams/Outlook), on propose de l'ajouter en un tap. La lecture
+    // du presse-papiers n'est possible que dans un geste utilisateur : ici on
+    // est dans le tap qui ouvre l'éditeur, donc autorisé.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _videoLink != null) return;
+      try {
+        final data = await Clipboard.getData(Clipboard.kTextPlain);
+        final clip = data?.text ?? '';
+        final v = videoLinkIn(clip);
+        if (v != null && mounted) setState(() => _clipVisio = v);
+      } catch (_) {
+        // presse-papiers illisible (pas de geste) → on ignore silencieusement
+      }
+    });
   }
+
+  String? _clipVisio; // lien visio détecté dans le presse-papiers à l'ouverture
 
   @override
   void dispose() {
@@ -757,6 +774,21 @@ class _EventEditorState extends State<_EventEditor> {
                       ),
                     ],
                   ),
+                  if (_clipVisio != null && _videoLink == null) ...[
+                    // proposition 1 tap : « lien visio détecté dans le presse-papiers »
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: ActionChip(
+                        key: const ValueKey('clip_visio'),
+                        avatar: const Icon(Icons.videocam, size: 14),
+                        label: Text('Lien visio détecté — l’ajouter ? (${classifyUrl(_clipVisio!).label})', style: const TextStyle(fontSize: 11)),
+                        onPressed: () => setState(() {
+                          _videoLink = _clipVisio;
+                          _clipVisio = null;
+                        }),
+                      ),
+                    ),
+                  ],
                   if (_videoLink != null) ...[
                     const SizedBox(height: 4),
                     Row(children: [
