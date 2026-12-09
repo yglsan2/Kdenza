@@ -2,6 +2,7 @@ import '../palette.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
 import '../emojis.dart';
@@ -10,6 +11,8 @@ import '../product_suggestions.dart';
 import '../models.dart';
 import '../sounds.dart';
 import '../store.dart';
+import '../integrations/links.dart';
+import '../safe.dart';
 import 'color_picker.dart';
 
 /// Bouton « premium » : à l'appui, la tuile se rétrécit légèrement
@@ -1478,6 +1481,23 @@ class _EventDetailSheet extends StatelessWidget {
                           _infoChip(context, e.done ? Icons.check_box : Icons.check_box_outline_blank, e.done ? 'Fait ✓' : 'À faire'),
                       ],
                     ),
+                    // ---- visio : bouton « Rejoindre » si un lien Meet/Zoom/Teams est présent ----
+                    Builder(builder: (ctx) {
+                      final link = e.videoLink ?? videoLinkIn('${e.title} ${e.note}');
+                      if (link == null) return const SizedBox.shrink();
+                      final info = classifyUrl(link);
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: FilledButton.icon(
+                          key: const ValueKey('join_visio'),
+                          icon: const Icon(Icons.videocam, size: 18),
+                          label: Text('Rejoindre la visio (${info.label})'),
+                          onPressed: () => Safe.runAsync('visio.join', () async {
+                            await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+                          }),
+                        ),
+                      );
+                    }),
                     // ---- note ----
                     if (e.note.trim().isNotEmpty) ...[
                       const SizedBox(height: 12),

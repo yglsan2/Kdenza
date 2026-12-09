@@ -1,4 +1,8 @@
 import 'package:agenda_libre/sync/sync_service.dart';
+import 'package:agenda_libre/ics/ics.dart';
+import 'package:agenda_libre/integrations/links.dart';
+import 'package:agenda_libre/sync/share_service.dart';
+import 'dart:math';
 import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
@@ -3047,6 +3051,129 @@ group('SyncService.chooseWinner (last-write-wins pur)', () {
   test('égaux → none', () {
     final t = DateTime(2026, 1, 1, 12);
     expect(SyncService.chooseWinner(t, t), 'none');
+  });
+});
+
+group('ICS (pont Google/Outlook/Apple)', () {
+  test('round-trip : un bloc horaire exporté puis réimporté donne le même contenu', () {
+    final e = PlannerEvent(
+      id: 'ev1',
+      title: 'Réunion, équipe; projet',
+      date: DateTime(2026, 3, 10),
+      startMinutes: 9 * 60,
+      endMinutes: 10 * 60 + 30,
+      note: 'Ligne 1\nLigne 2',
+      emoji: '📅',
+    );
+    final ics = buildIcs([e], rangeStart: DateTime(2026, 3, 9), rangeEnd: DateTime(2026, 3, 15));
+    expect(ics, contains('BEGIN:VCALENDAR'));
+    expect(ics, contains('VERSION:2.0'));
+    expect(ics, contains('UID:ev1@kdenza'));
+    expect(ics, contains('SUMMARY:📅 Réunion\\, équipe\\; projet')); // échappé RFC 5545
+    final back = parseIcs(ics);
+    expect(back, hasLength(1));
+    expect(back.single.id, 'ics-ev1@kdenza'.replaceAll('@', '')); // uid nettoyé
+    expect(back.single.title, '📅 Réunion, équipe; projet'); // non échappé, emoji conservé
+    expect(back.single.date, DateTime(2026, 3, 10));
+    expect(back.single.startMinutes, 9 * 60);
+    expect(back.single.endMinutes, 10 * 60 + 30);
+    expect(back.single.note, 'Ligne 1\nLigne 2');
+  });
+
+  test('tâche sans horaire → DTSTART;VALUE=DATE (toute la journée)', () {
+    final e = PlannerEvent(id: 't1', title: 'Courses', date: DateTime(2026, 3, 11));
+    final ics = buildIcs([e]);
+    expect(ics, contains('DTSTART;VALUE=DATE:20260311'));
+    final back = parseIcs(ics);
+    expect(back.single.isTask, isTrue);
+    expect(back.single.date, DateTime(2026, 3, 11));
+  });
+
+  test('parseIcs tolère un fichier sale (lignes invalides ignorées, jamais d’exception)', () {
+    const raw = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:Sans DTSTART\r\nEND:VEVENT\r\n'
+        'BEGIN:VEVENT\r\nUID:ok@x\r\nDTSTART:20260312T140000\r\nDTEND:20260312T150000\r\nSUMMARY:Valide\r\nEND:VEVENT\r\n'
+        'LIGNE CASSÉE SANS DEUX POINTS\r\nEND:VCALENDAR\r\n';
+    final back = parseIcs(raw);
+    expect(back, hasLength(1));
+    expect(back.single.title, 'Valide');
+    expect(back.single.startMinutes, 14 * 60);
+  });
+
+  test('réimport du même fichier = dédoublonné par UID', () {
+    final e = PlannerEvent(id: 'ev2', title: 'Doc', date: DateTime(2026, 3, 10), startMinutes: 8 * 60, endMinutes: 9 * 60);
+    final ics = buildIcs([e]);
+    final a = parseIcs(ics);
+    final b = parseIcs(ics);
+    expect(a.single.id, b.single.id); // même UID → même id
+  });
+
+  test('repliement des longues lignes (fold 75) puis dépliage', () {
+    final long = 'SUMMARY:' + 'x' * 200;
+    final folded = icsFold(long);
+    expect(folded.contains('\r\n '), isTrue);
+    final unfolded = icsUnfold(folded);
+    expect(unfolded.single, long);
+  });
+});
+
+group('Intégrations : détection de liens (visio, GitHub, Linear, Jira, Slack, Notion)', () {
+  test('extractUrl trouve l’URL et tronque la ponctuation finale', () {
+    expect(extractUrl('voir https://github.com/a/b/issues/42.'), 'https://github.com/a/b/issues/42');
+    expect(extractUrl('rien ici'), isNull);
+  });
+
+  test('classification des services', () {
+    expect(classifyUrl('https://meet.google.com/abc-defg-hij').service, 'meet');
+    expect(classifyUrl('https://zoom.us/j/123456').service, 'zoom');
+    expect(classifyUrl('https://teams.microsoft.com/l/meetup-join/19:x').service, 'teams');
+    expect(classifyUrl('https://github.com/o/r/pull/7').service, 'github');
+    expect(classifyUrl('https://gitlab.com/g/r/-/merge_requests/3').service, 'gitlab');
+    expect(classifyUrl('https://linear.app/ws/team/issue/ABC-42/xyz').service, 'linear');
+    expect(classifyUrl('https://ma-boite.atlassian.net/browse/PROJ-9').service, 'jira');
+    expect(classifyUrl('https://mon-ws.slack.com/archives/C0123').service, 'slack');
+    expect(classifyUrl('https://www.notion.so/Ma-page-0123456789abcdef0123456789abcdef').service, 'notion');
+    expect(classifyUrl('https://example.com/x').service, 'link');
+    expect(classifyUrl('https://meet.google.com/abc').isVideo, isTrue);
+    expect(classifyUrl('https://github.com/o/r').isVideo, isFalse);
+  });
+
+  test('titleFromUrl : titres propres extraits des URL de tickets', () {
+    expect(titleFromUrl('https://github.com/owner/repo/issues/42'), 'repo #42');
+    expect(titleFromUrl('https://github.com/owner/repo/pull/7'), 'repo PR #7');
+    expect(titleFromUrl('https://gitlab.com/grp/repo/-/issues/42'), 'repo #42');
+    expect(titleFromUrl('https://gitlab.com/grp/repo/-/merge_requests/3'), 'repo MR !3');
+    expect(titleFromUrl('https://linear.app/ws/team/issue/ABC-42/titre'), 'ABC-42');
+    expect(titleFromUrl('https://ma-boite.atlassian.net/browse/PROJ-9'), 'PROJ-9');
+    expect(titleFromUrl('https://mon-ws.slack.com/archives/C0123'), 'Slack #C0123');
+    expect(titleFromUrl('https://www.notion.so/Ma-page-0123456789abcdef0123456789abcdef'), 'Ma page');
+    expect(titleFromUrl('https://example.com/x'), isNull);
+  });
+
+  test('liens visio générés en un clic', () {
+    expect(newMeetingLink('meet'), 'https://meet.google.com/new');
+    expect(newMeetingLink('zoom'), startsWith('https://zoom.us/'));
+    expect(newMeetingLink('teams'), contains('teams'));
+    expect(newMeetingLink('inconnu'), isEmpty);
+  });
+
+  test('videoLinkIn détecte un lien visio collé dans le texte', () {
+    expect(videoLinkIn('Réunion https://meet.google.com/abc-defg-hij'), 'https://meet.google.com/abc-defg-hij');
+    expect(videoLinkIn('Revoir https://github.com/o/r/issues/1'), isNull); // pas une visio
+    expect(videoLinkIn('rien'), isNull);
+  });
+});
+
+group('Partage : codes d’invitation (pur)', () {
+  test('makeCode : 8 caractères, alphabet non ambigu, reproductible avec Random seedé', () {
+    final a = ShareService.makeCode(Random(42));
+    final b = ShareService.makeCode(Random(42));
+    expect(a, hasLength(8));
+    expect(a, b); // déterministe avec la même graine
+    expect(RegExp(r'^[A-HJ-NP-Z2-9]{8}$').hasMatch(a), isTrue);
+  });
+
+  test('normalizeCode : majuscules, espaces retirés', () {
+    expect(ShareService.normalizeCode(' ab12 cd34 '), 'AB12CD34');
   });
 });
 }

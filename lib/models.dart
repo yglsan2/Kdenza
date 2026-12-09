@@ -167,6 +167,8 @@ class PlannerEvent {
     this.shopId, // magasin associé (listes de courses, pastille de couleur façon Noublipo)
     this.subtasks = const [], // checklist du bloc (sous-tâches façon TickTick / Todoist)
     this.attachments = const [], // pièces jointes (chemins photo/fichier : 📷 caméra, 🖼️ galerie, 📄 fichier)
+    this.videoLink, // lien visio (Meet/Zoom/Teams) : bouton « Rejoindre » sur le bloc
+    this.bufferAfter = false, // true = bloquer 10 min de tampon après l'appel visio
   });
 
   final String id;
@@ -187,6 +189,8 @@ class PlannerEvent {
   final String? shopId; // magasin (courses)
   final List<SubTask> subtasks; // sous-tâches cochables du bloc
   final List<String> attachments; // pièces jointes (chemins locaux : 📷 photo, 🖼️ image, 📄 fichier)
+  final String? videoLink; // lien visio (Meet/Zoom/Teams)
+  final bool bufferAfter; // tampon de 10 min après un appel visio
 
   bool get isTask => startMinutes == null;
 
@@ -218,6 +222,8 @@ class PlannerEvent {
     String? shopId,
     List<SubTask>? subtasks,
     List<String>? attachments,
+    String? videoLink,
+    bool? bufferAfter,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -238,6 +244,8 @@ class PlannerEvent {
         shopId: shopId ?? this.shopId,
         subtasks: subtasks ?? this.subtasks,
         attachments: attachments ?? this.attachments,
+        videoLink: videoLink ?? this.videoLink,
+        bufferAfter: bufferAfter ?? this.bufferAfter,
       );
 
   Map<String, dynamic> toJson() => {
@@ -259,6 +267,8 @@ class PlannerEvent {
         'shopId': shopId,
         'subtasks': subtasks.map((s) => s.toJson()).toList(),
         'attachments': attachments,
+        'videoLink': videoLink,
+        'bufferAfter': bufferAfter,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -286,6 +296,9 @@ class PlannerEvent {
             .toList(),
         // tolérant : événements enregistrés avant les pièces jointes
         attachments: ((j['attachments'] as List?) ?? const []).map((e) => e as String).toList(),
+        // tolérant : lien visio / tampon ajoutés après coup → null/false
+        videoLink: j['videoLink'] as String?,
+        bufferAfter: j['bufferAfter'] as bool? ?? false,
       );
   }
 }

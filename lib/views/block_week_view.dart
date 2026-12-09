@@ -6,6 +6,8 @@ import '../models.dart';
 import '../store.dart';
 import '../sounds.dart';
 import 'event_editor.dart';
+import 'shared_event_sheet.dart';
+import '../integrations/links.dart';
 import 'widgets.dart';
 
 /// Grille **time-blocking** façon Aviniti (fork libre) :
@@ -191,6 +193,8 @@ class _BlockColumnState extends State<_BlockColumn> {
     final s = store.settings;
     final snap = s.snapMinutes;
     final events = store.eventsOn(widget.day).where((e) => !e.isTask && e.startMinutes != null).toList();
+    // blocs partagés (lecture seule) du ou des plannings rejoints
+    final shared = store.sharedOn(widget.day).where((e) => !e.isTask && e.startMinutes != null).toList();
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dayColor = Color(s.weekdayColor(widget.day.weekday));
     // Teinte de case à LUMINOSITÉ FIXE : on garde la teinte du jour mais on
@@ -329,6 +333,9 @@ class _BlockColumnState extends State<_BlockColumn> {
                 // blocs d'activités superposés à la grille
                 for (final e in events)
                   _EventBlock(event: e, snap: snap, day: widget.day, hourH: widget.hourH, startHour: widget.startHour, onOpenDay: widget.onOpenDay),
+                // blocs partagés (lecture seule, bordure pointillée + picto people)
+                for (final e in shared)
+                  _SharedBlock(event: e, day: widget.day, hourH: widget.hourH, startHour: widget.startHour, ownerId: store.sharedOwnerOf(e.id) ?? ''),
               ],
             ),
           ),
@@ -432,6 +439,8 @@ class _EventBlockState extends State<_EventBlock> {
           builder: (context, bc) {
             final narrow = bc.maxWidth < 46;
             final vertical = store.settings.adaptiveText && narrow && height >= 58;
+            // picto visio si le bloc embarque un lien Meet/Zoom/Teams
+            final hasVisio = e.videoLink != null || videoLinkIn('${e.title} ${e.note}') != null;
             return Stack(
               children: [
                 Container(
@@ -522,6 +531,13 @@ class _EventBlockState extends State<_EventBlock> {
                     ),
                   ),
                 ),
+                // picto visio en haut à droite si le bloc embarque un lien Meet/Zoom/Teams
+                if (hasVisio)
+                  const Positioned(
+                    top: 2,
+                    right: 3,
+                    child: Icon(Icons.videocam, size: 10, color: Colors.white),
+                  ),
               ],
             );
           },
@@ -534,5 +550,72 @@ class _EventBlockState extends State<_EventBlock> {
   static String _hm(int minutes) {
     final h = minutes ~/ 60, m = minutes % 60;
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+}
+
+/// Bloc d'événement PARTAGÉ (lecture seule) : bordure pointillée bleue + picto
+/// people. Tap = fiche détail + commentaires (jamais l'éditeur local).
+class _SharedBlock extends StatelessWidget {
+  const _SharedBlock({
+    required this.event,
+    required this.day,
+    required this.hourH,
+    required this.startHour,
+    required this.ownerId,
+  });
+
+  final PlannerEvent event;
+  final DateTime day;
+  final double hourH;
+  final int startHour;
+  final String ownerId;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    final cat = store.categoryOf(e);
+    final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : Colors.blueGrey);
+    final start = e.startMinutes!;
+    final end = e.endMinutes ?? (start + 30);
+    final top = ((start - startHour * 60) / 60 * hourH).clamp(0.0, 24 * hourH);
+    final height = ((end - start).clamp(15, 24 * 60)) / 60 * hourH;
+
+    return Positioned(
+      top: top + 1,
+      left: 4,
+      right: 4,
+      height: height - 2,
+      child: Tooltip(
+        message: 'Événement partagé (lecture seule) — tap = détail & commentaires',
+        child: GestureDetector(
+          onTap: () {
+            SoundService.instance.playUi('click');
+            showSharedEventSheet(context, ownerId, e);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: color, width: 1.2, style: BorderStyle.solid),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            child: Row(
+              children: [
+                const Icon(Icons.people_outline, size: 9, color: Colors.blue),
+                const SizedBox(width: 2),
+                Expanded(
+                  child: Text(
+                    '${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}${e.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

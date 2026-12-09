@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart' show Clipboard;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -8,6 +10,7 @@ import '../safe.dart';
 import '../sounds.dart';
 import '../palette.dart';
 import '../emojis.dart';
+import '../integrations/links.dart';
 import 'color_picker.dart';
 import '../store.dart';
 import 'widgets.dart';
@@ -74,6 +77,8 @@ class _EventEditorState extends State<_EventEditor> {
   List<SubTask> _subtasks = []; // checklist du bloc (sous-tâches façon TickTick)
   final _subtaskCtrl = TextEditingController();
   List<String> _attachments = []; // pièces jointes (📷 photo, 🖼️ image galerie, 📄 fichier)
+  String? _videoLink; // lien visio (Meet/Zoom/Teams) — bouton « Rejoindre » sur le bloc
+  bool _bufferAfter = false; // tampon de 10 min après l'appel visio
 
   @override
   void initState() {
@@ -105,6 +110,8 @@ class _EventEditorState extends State<_EventEditor> {
     _shopId = e?.shopId;
     _subtasks = List<SubTask>.from(e?.subtasks ?? const []);
     _attachments = List<String>.from(e?.attachments ?? const []);
+    _videoLink = e?.videoLink ?? videoLinkIn('${e?.title ?? ''} ${e?.note ?? ''}');
+    _bufferAfter = e?.bufferAfter ?? false;
   }
 
   @override
@@ -289,11 +296,32 @@ class _EventEditorState extends State<_EventEditor> {
       shopId: _shopId,
       subtasks: _subtasks,
       attachments: _attachments,
+      videoLink: _videoLink ?? videoLinkIn('$title ${_note.text}'),
+      bufferAfter: _bufferAfter,
     );
     if (widget.event == null) {
       await widget.store.addEvent(e);
     } else {
       await widget.store.updateEvent(e);
+    }
+    // tampon de 10 min après un appel visio (option cochée) : bloc « 📝 Tampon »
+    // si le créneau juste après la fin est libre.
+    if (_bufferAfter && _timed && e.videoLink != null) {
+      final bufStart = _end;
+      final bufEnd = (_end + 10).clamp(0, 1439);
+      final clash = !widget.store.slotFree(_day, bufStart, bufEnd);
+      if (!clash) {
+        await widget.store.addEvent(PlannerEvent(
+          id: '${e.id}-tampon',
+          title: 'Tampon visio (notes)',
+          date: _day,
+          startMinutes: bufStart,
+          endMinutes: bufEnd,
+          emoji: '📝',
+          categoryId: e.categoryId,
+          owner: e.owner,
+        ));
+      }
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -676,6 +704,90 @@ class _EventEditorState extends State<_EventEditor> {
               maxLines: 2,
               decoration: const InputDecoration(labelText: 'Note (facultatif)', border: OutlineInputBorder()),
             ),
+            const SizedBox(height: 10),
+            // visio en un clic (Meet / Zoom / Teams) + collage de lien d'outil
+            // (GitHub, GitLab, Linear, Jira, Slack, Notion) détecté automatiquement
+            Builder(builder: (context) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Wrap (pas Row) : sur écran étroit, les puces passent à la ligne
+                  // sans jamais déborder (RenderFlex overflow)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Icon(Icons.videocam_outlined, size: 16),
+                      const Text('Visio', style: TextStyle(fontWeight: FontWeight.w700)),
+                      for (final v in const ['meet', 'zoom', 'teams'])
+                        ActionChip(
+                          avatar: const Icon(Icons.add_link, size: 14),
+                          label: Text(v == 'meet' ? 'Meet' : (v == 'zoom' ? 'Zoom' : 'Teams'), style: const TextStyle(fontSize: 11)),
+                          backgroundColor: _videoLink != null && classifyUrl(_videoLink!).service == v
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : null,
+                          onPressed: () => setState(() => _videoLink = newMeetingLink(v)),
+                        ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('link_paste'),
+                        icon: const Icon(Icons.content_paste, size: 14),
+                        label: const Text('Coller un lien…', style: TextStyle(fontSize: 11)),
+                        onPressed: () async {
+                          final data = await Clipboard.getData(Clipboard.kTextPlain);
+                          final clip = data?.text?.trim() ?? '';
+                          final link = clip.isNotEmpty ? detectLink(clip) : null;
+                          if (link == null) {
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aucun lien dans le presse-papiers')));
+                            return;
+                          }
+                          setState(() {
+                            if (link.isVideo) {
+                              _videoLink = link.url;
+                            } else {
+                              // lien d'outil (GitHub/Linear/Jira/…) : titre + emoji auto
+                              final t = titleFromUrl(link.url);
+                              if (_title.text.trim().isEmpty && t != null) _title.text = t;
+                              if (_emoji == null) _emoji = link.emoji;
+                              final note = _note.text.trim();
+                              _note.text = note.isEmpty ? link.url : '$note\n${link.url}';
+                            }
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                  if (_videoLink != null) ...[
+                    const SizedBox(height: 4),
+                    Row(children: [
+                      Expanded(
+                        child: Text('Lien : $_videoLink', style: const TextStyle(fontSize: 11, color: Colors.blue), overflow: TextOverflow.ellipsis),
+                      ),
+                      IconButton(
+                        tooltip: 'Ouvrir le lien maintenant',
+                        icon: const Icon(Icons.open_in_new, size: 16),
+                        onPressed: () => Safe.runAsync('link.open', () async {
+                          await launchUrl(Uri.parse(_videoLink!), mode: LaunchMode.externalApplication);
+                        }),
+                      ),
+                      IconButton(
+                        tooltip: 'Retirer le lien visio',
+                        icon: const Icon(Icons.close, size: 16),
+                        onPressed: () => setState(() => _videoLink = null),
+                      ),
+                    ]),
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: _bufferAfter,
+                      onChanged: (v) => setState(() => _bufferAfter = v ?? false),
+                      title: const Text('Bloquer 10 min de tampon après l’appel (notes)', style: TextStyle(fontSize: 12)),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
+                  ],
+                ],
+              );
+            }),
             const SizedBox(height: 10),
             // checklist du bloc : sous-tâches cochables (façon TickTick / Todoist)
             Builder(builder: (context) {

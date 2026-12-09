@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -23,6 +24,8 @@ import 'inbox_panel.dart' show showEditShopDialog;
 import '../assistant/ai_client.dart';
 import '../store.dart';
 import '../sync/sync_service.dart';
+import '../ics/ics.dart';
+import '../sync/share_service.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
 /// planners propriétaires) : thèmes de page, couleur d'accent, début de
@@ -380,6 +383,10 @@ class SettingsView extends StatelessWidget {
           ),
           _section(context, 'Synchronisation multi-appareils'),
           const _SyncSection(),
+          _section(context, 'Partage & commentaires'),
+          const _ShareSection(),
+          _section(context, 'Calendriers externes (Google, Outlook, Apple… via .ics)'),
+          const _IcsSection(),
           _section(context, 'Marqueurs temporels (grille)'),
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
@@ -1431,6 +1438,278 @@ class _SyncSectionState extends State<_SyncSection> {
                 ? 'Activée pour ${svc.email ?? ''} — dernier échange : ${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', 'fr').format(svc.lastSyncAt!) : 'jamais'}. $_status'
                 : 'Désactivée — l’app reste 100 % locale. $_status',
             style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// ============================================================================
+/// Section « Partage & commentaires » : codes d'invitation pour partager SON
+/// planning (lecture seule) et rejoindre celui d'un autre, plus commentaires.
+/// Inactive (et tout reste local) si la synchro n'est pas connectée.
+/// ============================================================================
+class _ShareSection extends StatefulWidget {
+  const _ShareSection();
+
+  @override
+  State<_ShareSection> createState() => _ShareSectionState();
+}
+
+class _ShareSectionState extends State<_ShareSection> {
+  final _code = TextEditingController();
+  final _label = TextEditingController();
+  List<Map<String, dynamic>> _myCodes = [];
+  List<Map<String, String>> _joined = [];
+  String _status = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _label.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (!ShareService.instance.ready) return;
+    try {
+      _myCodes = await ShareService.instance.myCodes();
+      _joined = await ShareService.instance.sharedOwners();
+    } catch (e) {
+      log.warn('share.refresh', e);
+    } finally {
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _pull() async {
+    await Safe.runAsync('share.pull', () async {
+      await ShareService.instance.pullShared(
+        onEvents: (ownerId, events) => store.setSharedEvents(ownerId, events),
+      );
+    }, quiet: true);
+    if (mounted) {
+      setState(() => _status = ShareService.instance.status);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ShareService.instance.status)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = ShareService.instance;
+    if (!svc.ready) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Text(
+          'Connectez d’abord la synchronisation multi-appareils ci-dessus pour activer le partage. Sans compte, tout reste 100 % local.',
+          style: TextStyle(fontSize: 11, color: Colors.grey),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Partager MON planning (les invités le voient en lecture seule et peuvent commenter) :', style: TextStyle(fontSize: 12)),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _label,
+                decoration: const InputDecoration(labelText: 'Libellé (ex. « Famille »)', isDense: true),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              key: const ValueKey('share_create'),
+              icon: const Icon(Icons.add_link, size: 16),
+              label: const Text('Créer un code'),
+              onPressed: () async {
+                final code = await ShareService.instance.createShareCode(_label.text.trim());
+                if (code != null && mounted) {
+                  await showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Code d’invitation créé ✓'),
+                      content: SelectableText(code, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 2)),
+                      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+                    ),
+                  );
+                  _refresh();
+                }
+              },
+            ),
+          ]),
+          for (final c in _myCodes)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.vpn_key_outlined, size: 20),
+              title: Text(c['code']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
+              subtitle: Text(c['label']?.toString() ?? ''),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20),
+                tooltip: 'Révoquer ce code',
+                onPressed: () async {
+                  await Safe.runAsync('share.revoke', () => ShareService.instance.revokeCode(c['code'].toString()), quiet: true);
+                  _refresh();
+                },
+              ),
+            ),
+          const Divider(height: 18),
+          const Text('Rejoindre le planning d’un autre avec son code :', style: TextStyle(fontSize: 12)),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('share_join_field'),
+                controller: _code,
+                decoration: const InputDecoration(labelText: 'Code à 8 caractères', isDense: true),
+                textCapitalization: TextCapitalization.characters,
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('share_join'),
+              icon: const Icon(Icons.login, size: 16),
+              label: const Text('Rejoindre'),
+              onPressed: () async {
+                final owner = await ShareService.instance.joinWithCode(_code.text);
+                if (mounted) {
+                  setState(() => _status = ShareService.instance.status);
+                  if (owner != null) _pull();
+                }
+              },
+            ),
+          ]),
+          for (final o in _joined)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.people_outline, size: 20),
+              title: const Text('Planning rejoint'),
+              subtitle: Text(o['id'] ?? ''),
+              trailing: IconButton(
+                icon: const Icon(Icons.logout, size: 20),
+                tooltip: 'Quitter ce planning partagé',
+                onPressed: () async {
+                  await Safe.runAsync('share.leave', () => ShareService.instance.leaveShare(o['id']!), quiet: true);
+                  store.sharedByOwner.remove(o['id']);
+                  store.notifyListeners();
+                  _refresh();
+                },
+              ),
+            ),
+          const SizedBox(height: 6),
+          Row(children: [
+            OutlinedButton.icon(
+              key: const ValueKey('share_pull'),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Rafraîchir les plannings partagés'),
+              onPressed: _pull,
+            ),
+          ]),
+          if (_status.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(_status, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// Section « Calendriers externes (.ics) » : pont universel avec Google
+/// Calendar, Outlook, Apple Calendrier, Thunderbird… (import/export de fichiers
+/// .ics, aucune API payante). Export : FilePicker.saveFile (l'utilisateur
+/// choisit où enregistrer). Import : on lit le .ics, on dédoublonne par UID.
+/// ============================================================================
+class _IcsSection extends StatelessWidget {
+  const _IcsSection();
+
+  Future<void> _export(BuildContext context, DateTime start, DateTime end, String label) async {
+    await Safe.runAsync('ics.export', () async {
+      final events = store.eventsBetween(start, end);
+      final ics = buildIcs(events, rangeStart: start, rangeEnd: end, calName: 'Kdenza — $label');
+      final name = 'kdenza-$label-${DateFormat('yyyy-MM-dd').format(appNow())}.ics';
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Enregistrer le calendrier (.ics) — importable dans Google/Outlook/Apple',
+        fileName: name,
+        type: FileType.custom,
+        allowedExtensions: ['ics'],
+        bytes: utf8.encode(ics),
+      );
+      if (path != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exporté : $path (${events.length} événement(s)) ✓')));
+      }
+    });
+  }
+
+  Future<void> _import(BuildContext context) async {
+    await Safe.runAsync('ics.import', () async {
+      final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ics']);
+      if (r == null || r.files.isEmpty) return;
+      final f = r.files.first;
+      final raw = f.path != null ? await File(f.path!).readAsString() : utf8.decode(f.bytes ?? []);
+      final parsed = parseIcs(raw);
+      final added = await store.importIcsEvents(parsed);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(added > 0 ? '$added événement(s) importé(s) ✓ (${parsed.length - added} déjà connus ignorés)' : 'Aucun nouvel événement dans ce fichier'),
+        ));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = appNow();
+    final weekStart = now.subtract(Duration(days: now.weekday - 1));
+    final monthStart = DateTime(now.year, now.month, 1);
+    final monthEnd = DateTime(now.year, now.month + 1, 0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Format .ics universel : importez-le dans Google Calendar (Paramètres > Importer), Outlook ou Apple Calendrier, et inversement importez ici un .ics exporté par ces agendas.',
+            style: TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('ics_export_week'),
+                icon: const Icon(Icons.upload_file, size: 16),
+                label: const Text('Exporter la semaine (.ics)'),
+                onPressed: () => _export(context, weekStart, weekStart.add(const Duration(days: 6)), 'semaine'),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('ics_export_month'),
+                icon: const Icon(Icons.upload_file, size: 16),
+                label: const Text('Exporter le mois (.ics)'),
+                onPressed: () => _export(context, monthStart, monthEnd, 'mois'),
+              ),
+              FilledButton.icon(
+                key: const ValueKey('ics_import'),
+                icon: const Icon(Icons.file_download, size: 16),
+                label: const Text('Importer un .ics…'),
+                onPressed: () => _import(context),
+              ),
+            ],
           ),
         ],
       ),

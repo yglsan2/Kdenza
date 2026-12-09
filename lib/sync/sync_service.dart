@@ -138,6 +138,14 @@ class SyncService {
 
   String _cfg() => kSupabaseUrl.replaceAll(RegExp(r'/+$'), '');
 
+  /// Prêt à parler au serveur (configuré + connecté) ? Utilisé par le partage.
+  bool get ready => configured && enabled && _token != null && userId != null;
+
+  /// URL de base REST et en-têtes (token compris) exposés pour ShareService.
+  String restBase() => _cfg();
+  Map<String, String> restHeaders() => _headers;
+  String? get uid => userId;
+
   Map<String, String> get _headers => {
         'apikey': kSupabaseAnonKey,
         'Content-Type': 'application/json',

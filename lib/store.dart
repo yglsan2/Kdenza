@@ -113,6 +113,51 @@ class PlannerStore extends ChangeNotifier {
   /// Événements du planning actif (profil « moi » ou « invité »).
   List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
 
+  /// Plannings partagés reçus en lecture seule : ownerId → événements du proprio.
+  /// Rafraîchis par ShareService.pullShared (jamais persistés dans la backup :
+  /// ils appartiennent à l'autre appareil).
+  final Map<String, List<PlannerEvent>> sharedByOwner = {};
+
+  /// Occurrences partagées d'un jour donné (triées comme [eventsOn]).
+  List<PlannerEvent> sharedOn(DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    final out = <PlannerEvent>[];
+    for (final list in sharedByOwner.values) {
+      for (final e in list) {
+        if (occurrencesInRange(e, d, d).isNotEmpty) out.add(e);
+      }
+    }
+    out.sort((a, b) => (a.startMinutes ?? 25 * 60).compareTo(b.startMinutes ?? 25 * 60));
+    return out;
+  }
+
+  /// Remplace les événements partagés d'un propriétaire et notifie l'UI.
+  void setSharedEvents(String ownerId, List<PlannerEvent> evs) {
+    sharedByOwner[ownerId] = evs;
+    notifyListeners();
+  }
+
+  /// Propriétaire (ownerId) d'un événement partagé, null si inconnu.
+  String? sharedOwnerOf(String eventId) {
+    for (final en in sharedByOwner.entries) {
+      if (en.value.any((x) => x.id == eventId)) return en.key;
+    }
+    return null;
+  }
+
+  /// Importe des événements venant d'un fichier .ics (Google/Outlook/…).
+  /// Dédoublonne par id (UID) pour ne pas réimporter 2 fois le même rendez-vous.
+  /// Renvoie le nombre d'événements réellement ajoutés.
+  Future<int> importIcsEvents(List<PlannerEvent> parsed) async {
+    var added = 0;
+    for (final e in parsed) {
+      if (events.any((x) => x.id == e.id)) continue; // déjà connu
+      await addEvent(e);
+      added++;
+    }
+    return added;
+  }
+
   static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
@@ -328,6 +373,10 @@ class PlannerStore extends ChangeNotifier {
     });
     return out;
   }
+
+  /// Le créneau [start, end) du jour [day] est-il libre (aucun bloc horaire) ?
+  bool slotFree(DateTime day, int start, int end) => !eventsOn(day).any((x) =>
+      x.startMinutes != null && x.startMinutes! < end && (x.endMinutes ?? x.startMinutes! + 30) > start);
 
   List<PlannerEvent> eventsBetween(DateTime a, DateTime b) {
     final out = <PlannerEvent>[];
