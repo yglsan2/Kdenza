@@ -144,7 +144,8 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.font_download_outlined),
             title: const Text('Police'),
-            trailing: DropdownButton<String>(
+            trailing: _cap(DropdownButton<String>(
+                isExpanded: true,
               value: s.fontFamily.isEmpty ? '' : s.fontFamily,
               items: const [
                 DropdownMenuItem(value: '', child: Text('Système')),
@@ -153,7 +154,7 @@ class SettingsView extends StatelessWidget {
                 DropdownMenuItem(value: 'cursive', child: Text('Cursive')),
               ],
               onChanged: (v) => store.updateSettings(s.copyWith(fontFamily: v ?? '')),
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.text_fields),
@@ -171,7 +172,8 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.grid_on),
             title: const Text('Granularité horaire (aimantation des blocs)'),
-            trailing: DropdownButton<int>(
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
               value: s.snapMinutes,
               items: const [
                 DropdownMenuItem(value: 15, child: Text('15 min')),
@@ -179,42 +181,50 @@ class SettingsView extends StatelessWidget {
                 DropdownMenuItem(value: 60, child: Text('60 min')),
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(snapMinutes: v)) : null,
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.view_week_outlined),
             title: const Text('Jours affichés en vue semaine'),
-            trailing: DropdownButton<int>(
-              value: s.daySpan,
-              items: [
-                for (final span in [7, 5, 3, 2, 1])
-                  DropdownMenuItem(value: span, child: Text(span == 7 ? '7 jours (semaine complète)' : spanLabel(span, s.startOfWeek))),
-              ],
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(daySpan: v)) : null,
+            // trailing borné : à 360 px le libellé long ne doit pas manger toute la tuile
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: DropdownButton<int>(
+                value: s.daySpan,
+                isExpanded: true,
+                items: [
+                  for (final span in [7, 5, 3, 2, 1])
+                    DropdownMenuItem(value: span, child: Text(span == 7 ? '7 jours (semaine complète)' : spanLabel(span, s.startOfWeek))),
+                ],
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(daySpan: v)) : null,
+              ),
             ),
           ),
           ListTile(
             leading: const Icon(Icons.schedule),
             title: const Text('Grille time-blocking : heure de début'),
-            trailing: DropdownButton<int>(
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
               value: s.gridStartHour,
               items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('$h h'))),
               onChanged: (v) => v != null && v < s.gridEndHour ? store.updateSettings(s.copyWith(gridStartHour: v)) : null,
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.schedule_outlined),
             title: const Text('Grille time-blocking : heure de fin'),
-            trailing: DropdownButton<int>(
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
               value: s.gridEndHour,
               items: List.generate(24, (h) => DropdownMenuItem(value: h + 1, child: Text(h + 1 == 24 ? '0 h (minuit)' : '${h + 1} h'))),
               onChanged: (v) => v != null && v > s.gridStartHour ? store.updateSettings(s.copyWith(gridEndHour: v)) : null,
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.first_page),
             title: const Text('Premier jour de la semaine'),
-            trailing: DropdownButton<int>(
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
               value: s.startOfWeek,
               items: const [
                 DropdownMenuItem(value: 1, child: Text('Lundi')),
@@ -229,7 +239,7 @@ class SettingsView extends StatelessWidget {
                   // le dernier jour se règle automatiquement (veille du premier jour)
                   ? store.updateSettings(s.copyWith(startOfWeek: v, endOfWeek: autoEndOfWeek(v)))
                   : null,
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.last_page),
@@ -240,13 +250,19 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.public),
             title: const Text('Région française'),
-            trailing: DropdownButton<String>(
-              value: s.region,
-              items: const [
-                'France métropolitaine', 'Guadeloupe', 'Martinique', 'Guyane', 'La Réunion', 'Mayotte',
-                'Saint-Pierre-et-Miquelon', 'Nouvelle-Calédonie', 'Polynésie française', 'Wallis-et-Futuna',
-              ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
+            // trailing borné : les noms de régions sont longs, à 360 px il ne faut
+            // pas que le dropdown mange toute la largeur de la tuile
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: DropdownButton<String>(
+                value: s.region,
+                isExpanded: true,
+                items: const [
+                  'France métropolitaine', 'Guadeloupe', 'Martinique', 'Guyane', 'La Réunion', 'Mayotte',
+                  'Saint-Pierre-et-Miquelon', 'Nouvelle-Calédonie', 'Polynésie française', 'Wallis-et-Futuna',
+                ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
+              ),
             ),
           ),
           SoundSwitchListTile(
@@ -313,14 +329,25 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.schedule),
             title: const Text('Heure actuelle de l’app'),
-            subtitle: const Text('synchronisée sur l’horloge réglée ci-dessous'),
-            trailing: const _AppClock(),
+            // horloge dans le subtitle : en trailing elle mangerait toute la tuile à 360 px
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('synchronisée sur l’horloge réglée ci-dessous', style: TextStyle(fontSize: 12)),
+                SizedBox(height: 2),
+                _AppClock(),
+              ],
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.timer_outlined),
-            title: const Text('Décalage de l’horloge (minutes)'),
-            subtitle: Text('utile si l’heure du téléphone est fausse — actuel : ${s.clockOffsetMinutes} min'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            title: const Text('Décalage de l’horloge'),
+            subtitle: Text('actuel : ${s.clockOffsetMinutes} min — utile si l’heure du téléphone est fausse'),
+          ),
+          // boutons sur leur propre ligne : jamais de débordement de la tuile à 360 px
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
                 key: const ValueKey('clock_minus'),
                 tooltip: '−15 min',
@@ -373,11 +400,12 @@ class SettingsView extends StatelessWidget {
             leading: const Text('🇫🇷', style: TextStyle(fontSize: 22)),
             title: const Text('Langue de l’app'),
             subtitle: const Text('Français'),
-            trailing: DropdownButton<String>(
+            trailing: _cap(DropdownButton<String>(
+                isExpanded: true,
               value: s.locale,
               items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value} ${e.key.toUpperCase()}'))).toList(),
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(locale: v)) : null,
-            ),
+            )),
           ),
           _section(context, 'Bruits de l’interface'),
           // interrupteur général : ne concerne QUE les bruits de gestes (playUi)
@@ -401,11 +429,12 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Thème sonore de l’interface'),
-            trailing: DropdownButton<String>(
+            trailing: _cap(DropdownButton<String>(
+                isExpanded: true,
               value: uiSoundThemes.containsKey(s.uiSoundTheme) ? s.uiSoundTheme : 'doux',
               items: uiSoundThemes.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(uiSoundTheme: v)) : null,
-            ),
+            )),
           ),
           // volume des sons d'interface (les sons embarqués sont normalisés en loudness,
           // ce slider règle seulement le niveau perçu)
@@ -452,7 +481,8 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.style_outlined),
             title: const Text('Style des notifications'),
-            trailing: DropdownButton<String>(
+            trailing: _cap(DropdownButton<String>(
+                isExpanded: true,
               value: s.notifStyle,
               items: const [
                 DropdownMenuItem(value: 'ligne', child: Text('Ligne du jour (texte détaillé)')),
@@ -460,7 +490,7 @@ class SettingsView extends StatelessWidget {
                 DropdownMenuItem(value: 'cadran', child: Text('Cadran (anneau de progression)')),
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(notifStyle: v)) : null,
-            ),
+            )),
           ),
           SoundSwitchListTile(
             secondary: const Icon(Icons.event_repeat),
@@ -473,7 +503,8 @@ class SettingsView extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.today_outlined),
               title: const Text('Jour du rappel prépa semaine'),
-              trailing: DropdownButton<int>(
+              trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
                 value: s.weeklyPrepDay,
                 items: const [
                   DropdownMenuItem(value: 1, child: Text('Lundi')), DropdownMenuItem(value: 2, child: Text('Mardi')),
@@ -482,16 +513,17 @@ class SettingsView extends StatelessWidget {
                   DropdownMenuItem(value: 7, child: Text('Dimanche')),
                 ],
                 onChanged: (v) => v != null ? store.updateSettings(s.copyWith(weeklyPrepDay: v)) : null,
-              ),
+              )),
             ),
             ListTile(
               leading: const Icon(Icons.access_time),
               title: const Text('Heure du rappel prépa semaine'),
-              trailing: DropdownButton<int>(
+              trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
                 value: s.weeklyPrepHour,
                 items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')} h 00'))),
                 onChanged: (v) => v != null ? store.updateSettings(s.copyWith(weeklyPrepHour: v)) : null,
-              ),
+              )),
             ),
           ],
           SoundSwitchListTile(
@@ -504,11 +536,12 @@ class SettingsView extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.access_time),
               title: const Text('Heure de la notification du matin'),
-              trailing: DropdownButton<int>(
+              trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
                 value: s.morningHour,
                 items: List.generate(24, (h) => DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')} h 00'))),
                 onChanged: (v) => v != null ? store.updateSettings(s.copyWith(morningHour: v)) : null,
-              ),
+              )),
             ),
           SoundSwitchListTile(
             secondary: const Icon(Icons.push_pin_outlined),
@@ -618,14 +651,15 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.swap_horiz),
             title: const Text('Fournisseur IA'),
-            trailing: DropdownButton<String>(
+            trailing: _cap(DropdownButton<String>(
+                isExpanded: true,
               value: s.aiProvider == 'mistral' ? 'mistral' : 'gemini',
               items: const [
                 DropdownMenuItem(value: 'gemini', child: Text('Gemini (Google, gratuit)')),
                 DropdownMenuItem(value: 'mistral', child: Text('Mistral (Paris, UE, gratuit)')),
               ],
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(aiProvider: v)) : null,
-            ),
+            )),
           ),
           ListTile(
             leading: const Icon(Icons.model_training_outlined),
@@ -1055,6 +1089,10 @@ class SettingsView extends StatelessWidget {
       }),
     );
   }
+
+  /// Borne un widget placé en `trailing` d'une ListTile : à 360 px de large,
+  /// un dropdown long ne doit pas manger toute la tuile (assertion Flutter).
+  Widget _cap(Widget child) => ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: child);
 
   Widget _section(BuildContext context, String label) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
