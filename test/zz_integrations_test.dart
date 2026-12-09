@@ -498,4 +498,32 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
       expect(gLocale, 'fr');
     });
   });
+
+  group('Mise en avant PM/équipe (7 préconisations)', () {
+    test('dictionnaire EN couvre les nouveaux textes marketing', () {
+      gLocale = 'en';
+      expect(T('Semaines types — modèles de semaine réutilisables'), contains('template'));
+      expect(T('Envoyez votre code à votre équipe : vos invités voient votre dispo en lecture seule et commentent — parfait pour caler des réunions.'), contains('Send your code'));
+      expect(T('Vos objectifs = des OKR légers : un objectif du jour, de la semaine, du mois, et des routines.'), contains('OKR'));
+      gLocale = 'fr';
+    });
+
+    testWidgets('réglages : tuile « Semaines types » mise en avant dans la section Semaine', (tester) async {
+      await initializeDateFormatting('fr', null);
+      SharedPreferences.setMockInitialValues({});
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+      await tester.pumpAndSettle();
+      // scroll jusqu'à la section Semaine (début de liste)
+      for (var i = 0; i < 15 && find.byKey(const ValueKey('week_templates_tile')).evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -600));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('week_templates_tile')), findsOneWidget);
+      expect(find.textContaining('modèles de semaine réutilisables'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -187,4 +187,11 @@ const Map<String, String> enLiteralsB = {
   '🗓️ Style Calendrier (vue agenda)': '🗓️ Calendar style (agenda view)',
   '🚨 Personne à appeler en cas de problème': '🚨 Emergency contact',
   '🛒 Suggestion': '🛒 Suggestion',
+  'Semaines types — modèles de semaine réutilisables': 'Week templates — reusable week models',
+  'Enregistrez votre semaine actuelle comme modèle et appliquez-la à n’importe quelle semaine en un clic — idéal pour les chefs de projet.': 'Save your current week as a template and apply it to any week in one tap — perfect for project managers.',
+  'Envoyez votre code à votre équipe : vos invités voient votre dispo en lecture seule et commentent — parfait pour caler des réunions.': 'Send your code to your team: guests see your availability read-only and can comment — perfect for scheduling meetings.',
+  'Boucle complète : exportez votre semaine en .ics pour l’envoyer aux invités (Google Calendar, Outlook, Apple…), et importez ici leurs réponses .ics — ou « Ouvrir avec Kdenza » directement depuis Gmail/Outlook.': 'Full loop: export your week as .ics to send to guests (Google Calendar, Outlook, Apple…), and import their .ics replies here — or “Open with Kdenza” straight from Gmail/Outlook.',
+  'Bloquer 10 min de tampon après l’appel (anti-fatigue Zoom, notes)': 'Block a 10-min buffer after the call (Zoom fatigue, notes)',
+  'Vos objectifs = des OKR légers : un objectif du jour, de la semaine, du mois, et des routines.': 'Your goals = lightweight OKRs: a daily, weekly and monthly goal, plus routines.',
+  'affiche les 3 prochains blocs en un coup d’œil — données locales uniquement, aucun envoi réseau': 'shows the next 3 blocks at a glance — local data only, no network sending',
 };

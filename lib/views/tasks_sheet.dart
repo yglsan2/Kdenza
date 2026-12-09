@@ -390,6 +390,11 @@ class _GoalsTabState extends State<_GoalsTab> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
+        // en-tête « OKR légers » : objectifs du jour / semaine / mois pour les PM
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(T('Vos objectifs = des OKR légers : un objectif du jour, de la semaine, du mois, et des routines.'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        ),
         // objectif du jour
         Builder(builder: (context) {
           final today = appNow();

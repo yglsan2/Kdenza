@@ -22,6 +22,7 @@ import 'color_picker.dart';
 import 'widgets.dart';
 import 'lock_view.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
+import 'tasks_sheet.dart' show showTasksSheet;
 import '../assistant/ai_client.dart';
 import '../store.dart';
 import '../sync/sync_service.dart';
@@ -175,6 +176,19 @@ class SettingsView extends StatelessWidget {
             ),
           ),
           _section(context, 'Semaine'),
+          // ⭐ Semaines types mises en avant : modèles de semaine réutilisables
+          ListTile(
+            key: const ValueKey('week_templates_tile'),
+            leading: const Icon(Icons.content_copy, color: Color(0xFFFFB300)),
+            title: Text(T('Semaines types — modèles de semaine réutilisables')),
+            subtitle: Text(T('Enregistrez votre semaine actuelle comme modèle et appliquez-la à n’importe quelle semaine en un clic — idéal pour les chefs de projet.')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              final now = appNow();
+              final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
+              showTasksSheet(context, monday, (_) {}, initialTab: 5); // onglet SEMAINES TYPES
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.grid_on),
             title: const Text('Granularité horaire (aimantation des blocs)'),
@@ -305,7 +319,7 @@ class SettingsView extends StatelessWidget {
           SoundSwitchListTile(
             secondary: const Icon(Icons.widgets_outlined),
             title: const Text('Widget d’écran d’accueil Android (agenda du jour)'),
-            subtitle: const Text('données locales uniquement, aucun envoi réseau'),
+            subtitle: Text(T('affiche les 3 prochains blocs en un coup d’œil — données locales uniquement, aucun envoi réseau')),
             value: s.widgetEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(widgetEnabled: v)),
           ),
@@ -1553,7 +1567,7 @@ class _ShareSectionState extends State<_ShareSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Partager MON planning (les invités le voient en lecture seule et peuvent commenter) :', style: TextStyle(fontSize: 12)),
+          Text(T('Envoyez votre code à votre équipe : vos invités voient votre dispo en lecture seule et commentent — parfait pour caler des réunions.'), style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(
@@ -1716,9 +1730,9 @@ class _IcsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Format .ics universel : importez-le dans Google Calendar (Paramètres > Importer), Outlook ou Apple Calendrier, et inversement importez ici un .ics exporté par ces agendas.',
-            style: TextStyle(fontSize: 11, color: Colors.grey),
+          Text(
+            T('Boucle complète : exportez votre semaine en .ics pour l’envoyer aux invités (Google Calendar, Outlook, Apple…), et importez ici leurs réponses .ics — ou « Ouvrir avec Kdenza » directement depuis Gmail/Outlook.'),
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
           ),
           const SizedBox(height: 8),
           Wrap(

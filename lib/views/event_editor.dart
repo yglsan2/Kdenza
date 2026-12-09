@@ -831,7 +831,7 @@ class _EventEditorState extends State<_EventEditor> {
                       contentPadding: EdgeInsets.zero,
                       value: _bufferAfter,
                       onChanged: (v) => setState(() => _bufferAfter = v ?? false),
-                      title: const Text('Bloquer 10 min de tampon après l’appel (notes)', style: TextStyle(fontSize: 12)),
+                      title: Text(T('Bloquer 10 min de tampon après l’appel (anti-fatigue Zoom, notes)'), style: const TextStyle(fontSize: 12)),
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
                   ],
