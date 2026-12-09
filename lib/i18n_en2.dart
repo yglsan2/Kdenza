@@ -194,4 +194,8 @@ const Map<String, String> enLiteralsB = {
   'Bloquer 10 min de tampon après l’appel (anti-fatigue Zoom, notes)': 'Block a 10-min buffer after the call (Zoom fatigue, notes)',
   'Vos objectifs = des OKR légers : un objectif du jour, de la semaine, du mois, et des routines.': 'Your goals = lightweight OKRs: a daily, weekly and monthly goal, plus routines.',
   'affiche les 3 prochains blocs en un coup d’œil — données locales uniquement, aucun envoi réseau': 'shows the next 3 blocks at a glance — local data only, no network sending',
+  'Aucune activité sur la période.': 'No activity in this period.',
+  'nom + émoji + pastille de couleur + rubrique au choix': 'name + emoji + color chip + section of your choice',
+  '📷': '📷',
+  '📄': '📄',
 };

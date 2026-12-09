@@ -83,22 +83,22 @@ class _WeekViewState extends State<WeekView> {
         TextEditingController tel, TextEditingController naiss, TextEditingController? urg, TextEditingController nts) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Align(alignment: Alignment.centerLeft, child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color))),
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom / pseudo', isDense: true)),
-        TextField(controller: addr, decoration: const InputDecoration(labelText: 'Adresse', prefixIcon: Icon(Icons.location_on_outlined, size: 18), isDense: true)),
-        TextField(controller: tel, decoration: const InputDecoration(labelText: 'Téléphone', prefixIcon: Icon(Icons.phone_outlined, size: 18), isDense: true), keyboardType: TextInputType.phone),
+        TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom / pseudo'), isDense: true)),
+        TextField(controller: addr, decoration:  InputDecoration(labelText: T('Adresse'), prefixIcon: Icon(Icons.location_on_outlined, size: 18), isDense: true)),
+        TextField(controller: tel, decoration:  InputDecoration(labelText: T('Téléphone'), prefixIcon: Icon(Icons.phone_outlined, size: 18), isDense: true), keyboardType: TextInputType.phone),
         TextField(
           controller: naiss,
-          decoration: const InputDecoration(
-            labelText: 'Date de naissance (jj/mm/aaaa)',
-            hintText: '→ anniversaire 🎂 chaque année',
+          decoration:  InputDecoration(
+            labelText: T('Date de naissance (jj/mm/aaaa)'),
+            hintText: T('→ anniversaire 🎂 chaque année'),
             prefixIcon: Icon(Icons.cake_outlined, size: 18),
             isDense: true,
           ),
           keyboardType: TextInputType.datetime,
         ),
         if (urg != null)
-          TextField(controller: urg, decoration: const InputDecoration(labelText: '🚨 Personne à appeler en cas de problème', prefixIcon: Icon(Icons.emergency_outlined, size: 18), isDense: true)),
-        TextField(controller: nts, decoration: const InputDecoration(labelText: 'Notes (allergies, préférences…)'), maxLines: 2),
+          TextField(controller: urg, decoration:  InputDecoration(labelText: T('🚨 Personne à appeler en cas de problème'), prefixIcon: Icon(Icons.emergency_outlined, size: 18), isDense: true)),
+        TextField(controller: nts, decoration:  InputDecoration(labelText: T('Notes (allergies, préférences…)')), maxLines: 2),
       ]);
     }
 

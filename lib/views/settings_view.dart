@@ -329,10 +329,10 @@ class SettingsView extends StatelessWidget {
             child: SegmentedButton<int>(
               key: const ValueKey('editor_mode'),
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Minimal'), icon: Icon(Icons.minimize_outlined, size: 16), tooltip: 'Peu d’options : titre, emoji, horaires complets, rappels personnalisés, sous-tâches, pièces jointes — sans pipette de couleur ni magasin'),
-                ButtonSegment(value: 1, label: Text('Standard'), icon: Icon(Icons.view_agenda_outlined, size: 16), tooltip: 'Toutes les options sauf le magasin/courses (défaut)'),
-                ButtonSegment(value: 2, label: Text('Complet'), icon: Icon(Icons.dashboard_customize_outlined, size: 16), tooltip: 'Fenêtre entière, magasin et produits de courses inclus'),
+              segments:  [
+                ButtonSegment(value: 0, label: Text('Minimal'), icon: Icon(Icons.minimize_outlined, size: 16), tooltip: T('Peu d’options : titre, emoji, horaires complets, rappels personnalisés, sous-tâches, pièces jointes — sans pipette de couleur ni magasin')),
+                ButtonSegment(value: 1, label: Text('Standard'), icon: Icon(Icons.view_agenda_outlined, size: 16), tooltip: T('Toutes les options sauf le magasin/courses (défaut)')),
+                ButtonSegment(value: 2, label: Text('Complet'), icon: Icon(Icons.dashboard_customize_outlined, size: 16), tooltip: T('Fenêtre entière, magasin et produits de courses inclus')),
               ],
               selected: {s.editorMode},
               onSelectionChanged: (sel) => store.updateSettings(s.copyWith(editorMode: sel.first)),
@@ -352,12 +352,12 @@ class SettingsView extends StatelessWidget {
             child: SegmentedButton<int>(
               key: const ValueKey('info_pack'),
               showSelectedIcon: false,
-              segments: const [
+              segments:  [
                 ButtonSegment(value: 0, label: Text('Off', style: TextStyle(fontSize: 11)), icon: Icon(Icons.code_off, size: 14)),
                 ButtonSegment(value: 1, label: Text('Dev', style: TextStyle(fontSize: 11)), icon: Icon(Icons.code, size: 14)),
                 ButtonSegment(value: 2, label: Text('DevOps', style: TextStyle(fontSize: 11)), icon: Icon(Icons.cloud_sync, size: 14)),
                 ButtonSegment(value: 3, label: Text('AdminSys', style: TextStyle(fontSize: 11)), icon: Icon(Icons.dns, size: 14)),
-                ButtonSegment(value: 5, label: Text('Musiciens', style: TextStyle(fontSize: 11)), icon: Icon(Icons.theater_comedy, size: 14), tooltip: 'Concert, spectacle, expo, vernissage, cachet, répét, boeuf, cours, Guso, ticket, entrée…'),
+                ButtonSegment(value: 5, label: Text('Musiciens', style: TextStyle(fontSize: 11)), icon: Icon(Icons.theater_comedy, size: 14), tooltip: T('Concert, spectacle, expo, vernissage, cachet, répét, boeuf, cours, Guso, ticket, entrée…')),
                 ButtonSegment(value: 4, label: Text('Tous', style: TextStyle(fontSize: 11)), icon: Icon(Icons.all_inclusive, size: 14)),
               ],
               selected: {s.infoPack},
@@ -808,7 +808,7 @@ class SettingsView extends StatelessWidget {
                   content: TextField(
                     controller: ctrl,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Clé (stockée localement sur l’appareil uniquement)'),
+                    decoration:  InputDecoration(labelText: T('Clé (stockée localement sur l’appareil uniquement)')),
                   ),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
@@ -1110,7 +1110,7 @@ class SettingsView extends StatelessWidget {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: label, decoration: const InputDecoration(labelText: 'Libellé (ex. Midi, Déjeuner…)')),
+              TextField(controller: label, decoration:  InputDecoration(labelText: T('Libellé (ex. Midi, Déjeuner…)'))),
               const SizedBox(height: 8),
               DropdownButton<int>(
                 value: minutes,
@@ -1197,7 +1197,7 @@ class SettingsView extends StatelessWidget {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom'), autofocus: true),
+              TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom')), autofocus: true),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -1260,7 +1260,7 @@ Future<void> _editCulinaryPref(BuildContext context, PlannerSettings s) async {
       content: TextField(
         controller: ctrl,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'ex. végan, sans lactose, bio…'),
+        decoration:  InputDecoration(labelText: T('ex. végan, sans lactose, bio…')),
         onSubmitted: (_) {},
       ),
       actions: [
@@ -1342,7 +1342,7 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
               height: 420,
               child: Column(children: [
                 TextField(
-                  decoration: const InputDecoration(labelText: 'Rechercher un fuseau…', prefixIcon: Icon(Icons.search), isDense: true),
+                  decoration:  InputDecoration(labelText: T('Rechercher un fuseau…'), prefixIcon: Icon(Icons.search), isDense: true),
                   onChanged: (v) => setSt(() => query = v),
                 ),
                 const SizedBox(height: 6),
@@ -1431,14 +1431,14 @@ class _SyncSectionState extends State<_SyncSection> {
             TextField(
               key: const ValueKey('sync_email'),
               controller: _email,
-              decoration: const InputDecoration(labelText: 'E-mail du compte', isDense: true),
+              decoration:  InputDecoration(labelText: T('E-mail du compte'), isDense: true),
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 6),
             TextField(
               key: const ValueKey('sync_pass'),
               controller: _pass,
-              decoration: const InputDecoration(labelText: 'Mot de passe', isDense: true),
+              decoration:  InputDecoration(labelText: T('Mot de passe'), isDense: true),
               obscureText: true,
             ),
             const SizedBox(height: 8),
@@ -1573,7 +1573,7 @@ class _ShareSectionState extends State<_ShareSection> {
             Expanded(
               child: TextField(
                 controller: _label,
-                decoration: const InputDecoration(labelText: 'Libellé (ex. « Famille »)', isDense: true),
+                decoration:  InputDecoration(labelText: T('Libellé (ex. « Famille »)'), isDense: true),
               ),
             ),
             const SizedBox(width: 8),
@@ -1621,7 +1621,7 @@ class _ShareSectionState extends State<_ShareSection> {
               child: TextField(
                 key: const ValueKey('share_join_field'),
                 controller: _code,
-                decoration: const InputDecoration(labelText: 'Code à 8 caractères', isDense: true),
+                decoration:  InputDecoration(labelText: T('Code à 8 caractères'), isDense: true),
                 textCapitalization: TextCapitalization.characters,
               ),
             ),
@@ -1899,14 +1899,14 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
           key: const ValueKey('dev_github_pat'),
           controller: _gh,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Token GitHub (PAT, scopes repo)', isDense: true),
+          decoration:  InputDecoration(labelText: T('Token GitHub (PAT, scopes repo)'), isDense: true),
         ),
         const SizedBox(height: 6),
         TextField(
           key: const ValueKey('dev_linear_key'),
           controller: _lin,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Clé API Linear (lin_api_…)', isDense: true),
+          decoration:  InputDecoration(labelText: T('Clé API Linear (lin_api_…)'), isDense: true),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [

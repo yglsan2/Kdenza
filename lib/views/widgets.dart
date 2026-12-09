@@ -415,8 +415,8 @@ class EventTile extends StatelessWidget {
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        TextField(controller: count, decoration: const InputDecoration(labelText: 'Nombre de blocs'), keyboardType: TextInputType.number),
-                        TextField(controller: mins, decoration: const InputDecoration(labelText: 'Durée de chaque bloc (min)'), keyboardType: TextInputType.number),
+                        TextField(controller: count, decoration:  InputDecoration(labelText: T('Nombre de blocs')), keyboardType: TextInputType.number),
+                        TextField(controller: mins, decoration:  InputDecoration(labelText: T('Durée de chaque bloc (min)')), keyboardType: TextInputType.number),
                       ],
                     ),
                     actions: [
@@ -557,8 +557,8 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
             TextField(
               controller: _search,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Rechercher… (ex. lait, sport, cadeau, anniversaire)',
+              decoration:  InputDecoration(
+                hintText: T('Rechercher… (ex. lait, sport, cadeau, anniversaire)'),
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
@@ -755,9 +755,9 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
               focusNode: _totalFocus,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: '… ou taper le délai total en minutes',
-                hintText: 'ex. 95 = 1 h 35',
+              decoration:  InputDecoration(
+                labelText: T('… ou taper le délai total en minutes'),
+                hintText: T('ex. 95 = 1 h 35'),
                 isDense: true,
                 border: OutlineInputBorder(),
               ),
@@ -1008,8 +1008,8 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             Expanded(
               child: TextField(
                 controller: _manualCtrl,
-                decoration: const InputDecoration(
-                  hintText: '✍️ Écrire un produit… (émoji facultatif en tête)',
+                decoration:  InputDecoration(
+                  hintText: T('✍️ Écrire un produit… (émoji facultatif en tête)'),
                   isDense: true,
                   border: OutlineInputBorder(),
                 ),
@@ -1215,7 +1215,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
               TextField(
                 controller: name,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Nom du produit', border: OutlineInputBorder()),
+                decoration:  InputDecoration(labelText: T('Nom du produit'), border: OutlineInputBorder()),
                 textInputAction: TextInputAction.done,
               ),
               const SizedBox(height: 10),
@@ -1260,7 +1260,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
               // rubrique du produit (pour le retrouver dans le bon rayon du catalogue)
               DropdownButtonFormField<String>(
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Rubrique', isDense: true, border: OutlineInputBorder()),
+                decoration:  InputDecoration(labelText: T('Rubrique'), isDense: true, border: OutlineInputBorder()),
                 items: [
                   for (final c in productCatalog)
                     DropdownMenuItem<String>(value: c.name, child: Text('${c.emoji} ${c.name}')),

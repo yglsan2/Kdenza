@@ -20,6 +20,7 @@ import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/ics/ics_intent.dart';
 import 'package:agenda_libre/dev_jargon.dart';
 import 'package:agenda_libre/i18n.dart';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
@@ -524,6 +525,41 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
       expect(find.byKey(const ValueKey('week_templates_tile')), findsOneWidget);
       expect(find.textContaining('modèles de semaine réutilisables'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('i18n : couverture A-Z + sécurité (aucune traduction ne bloque l’app)', () {
+    test('chaque littéral du code existe dans le dictionnaire anglais', () {
+      // lit les vraies sources lib/ et vérifie la couverture du dictionnaire
+      final dir = Directory('lib');
+      final pat = RegExp(r"(?:Text\(|labelText: |hintText: |tooltip: |title: |label: |subtitle: |content: |message: )'((?:[^'\\\$]|\\.)*)'");
+      final missing = <String>[];
+      var count = 0;
+      for (final f in dir.listSync(recursive: true).whereType<File>()) {
+        final p = f.path.replaceAll('\\', '/');
+        if (p.contains('i18n')) continue;
+        for (final m in pat.allMatches(f.readAsStringSync())) {
+          final s = m.group(1)!;
+          if (s.contains('\$') || s.length < 2) continue;
+          count++;
+          // le source contient \n (2 caractères) ; la clé du dictionnaire est le
+          // vrai retour à la ligne (évalué par Dart) → on normalise avant comparaison
+          final key = s.replaceAll('\\n', '\n');
+          if (!enLiterals.containsKey(key)) missing.add(s);
+        }
+      }
+      expect(count, greaterThan(250), reason: 'extraction de littéraux anormalement faible');
+      expect(missing, isEmpty, reason: 'littéraux non traduits : $missing');
+    });
+
+    test('T() ne plante jamais, même sur entrée inattendue', () {
+      gLocale = 'en';
+      expect(T(''), '');
+      expect(T('xyz-inconnu'), 'xyz-inconnu'); // repli FR
+      expect(T('Réglages'), isNot('Réglages')); // traduit
+      gLocale = 'fr';
+      expect(T('Réglages'), 'Réglages');
+      expect(T('anything'), 'anything');
     });
   });
 }

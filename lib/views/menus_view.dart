@@ -302,7 +302,7 @@ class _MenusViewState extends State<MenusView> {
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nom (ex. salade de riz, gâteau au chocolat…)'),
+          decoration:  InputDecoration(labelText: T('Nom (ex. salade de riz, gâteau au chocolat…)')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),

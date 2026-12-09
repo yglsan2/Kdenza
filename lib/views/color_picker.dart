@@ -267,8 +267,8 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
               const SizedBox(height: 6),
               TextField(
                 controller: _hex,
-                decoration: const InputDecoration(
-                  labelText: 'Hexadécimal',
+                decoration:  InputDecoration(
+                  labelText: T('Hexadécimal'),
                   prefixText: '#',
                   border: OutlineInputBorder(),
                   isDense: true,

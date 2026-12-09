@@ -431,7 +431,7 @@ class _EventEditorState extends State<_EventEditor> {
             TextField(
               controller: _title,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Titre', border: OutlineInputBorder()),
+              decoration:  InputDecoration(labelText: T('Titre'), border: OutlineInputBorder()),
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
             ),
@@ -538,7 +538,7 @@ class _EventEditorState extends State<_EventEditor> {
               // planning propriétaire : les deux noms sont personnalisables dans la vue Semaine
               DropdownButtonFormField<String>(
                 initialValue: _owner,
-                decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
+                decoration:  InputDecoration(labelText: T('Planning'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
                 items: [
                   DropdownMenuItem(value: 'moi', child: Text(profileMoiLabel(s))), // jamais « Toi »
                   DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
@@ -552,8 +552,8 @@ class _EventEditorState extends State<_EventEditor> {
               DropdownButtonFormField<String?>(
                 initialValue: _shopId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Magasin (courses)',
+                decoration:  InputDecoration(
+                  labelText: T('Magasin (courses)'),
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.storefront_outlined, size: 18),
                 ),
@@ -681,7 +681,7 @@ class _EventEditorState extends State<_EventEditor> {
               // priorité façon TickTick (étoile)
               DropdownButtonFormField<int>(
                 initialValue: _priority,
-                decoration: const InputDecoration(labelText: 'Priorité', border: OutlineInputBorder()),
+                decoration:  InputDecoration(labelText: T('Priorité'), border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 0, child: Text('Aucune')),
                   DropdownMenuItem(value: 1, child: Text('☆ Basse')),
@@ -737,7 +737,7 @@ class _EventEditorState extends State<_EventEditor> {
             TextField(
               controller: _note,
               maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Note (facultatif)', border: OutlineInputBorder()),
+              decoration:  InputDecoration(labelText: T('Note (facultatif)'), border: OutlineInputBorder()),
             ),
             const SizedBox(height: 10),
             // visio en un clic (Meet / Zoom / Teams) + collage de lien d'outil
@@ -860,8 +860,8 @@ class _EventEditorState extends State<_EventEditor> {
                     Expanded(
                       child: TextField(
                         controller: _subtaskCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'Ajouter une sous-tâche…',
+                        decoration:  InputDecoration(
+                          hintText: T('Ajouter une sous-tâche…'),
                           isDense: true,
                           contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
@@ -1030,7 +1030,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
         DropdownButtonFormField<RecurrenceFreq>(
           initialValue: value.freq,
           isExpanded: true, // le libellé long (« Toutes les semaines ») tient même à 320 px
-          decoration: const InputDecoration(labelText: 'Répétition', border: OutlineInputBorder()),
+          decoration:  InputDecoration(labelText: T('Répétition'), border: OutlineInputBorder()),
           items: const [
             DropdownMenuItem(value: RecurrenceFreq.none, child: Text('Jamais')),
             DropdownMenuItem(value: RecurrenceFreq.daily, child: Text('Tous les jours')),
@@ -1047,7 +1047,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _endMode,
-                  decoration: const InputDecoration(labelText: 'Fin', border: OutlineInputBorder()),
+                  decoration:  InputDecoration(labelText: T('Fin'), border: OutlineInputBorder()),
                   items: const [
                     DropdownMenuItem(value: 'jamais', child: Text('Jamais')),
                     DropdownMenuItem(value: 'count', child: Text('Après N fois')),
@@ -1136,7 +1136,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
           const SizedBox(height: 8),
           DropdownButtonFormField<MonthlyMode>(
             initialValue: value.monthlyMode,
-            decoration: const InputDecoration(labelText: 'Chaque mois le…', border: OutlineInputBorder()),
+            decoration:  InputDecoration(labelText: T('Chaque mois le…'), border: OutlineInputBorder()),
             items: const [
               DropdownMenuItem(value: MonthlyMode.dayOfMonth, child: Text('Même jour du mois')),
               DropdownMenuItem(value: MonthlyMode.nthWeekday, child: Text('N-ième jour de semaine (ex. 2e mardi)')),

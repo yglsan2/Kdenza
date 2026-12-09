@@ -217,8 +217,8 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
                 child: DropdownButtonFormField<String>(
                   initialValue: appName,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Son de l’app',
+                  decoration:  InputDecoration(
+                    labelText: T('Son de l’app'),
                     border: OutlineInputBorder(),
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),

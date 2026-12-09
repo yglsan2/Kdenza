@@ -142,7 +142,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                 Expanded(
                   child: TextField(
                     controller: _comment,
-                    decoration: const InputDecoration(hintText: 'Laisser un commentaire…', isDense: true, border: OutlineInputBorder()),
+                    decoration:  InputDecoration(hintText: T('Laisser un commentaire…'), isDense: true, border: OutlineInputBorder()),
                     minLines: 1,
                     maxLines: 3,
                     onSubmitted: (_) => _send(),

@@ -120,8 +120,8 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
                     _RepartitionTab(weekStart: widget.weekStart),
                     _TasksTab(weekStart: widget.weekStart, onOpenDay: widget.onOpenDay),
                     _GoalsTab(weekStart: widget.weekStart),
-                    const _MiscTab(kind: 'facture', title: 'Factures'),
-                    const _MiscTab(kind: 'anniversaire', title: 'Anniversaires'),
+                     _MiscTab(kind: 'facture', title: T('Factures')),
+                     _MiscTab(kind: 'anniversaire', title: T('Anniversaires')),
                     WeekTemplatesTab(weekStart: widget.weekStart),
                     const RemindersTab(),
                   ],
@@ -407,7 +407,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               const SizedBox(height: 4),
               TextField(
                 controller: TextEditingController(text: dayGoal),
-                decoration: const InputDecoration(hintText: 'Aujourd’hui, mon objectif…', border: OutlineInputBorder(), isDense: true),
+                decoration:  InputDecoration(hintText: T('Aujourd’hui, mon objectif…'), border: OutlineInputBorder(), isDense: true),
                 onChanged: (v) => store.setMonthGoal('day:$dk', v),
               ),
               const SizedBox(height: 12),
@@ -438,8 +438,8 @@ class _GoalsTabState extends State<_GoalsTab> {
         TextField(
           controller: _goal,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: '3 objectifs pour cette semaine…',
+          decoration:  InputDecoration(
+            hintText: T('3 objectifs pour cette semaine…'),
             border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
           ),
           onChanged: (v) => store.setWeekGoal(widget.weekStart, v),
@@ -571,7 +571,7 @@ class _GoalsTabState extends State<_GoalsTab> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'Nom de la routine')),
+              TextField(controller: ctrl, autofocus: true, decoration:  InputDecoration(labelText: T('Nom de la routine'))),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -718,7 +718,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom')),
+            TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom'))),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -741,7 +741,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: sound.isEmpty ? '' : sound,
-              decoration: const InputDecoration(labelText: 'Sonnerie (défaut = celle de l’app)', isDense: true),
+              decoration:  InputDecoration(labelText: T('Sonnerie (défaut = celle de l’app)'), isDense: true),
               items: [
                 const DropdownMenuItem(value: '', child: Text('Celle de l’app')),
                 for (final s in availableSounds.entries) DropdownMenuItem(value: s.key, child: Text(s.value)),
@@ -828,7 +828,7 @@ class _MiscTab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? 'Nom (ex. Électricité)' : 'Prénom + nom')),
-              if (kind == 'facture') TextField(controller: amount, decoration: const InputDecoration(labelText: 'Montant (€)'), keyboardType: TextInputType.number),
+              if (kind == 'facture') TextField(controller: amount, decoration:  InputDecoration(labelText: T('Montant (€)')), keyboardType: TextInputType.number),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today, size: 16),
                 label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', 'fr').format(date!)),

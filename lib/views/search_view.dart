@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Recherche plein texte dans les titres et notes des événements.
 class SearchView extends StatefulWidget {
@@ -28,14 +29,14 @@ class _SearchViewState extends State<SearchView> {
     final results = store.search(_query);
     return Column(
       children: [
-        const SectionHeader(icon: Icons.search, title: 'RECHERCHE'),
+         SectionHeader(icon: Icons.search, title: T('RECHERCHE')),
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
             controller: _controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Rechercher un événement, une note…',
+            decoration:  InputDecoration(
+              hintText: T('Rechercher un événement, une note…'),
               prefixIcon: Icon(Icons.search),
               border: OutlineInputBorder(),
             ),

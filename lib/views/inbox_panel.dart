@@ -102,7 +102,7 @@ class _InboxPanelState extends State<InboxPanel> {
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: const Text('💾 Mémoriser la liste'),
-                            content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(labelText: 'Nom de la liste')),
+                            content: TextField(controller: ctrl, autofocus: true, decoration:  InputDecoration(labelText: T('Nom de la liste'))),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
                               FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Mémoriser')),
@@ -455,7 +455,7 @@ Future<void> showEditShopDialog(BuildContext context) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du magasin (ex. Lidl, marché…)'), autofocus: true),
+            TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom du magasin (ex. Lidl, marché…)')), autofocus: true),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

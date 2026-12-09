@@ -2,6 +2,7 @@ import 'widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../store.dart';
+import '../i18n.dart';
 
 /// Notes libres « à ne pas oublier », sans date — le bloc-notes du planner.
 class NotesView extends StatefulWidget {
@@ -27,7 +28,7 @@ class _NotesViewState extends State<NotesView> {
     final done = store.notes.where((n) => n.done).toList();
     return Column(
       children: [
-        const SectionHeader(icon: Icons.sticky_note_2, title: 'NOTES'),
+         SectionHeader(icon: Icons.sticky_note_2, title: T('NOTES')),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -35,8 +36,8 @@ class _NotesViewState extends State<NotesView> {
               Expanded(
                 child: TextField(
                   controller: _controller,
-                  decoration: const InputDecoration(
-                    hintText: 'À ne pas oublier…',
+                  decoration:  InputDecoration(
+                    hintText: T('À ne pas oublier…'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.add),
                   ),

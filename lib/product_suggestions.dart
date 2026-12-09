@@ -11,6 +11,7 @@ import 'models.dart';
 import 'products_catalog.dart';
 import 'sounds.dart';
 import 'store.dart';
+import 'i18n.dart';
 
 /// Paires « produit → produits qui l'accompagnent souvent » (d'après Noublipo,
 /// noms alignés sur le catalogue Kdanz).
@@ -148,7 +149,7 @@ Future<bool> maybeSuggestPairing(
             if (store.shops.length > 1)
               DropdownButtonFormField<String>(
                 initialValue: currentShopId,
-                decoration: const InputDecoration(labelText: 'Magasin habituel', isDense: true, border: OutlineInputBorder()),
+                decoration:  InputDecoration(labelText: T('Magasin habituel'), isDense: true, border: OutlineInputBorder()),
                 items: [
                   for (final s in store.shops)
                     DropdownMenuItem<String>(
