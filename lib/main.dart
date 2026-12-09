@@ -344,7 +344,19 @@ class _HomeShellState extends State<HomeShell> {
             )
           : box;
     }
-    return Scaffold(
+    // Bouton retour Android : on ferme d'abord l'inbox, puis on remonte le
+    // fil d'Ariane ; sinon on laisse le comportement par défaut (quitter).
+    return PopScope(
+      canPop: _trail.length <= 1 && !_inboxOpen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_inboxOpen) {
+          _toggleInbox();
+        } else if (_trail.length > 1) {
+          _goBack();
+        }
+      },
+      child: Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
         // ombre portée légère sous la barre en mode sombre (profondeur premium)
@@ -714,6 +726,7 @@ class _HomeShellState extends State<HomeShell> {
       }),
       // plus de barre de navigation en bas : tout passe par le bouton de
       // visualisation en haut, pour laisser toute la hauteur à la grille
+      ),
     );
   }
 }

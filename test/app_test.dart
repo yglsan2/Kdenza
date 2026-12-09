@@ -646,7 +646,7 @@ group('thèmes nommés', () {
     // réorganisation : blocs de 10h et 14h, maintenant ~12h → le 14h reste, rien avant
     await store.addEvent(PlannerEvent(id: 'r1', title: 'A', date: d, startMinutes: 10 * 60, endMinutes: 11 * 60));
     await store.addEvent(PlannerEvent(id: 'r2', title: 'B', date: d, startMinutes: 14 * 60, endMinutes: 15 * 60));
-    final now = DateTime.now();
+    final now = appNow(); // horloge de l'app (fuseau réglable), comme le code
     final nowMin = now.hour * 60 + now.minute;
     if (nowMin < 14 * 60) {
       final moved = await store.reorganizeRestOfDay(d);
