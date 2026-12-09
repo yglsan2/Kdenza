@@ -18,6 +18,7 @@ import 'package:agenda_libre/integrations/dev_sync.dart';
 import 'package:agenda_libre/sounds.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/ics/ics_intent.dart';
+import 'package:agenda_libre/dev_jargon.dart';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
@@ -341,6 +342,98 @@ group('Saisie rapide : lien collé = tâche auto (sans IA)', () {
     expect(store.events.single.startMinutes, 14 * 60);
     expect(await importIcsText('pas un calendrier'), 0); // ignoré sans erreur
     expect(await importIcsText(ics), 0); // dédoublonné par UID
+  });
+});
+
+group('Pack info (jargon Dev/DevOps/AdminSys)', () {
+  test('jargonForPack : off → vide, chaque pack → son lot, tous → la somme', () {
+    expect(jargonForPack(0), isEmpty);
+    expect(jargonForPack(1), devJargon);
+    expect(jargonForPack(2), devopsJargon);
+    expect(jargonForPack(3), adminsysJargon);
+    expect(jargonForPack(5), artistJargon);
+    expect(jargonForPack(4).length, devJargon.length + devopsJargon.length + adminsysJargon.length + artistJargon.length);
+    expect(jargonForPack(99), artistJargon); // clampé à 5
+  });
+
+  test('pack Musiciens & Artistes : les mots-clés demandés sont présents', () {
+    final labels = artistJargon.map((j) => j.label.toLowerCase()).join(' ');
+    for (final kw in ['concert', 'spectacle', 'expo', 'vernissage', 'performance', 'entretien', 'cachet', 'répét', 'guso', 'ticket', 'entrée', 'boeuf', 'cours']) {
+      expect(labels, contains(kw), reason: 'mot-clé « $kw » manquant');
+    }
+  });
+
+  test('chaque entrée a un emoji et un libellé non vide', () {
+    for (final j in jargonForPack(4)) {
+      expect(j.emoji, isNotEmpty);
+      expect(j.label, isNotEmpty);
+    }
+  });
+
+  test('infoPack persiste dans les réglages (JSON round-trip, clamp 0..4)', () {
+    final s = PlannerSettings().copyWith(infoPack: 3);
+    expect(PlannerSettings.fromJson(s.toJson()).infoPack, 3);
+    expect(PlannerSettings.fromJson({'infoPack': 42}).infoPack, 5);
+    expect(PlannerSettings.fromJson({}).infoPack, 0); // défaut = off
+  });
+
+  testWidgets('réglages : le sélecteur de pack info (Off/Dev/DevOps/AdminSys/Tous) est présent', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+    await tester.pumpAndSettle();
+    // ListView lazy : on scrolle jusqu'à la section « Fenêtre d'édition »
+    final lv = find.byType(ListView);
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('info_pack')).evaluate().isEmpty; i++) {
+      await tester.drag(lv, const Offset(0, -700));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const ValueKey('editor_mode')), findsOneWidget);
+    expect(find.byKey(const ValueKey('info_pack')), findsOneWidget);
+    expect(find.text('DevOps'), findsOneWidget);
+    expect(find.text('AdminSys'), findsOneWidget);
+    expect(find.text('Musiciens'), findsOneWidget);
+  });
+
+  testWidgets('éditeur : pack Dev activé → puces de jargon visibles, tap remplit le titre', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    await store.updateSettings(store.settings.copyWith(infoPack: 1, editorMode: 2));
+    final today = DateTime.now();
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, initialDay: today, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('jargon_Ship it !')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jargon_Ship it !')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    // titre rempli : le TextField contient « 🚀 Ship it ! » (la puce affiche aussi ce texte)
+    expect(find.widgetWithText(TextField, '🚀 Ship it !'), findsOneWidget);
+  });
+
+  testWidgets('éditeur : pack off → aucune puce de jargon', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    await store.updateSettings(store.settings.copyWith(infoPack: 0));
+    final today = DateTime.now();
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showEventEditor(ctx, store, initialDay: today, onOpenDay: (_) {}), child: const Text('ouvrir'))),
+    ))));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsNothing);
   });
 });
 }

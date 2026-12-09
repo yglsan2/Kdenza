@@ -331,6 +331,32 @@ class SettingsView extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ),
+          // Pack « expressions d'informaticien » : puces de jargon (Dev / DevOps /
+          // AdminSys) ajoutées à la fenêtre d'édition quand un pack est activé.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: SegmentedButton<int>(
+              key: const ValueKey('info_pack'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Off', style: TextStyle(fontSize: 11)), icon: Icon(Icons.code_off, size: 14)),
+                ButtonSegment(value: 1, label: Text('Dev', style: TextStyle(fontSize: 11)), icon: Icon(Icons.code, size: 14)),
+                ButtonSegment(value: 2, label: Text('DevOps', style: TextStyle(fontSize: 11)), icon: Icon(Icons.cloud_sync, size: 14)),
+                ButtonSegment(value: 3, label: Text('AdminSys', style: TextStyle(fontSize: 11)), icon: Icon(Icons.dns, size: 14)),
+                ButtonSegment(value: 5, label: Text('Musiciens', style: TextStyle(fontSize: 11)), icon: Icon(Icons.theater_comedy, size: 14), tooltip: 'Concert, spectacle, expo, vernissage, cachet, répét, boeuf, cours, Guso, ticket, entrée…'),
+                ButtonSegment(value: 4, label: Text('Tous', style: TextStyle(fontSize: 11)), icon: Icon(Icons.all_inclusive, size: 14)),
+              ],
+              selected: {s.infoPack},
+              onSelectionChanged: (sel) => store.updateSettings(s.copyWith(infoPack: sel.first)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Pack info : ajoute des puces de jargon (🐛 bug, 🚀 ship, 🐳 docker, ☸️ k8s, 🖥️ poste, 🎵 concert, 💰 cachet…) dans la fenêtre d’édition des tâches, selon le métier choisi. « Tous » = Dev + DevOps + AdminSys + Musiciens & Artistes. En mode « Complet », toutes les puces du pack actif sont proposées.',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ),
           _section(context, 'Horloge & fuseau horaire'),
           ListTile(
             leading: const Icon(Icons.schedule),

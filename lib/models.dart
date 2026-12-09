@@ -564,6 +564,7 @@ class PlannerSettings {
     this.clockOffsetMinutes = 0, // décalage manuel de l'horloge de l'app
     this.timeZoneName = '', // '' = fuseau local du téléphone
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
+    this.infoPack = 0, // pack jargon : 0 = off, 1 = Dev, 2 = DevOps, 3 = AdminSys, 4 = tous, 5 = Musiciens
     this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
     this.aiEnabled = false, // assistant IA optionnel — désactivé par défaut, 100 % local sinon
     this.aiProvider = 'gemini', // fournisseur IA : 'gemini' (Google, tier gratuit) ou 'mistral' (Paris, UE)
@@ -648,6 +649,8 @@ class PlannerSettings {
   final String alarmSoundName; // son de l'app (availableSounds) si mode 'app'
   final String alarmFilePath; // fichier audio perso si mode 'file'
   final bool widgetEnabled;
+  /// Pack jargon/emojis activé : 0 = off, 1 = Dev, 2 = DevOps, 3 = AdminSys, 4 = tous, 5 = Musiciens & Artistes.
+  final int infoPack;
   final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
 
   /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
@@ -733,6 +736,7 @@ class PlannerSettings {
     String? appTheme,
     bool? swipeGestures,
     bool? widgetEnabled,
+    int? infoPack,
     List<String>? culinaryPrefs,
     int? editorMode,
     int? clockOffsetMinutes,
@@ -813,6 +817,7 @@ class PlannerSettings {
         clockOffsetMinutes: clockOffsetMinutes?.clamp(-720, 720) ?? this.clockOffsetMinutes,
         timeZoneName: timeZoneName ?? this.timeZoneName,
         widgetEnabled: widgetEnabled ?? this.widgetEnabled,
+        infoPack: infoPack?.clamp(0, 5) ?? this.infoPack,
         culinaryPrefs: culinaryPrefs ?? this.culinaryPrefs,
       );
 
@@ -882,6 +887,7 @@ class PlannerSettings {
         'appTheme': appTheme,
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
+        'infoPack': infoPack,
         'culinaryPrefs': culinaryPrefs,
         'editorMode': editorMode,
         'clockOffsetMinutes': clockOffsetMinutes,
@@ -968,6 +974,7 @@ class PlannerSettings {
           return v ?? ((j['darkMode'] as bool? ?? true) ? 'purple_neon' : 'jour');
         })(),
         swipeGestures: j['swipeGestures'] as bool? ?? true,
+        infoPack: (j['infoPack'] is num) ? (j['infoPack'] as num).toInt().clamp(0, 5) : 0,
         widgetEnabled: j['widgetEnabled'] as bool? ?? true,
         culinaryPrefs: ((j['culinaryPrefs'] as List?) ?? const []).map((e) => e as String).toList(),
         editorMode: (j['editorMode'] is num) ? (j['editorMode'] as num).toInt().clamp(0, 2) : 1,
