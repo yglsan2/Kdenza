@@ -69,6 +69,13 @@ const uiSoundThemes = <String, String>{
   'piano': 'Piano — touches douces',
   'harpe': 'Harpe — touches pincées',
   'flute': 'Flûte — touches soufflées',
+  // Thèmes issus des packs gratuits téléchargés (Kenney = CC0, JDSherbert = gratuit) :
+  // sons réels de bibliothèque UI, mappés geste par geste (voir assets/sfx/NOTICE.txt).
+  'kenney': 'Classique Kenney (UI pro, CC0)',
+  'digital': 'Digital / électronique (Kenney, CC0)',
+  'pixel': 'Pixel 8-bit (JDSherbert)',
+  'scifi': 'Sci-Fi (JDSherbert)',
+  'bois': 'Bois / organique (JDSherbert)',
   'silence': '🔇 Silence (aucun son)',
 };
 
@@ -171,12 +178,13 @@ class SoundService {
       Safe.run('sound.onError', () => onError?.call(name, StateError('audio ignoré (test)')), quiet: true);
       return;
     }
-    final path = theme == 'classique' ? 'sfx/$name.mp3' : 'sfx/$theme/$name.mp3';
-    // Safe.runAsync : la création d'AudioPlayer peut échouer en async (plateforme
-    // sans audio, ex. tests) — l'erreur ne doit jamais fuiter hors de playUi.
+    // extension : .mp3 d'abord, .ogg ensuite (thèmes Kenney en ogg — Android
+    // lit l'Ogg Vorbis nativement ; si la plateforme refuse, repli classique)
+    final base = theme == 'classique' ? 'sfx/$name' : 'sfx/$theme/$name';
     await Safe.runAsync('playUi($name)', () async {
       _uiPlayer ??= AudioPlayer();
-      final ok = await _tryPlay(_uiPlayer!, path, name, vol);
+      var ok = await _tryPlay(_uiPlayer!, '$base.mp3', name, vol);
+      if (!ok) ok = await _tryPlay(_uiPlayer!, '$base.ogg', name, vol);
       if (!ok && theme != 'classique') {
         log.info('repli du thème "$theme" vers "classique" pour "$name"');
         _uiPlayer ??= AudioPlayer();

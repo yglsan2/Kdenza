@@ -74,3 +74,13 @@ retiree a la conversion (-vn) pour alleger les MP3.
 Restrictions de la licence respectees : les sons sont incorpores a un
 projet fini (l'application Kdanz) — ils ne sont pas redistribues en tant
 que banque de sons autonome — et ne servent a aucun entrainement d'IA.
+
+--- Thèmes ajoutés (packs gratuits téléchargés le 09/12/2026) ---
+
+* kenney/ et digital/ : Kenney.nl « Interface Sounds » + « Digital Audio »
+  Licence CC0 (domaine public) — voir kenney_interface-sounds/License.txt.
+  https://kenney.nl
+
+* pixel/, scifi/, bois/ : packs UI gratuits de JDSherbert
+  (Pixel UI SFX, Sci Fi UI SFX, Wooden UI SFX — utilisation commerciale
+  autorisée, crédit apprécié) — https://jdsherbert.itch.io

@@ -32,6 +32,7 @@ import 'package:agenda_libre/views/panels.dart' show showRemindersSheet;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
+import 'dart:typed_data';
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -860,23 +861,33 @@ group('thèmes nommés', () {
       if (theme == 'silence') continue; // thème « aucun son » : aucun asset par définition
       for (final name in uiSounds.keys) {
         test('asset présent et valide : $theme/$name', () async {
-          final path = theme == 'classique' ? 'assets/sfx/$name.mp3' : 'assets/sfx/$theme/$name.mp3';
-          final data = await rootBundle.load(path);
+          // thème mp3 ou ogg (thèmes Kenney) : on accepte les deux formats
+          final base = theme == 'classique' ? 'assets/sfx/$name' : 'assets/sfx/$theme/$name';
+          late ByteData data;
+          var path = '$base.mp3';
+          try {
+            data = await rootBundle.load(path);
+          } catch (_) {
+            path = '$base.ogg';
+            data = await rootBundle.load(path);
+          }
           expect(data.lengthInBytes, greaterThan(1000), reason: '$path trop petit ou absent');
           final b = data.buffer.asUint8List();
           final isMp3 = (b[0] == 0x49 && b[1] == 0x44 && b[2] == 0x33) || // "ID3"
               (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0); // synchro trame MPEG
-          expect(isMp3, isTrue, reason: '$path n’est pas un MP3 valide');
+          final isOgg = b[0] == 0x4F && b[1] == 0x67 && b[2] == 0x67 && b[3] == 0x53; // "OggS"
+          expect(isMp3 || isOgg, isTrue, reason: '$path n’est ni un MP3 ni un OGG valide');
         });
       }
     }
 
-    test('thème par défaut « doux » (classique HQ), 9 sons, 17 thèmes (dont Silence)', () {
+    test('thème par défaut « doux » (classique HQ), 9 sons, 22 thèmes (dont Silence)', () {
       expect(PlannerSettings().uiSoundTheme, 'doux');
       expect(uiSoundThemes.keys, contains('classique'));
       expect(uiSoundThemes.keys, containsAll(['marimba', 'vibra', 'carillon', 'piano', 'harpe', 'flute', 'silence']));
+      expect(uiSoundThemes.keys, containsAll(['kenney', 'digital', 'pixel', 'scifi', 'bois']));
       expect(uiSounds.length, 9);
-      expect(uiSoundThemes.length, 17);
+      expect(uiSoundThemes.length, 22);
     });
 
     test('playUi ne plante jamais (son inconnu, sons coupés)', () async {

@@ -21,18 +21,20 @@ Future<void> updateHomeWidget() async {
     final evs = store.eventsOn(today);
     final title = 'Kdenza — ${DateFormat('EEEE d MMM', 'fr').format(today)}';
     final buf = StringBuffer();
-    // ligne « Maintenant » façon Ezenda : prochain créneau + temps libre
-    final next = nextTimedEventAfter(now, store.visibleEvents);
-    if (next != null) {
-      final start = next.startMinutes!;
-      final inMin = DateTime(next.date.year, next.date.month, next.date.day)
-          .add(Duration(minutes: start))
-          .difference(now)
-          .inMinutes;
-      buf.writeln('⏭ ${next.title} à ${(start ~/ 60).toString().padLeft(2, '0')}:${(start % 60).toString().padLeft(2, '0')} (dans ${inMin ~/ 60} h ${inMin % 60} min)');
+    // « 3 prochains blocs » : les 3 prochains créneaux horaires à venir
+    final upcoming = nextTimedEventsAfter(now, store.visibleEvents, 3);
+    if (upcoming.isNotEmpty) {
+      buf.writeln('⏭ Prochains blocs :');
+      for (final e in upcoming) {
+        final start = e.startMinutes!;
+        final end = e.endMinutes;
+        final hm = (int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+        final when = DateFormat('EEE d MMM', 'fr').format(e.date);
+        buf.writeln('${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}$when · ${hm(start)}${end != null ? '–${hm(end)}' : ''}  ${e.title}');
+      }
     } else {
       final free = freeMinutesUntilNext(now, evs);
-      buf.writeln('⏳ Temps libre restant : ${free ~/ 60} h ${free % 60} min');
+      buf.writeln('⏳ Rien de prévu bientôt — temps libre restant : ${free ~/ 60} h ${free % 60} min');
     }
     if (evs.isEmpty) {
       buf.writeln('Rien de prévu aujourd’hui ✨');

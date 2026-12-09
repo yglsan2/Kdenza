@@ -5,6 +5,25 @@ import 'recurrence.dart';
 /// prochain créneau, temps libre restant, charge de la journée, top tâches.
 /// 100 % local et déterministe (aucun cloud).
 
+/// Les [count] prochains événements horaires strictement après [now]
+/// (tous jours confondus, triés par date/heure de début) — utilisé par le
+/// widget d'écran d'accueil (« 3 prochains blocs »). Pur et testable.
+List<PlannerEvent> nextTimedEventsAfter(DateTime now, List<PlannerEvent> events, int count) {
+  final upcoming = events
+      .where((e) => !e.isTask && e.startMinutes != null)
+      .where((e) {
+    final start = DateTime(e.date.year, e.date.month, e.date.day).add(Duration(minutes: e.startMinutes!));
+    return start.isAfter(now);
+  })
+      .toList()
+    ..sort((a, b) {
+      final da = DateTime(a.date.year, a.date.month, a.date.day).add(Duration(minutes: a.startMinutes!));
+      final db = DateTime(b.date.year, b.date.month, b.date.day).add(Duration(minutes: b.startMinutes!));
+      return da.compareTo(db);
+    });
+  return upcoming.take(count).toList();
+}
+
 /// Prochain événement horaire strictement après [now] (tous jours confondus).
 PlannerEvent? nextTimedEventAfter(DateTime now, List<PlannerEvent> events) {
   final upcoming = events

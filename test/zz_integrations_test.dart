@@ -13,6 +13,11 @@ import 'package:agenda_libre/integrations/links.dart';
 import 'package:agenda_libre/integrations/dev_api.dart';
 import 'package:agenda_libre/integrations/dev_key_local.dart';
 import 'package:agenda_libre/sync/realtime.dart';
+import 'package:agenda_libre/engine.dart';
+import 'package:agenda_libre/integrations/dev_sync.dart';
+import 'package:agenda_libre/sounds.dart';
+import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -242,6 +247,66 @@ void main() {
       expect(RealtimeService.wsUrl(), startsWith('wss://'));
       expect(RealtimeService.wsUrl(), contains('/realtime/v1/websocket'));
       expect(RealtimeService.wsUrl(), contains('apikey='));
+    });
+  });
+
+  group('Widget écran d’accueil : 3 prochains blocs (pur)', () {
+    final now = DateTime(2026, 5, 4, 10, 0); // lundi 10h00
+    PlannerEvent ev(String id, int day, int start, [int? end]) => PlannerEvent(
+          id: id, title: 'Bloc $id', date: DateTime(2026, 5, day), startMinutes: start, endMinutes: end ?? start + 60,
+        );
+
+    test('nextTimedEventsAfter renvoie les 3 prochains créneaux triés, tâches exclues', () {
+      final events = [
+        ev('passé', 4, 8 * 60), // avant now → exclu
+        ev('encours', 4, 9 * 60, 11 * 60), // début < now → exclu
+        ev('a', 4, 11 * 60),
+        PlannerEvent(id: 'tache', title: 'Tâche sans heure', date: DateTime(2026, 5, 4)), // tâche → exclue
+        ev('b', 4, 14 * 60),
+        ev('c', 5, 9 * 60),
+        ev('d', 6, 9 * 60),
+      ];
+      final next = nextTimedEventsAfter(now, events, 3);
+      expect(next.map((e) => e.id), ['a', 'b', 'c']);
+    });
+
+    test('moins de 3 blocs à venir → renvoie ce qui existe', () {
+      final next = nextTimedEventsAfter(now, [ev('x', 4, 12 * 60)], 3);
+      expect(next, hasLength(1));
+      expect(nextTimedEventsAfter(now, [], 3), isEmpty);
+    });
+  });
+
+  group('Auto-cochage dev : tickets fermés à distance (pur)', () {
+    test('un ticket local absent de la liste des ouverts est à cocher', () {
+      const open = [DevTicket(id: 'gh-1', service: 'github', title: 't', url: 'u', state: 'open')];
+      final closed = ticketsClosedRemotely(['gh-1', 'gh-2', 'lin-ABC-9', 'autre-id', 'gh-3'], open);
+      expect(closed, containsAll(['gh-2', 'lin-ABC-9', 'gh-3']));
+      expect(closed, isNot(contains('gh-1')));
+      expect(closed, isNot(contains('autre-id'))); // pas un ticket dev → ignoré
+    });
+  });
+
+  group('Thèmes sonores : les 5 nouveaux thèmes sont enregistrés et embarqués', () {
+    test('uiSoundThemes contient kenney, digital, pixel, scifi, bois + silence', () {
+      for (final k in ['kenney', 'digital', 'pixel', 'scifi', 'bois', 'silence', 'classique']) {
+        expect(uiSoundThemes.containsKey(k), isTrue, reason: 'thème $k manquant');
+      }
+    });
+
+    testWidgets('chaque nouveau thème embarque bien ses 9 gestes (assets lisibles)', (tester) async {
+      const gestes = ['click', 'swipe', 'drag', 'drop', 'pickup', 'confirm', 'tick', 'error', 'toggle'];
+      for (final theme in ['kenney', 'digital', 'pixel', 'scifi', 'bois']) {
+        for (final g in gestes) {
+          ByteData? data;
+          try {
+            data = await rootBundle.load('assets/sfx/$theme/$g.mp3'); // thème mp3
+          } catch (_) {
+            data = await rootBundle.load('assets/sfx/$theme/$g.ogg'); // thème ogg (Kenney)
+          }
+          expect(data.lengthInBytes, greaterThan(0), reason: 'asset $theme/$g illisible');
+        }
+      }
     });
   });
 }

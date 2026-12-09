@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -12,6 +13,7 @@ import 'palette.dart';
 import 'store.dart';
 import 'sync/sync_service.dart';
 import 'sync/realtime.dart';
+import 'integrations/dev_sync.dart';
 import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
@@ -59,6 +61,9 @@ void main() async {
         exportState: () => store.exportBackup(),
         importState: (raw) => store.importBackup(raw),
       ));
+  // Auto-cochage : un ticket GitHub/Linear passé « done » coche le bloc Kdenza
+  // (poll 5 min, seulement si un token dev est configuré).
+  await Safe.runAsync('devsync.start', () => DevSyncService.instance.start(store));
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
   // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
   SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);
@@ -68,6 +73,13 @@ void main() async {
   // faire planter l'app.
   store.addListener(() {
     Safe.run('updateHomeWidget', () {
+      if (store.settings.widgetEnabled) updateHomeWidget();
+    }, quiet: true);
+  });
+  // Rafraîchissement périodique du widget (toutes les 15 min) pour que l'heure
+  // « maintenant » et les 3 prochains blocs restent à jour même app fermée.
+  Timer.periodic(const Duration(minutes: 15), (_) {
+    Safe.run('updateHomeWidget.periodic', () {
       if (store.settings.widgetEnabled) updateHomeWidget();
     }, quiet: true);
   });

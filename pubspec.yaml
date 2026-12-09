@@ -91,6 +91,11 @@ flutter:
     - assets/sfx/piano/
     - assets/sfx/harpe/
     - assets/sfx/flute/
+    - assets/sfx/kenney/
+    - assets/sfx/digital/
+    - assets/sfx/pixel/
+    - assets/sfx/scifi/
+    - assets/sfx/bois/
     - assets/legal/LICENSE.txt
 
 
