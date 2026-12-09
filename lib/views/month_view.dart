@@ -76,7 +76,7 @@ class _MonthViewState extends State<MonthView> {
       final c = store.eventsOn(day).length;
       if (c > busiestCount) {
         busiestCount = c;
-        busiestLabel = '${DateFormat('E d', 'fr').format(day)} ($c)';
+        busiestLabel = '${DateFormat('E d', gLocale).format(day)} ($c)';
       }
     }
 
@@ -97,7 +97,7 @@ class _MonthViewState extends State<MonthView> {
                     });
                   },
                   child: Text(
-                    DateFormat('MMMM yyyy', 'fr').format(first),
+                    DateFormat('MMMM yyyy', gLocale).format(first),
                     style: Theme.of(context).textTheme.titleMedium,
                     textAlign: TextAlign.center,
                   ),
@@ -106,7 +106,7 @@ class _MonthViewState extends State<MonthView> {
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Mois suivant'), onPressed: () => _shiftMonth(1)),
               // bascule grille time-blocking ↔ liste agenda du mois
               IconButton(
-                tooltip: _listMode ? 'Vue grille (blocs horaires)' : 'Vue liste (agenda du mois)',
+                tooltip: _listMode ? 'Vue grille (blocs horaires)' : T('Vue liste (agenda du mois)'),
                 icon: Icon(_listMode ? Icons.grid_view : Icons.view_agenda),
                 onPressed: () {
                   HapticFeedback.selectionClick();
@@ -125,8 +125,8 @@ class _MonthViewState extends State<MonthView> {
             runSpacing: 2,
             children: [
               _statChip(context, Icons.event, '${monthEvents.where((e) => !e.isTask).length} bloc(s)'),
-              if (monthTasks.isNotEmpty) _statChip(context, Icons.check_circle_outline, 'tâches $doneTasks/${monthTasks.length}'),
-              if (busiestLabel != null && busiestCount > 0) _statChip(context, Icons.whatshot, 'jour le plus chargé : $busiestLabel'),
+              if (monthTasks.isNotEmpty) _statChip(context, Icons.check_circle_outline, '${T('tâches ')}$doneTasks/${monthTasks.length}'),
+              if (busiestLabel != null && busiestCount > 0) _statChip(context, Icons.whatshot, '${T('jour le plus chargé : ')}$busiestLabel'),
             ],
           ),
         ),
@@ -141,7 +141,7 @@ class _MonthViewState extends State<MonthView> {
                   child: Center(
                     child: Text(
                       // en-tête façon calendrier classique : une seule lettre L M M J V S D
-                      DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                      DateFormat('E', gLocale).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
                       // en-tête coloré de la couleur du jour (UX bloc)
                       style: TextStyle(fontSize: 12 * s.fontScale, color: Color(s.weekdayColor(wd)), fontWeight: FontWeight.w800),
                     ),
@@ -378,7 +378,7 @@ class _MonthViewState extends State<MonthView> {
               children: [
                 Row(children: [
                   Text(
-                    '${DateFormat('EEEE d MMM', 'fr').format(day)}${isToday(day) ? ' · aujourd’hui' : ''}',
+                    '${DateFormat('EEEE d MMM', gLocale).format(day)}${isToday(day) ? T(' · aujourd’hui') : ''}',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12 * s.fontScale, color: dayColor),
                   ),
                   const Spacer(),
@@ -411,21 +411,21 @@ class _MonthViewState extends State<MonthView> {
 /// ============================================================================
 String? frenchHolidayName(DateTime day) {
   String? name;
-  if (day.month == 1 && day.day == 1) name = 'Jour de l’an';
-  if (day.month == 5 && day.day == 1) name = 'Fête du Travail';
-  if (day.month == 5 && day.day == 8) name = 'Victoire 1945';
-  if (day.month == 7 && day.day == 14) name = 'Fête nationale';
+  if (day.month == 1 && day.day == 1) name = T('Jour de l’an');
+  if (day.month == 5 && day.day == 1) name = T('Fête du Travail');
+  if (day.month == 5 && day.day == 8) name = T('Victoire 1945');
+  if (day.month == 7 && day.day == 14) name = T('Fête nationale');
   if (day.month == 8 && day.day == 15) name = 'Assomption';
   if (day.month == 11 && day.day == 1) name = 'Toussaint';
-  if (day.month == 11 && day.day == 11) name = 'Armistice 1918';
-  if (day.month == 12 && day.day == 25) name = 'Noël';
+  if (day.month == 11 && day.day == 11) name = T('Armistice 1918');
+  if (day.month == 12 && day.day == 25) name = T('Noël');
   if (name != null) return name;
   // Pâques (Meeus) + jours mobiles
   final easter = _easterSunday(day.year);
   final mobile = <DateTime, String>{
-    DateTime(day.year, easter.month, easter.day + 1): 'Lundi de Pâques',
+    DateTime(day.year, easter.month, easter.day + 1): T('Lundi de Pâques'),
     DateTime(day.year, easter.month, easter.day + 39): 'Ascension',
-    DateTime(day.year, easter.month, easter.day + 50): 'Lundi de Pentecôte',
+    DateTime(day.year, easter.month, easter.day + 50): T('Lundi de Pentecôte'),
   };
   return mobile[DateTime(day.year, day.month, day.day)];
 }

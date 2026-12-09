@@ -92,10 +92,10 @@ class _QuickAddBarState extends State<QuickAddBar> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(created.length > 1
-              ? '${created.length} entrées ajoutées ✓'
+              ? '${created.length}${T(' entrées ajoutées ✓')}'
               : first.startMinutes != null
-                  ? 'Ajouté : ${first.title} — ${first.startMinutes! ~/ 60}h${(first.startMinutes! % 60).toString().padLeft(2, '0')}'
-                  : 'Ajouté : ${first.title}'),
+                  ? '${T('Ajouté : ')}${first.title} — ${first.startMinutes! ~/ 60}h${(first.startMinutes! % 60).toString().padLeft(2, '0')}'
+                  : '${T('Ajouté : ')}${first.title}'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -130,7 +130,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
                     ? const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFFFB300))
                     : const Icon(Icons.bolt, size: 16),
                 hintText: store.settings.aiEnabled
-                    ? 'Ajout rapide (IA activée) : « réviser le dossier demain matin pendant 2h »…'
+                    ? T('Ajout rapide (IA activée) : « réviser le dossier demain matin pendant 2h »…')
                     : 'Ajout rapide : « dentiste jeu 14h »…',
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

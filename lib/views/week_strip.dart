@@ -124,7 +124,7 @@ class _DayRect extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase(),
+                DateFormat('E', gLocale).format(day).substring(0, 1).toUpperCase(),
                 style: TextStyle(
                   fontSize: 11.5 * fontScale,
                   fontWeight: FontWeight.w800,

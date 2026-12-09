@@ -1,4 +1,5 @@
 // ============================================================================
+import '../i18n.dart';
 // Intégrations LÉGÈRES (pas de mini-Jira dans l'agenda) :
 //
 //  • VISIO : génération de lien en un clic (Google Meet, Zoom, Microsoft
@@ -42,11 +43,11 @@ LinkInfo classifyUrl(String url) {
   String emoji;
   String label;
   if (u.contains('meet.google.com')) {
-    svc = 'meet'; emoji = '🎥'; label = 'Google Meet';
+    svc = 'meet'; emoji = '🎥'; label = T('Google Meet');
   } else if (u.contains('zoom.us')) {
     svc = 'zoom'; emoji = '🎥'; label = 'Zoom';
   } else if (u.contains('teams.microsoft.com') || u.contains('teams.live.com') || u.startsWith('msteams://')) {
-    svc = 'teams'; emoji = '🎥'; label = 'Microsoft Teams';
+    svc = 'teams'; emoji = '🎥'; label = T('Microsoft Teams');
   } else if (u.contains('github.com')) {
     svc = 'github'; emoji = '🐙'; label = 'GitHub';
   } else if (u.contains('gitlab')) {

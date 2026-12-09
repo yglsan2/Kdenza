@@ -73,6 +73,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../log.dart';
 import '../models.dart';
 import 'sync_service.dart';
+import '../i18n.dart';
 
 /// Un commentaire laissé sur un événement partagé.
 class ShareComment {
@@ -111,7 +112,7 @@ class ShareService {
   bool _ok(http.Response r, String what) {
     if (r.statusCode >= 400) {
       log.warn('share.$what HTTP ${r.statusCode}');
-      status = 'Échec (HTTP ${r.statusCode})';
+      status = '${T('Échec (HTTP ')}${r.statusCode})';
       return false;
     }
     return true;
@@ -130,11 +131,11 @@ class ShareService {
               headers: _h, body: jsonEncode({'code': code, 'owner_id': SyncService.instance.uid, 'label': label}))
           .timeout(const Duration(seconds: 20));
       if (!_ok(r, 'createCode')) return null;
-      status = 'Code créé ✓';
+      status = T('Code créé ✓');
       return code;
     } catch (e) {
       log.warn('share.createCode', e);
-      status = 'Hors ligne — réessaie plus tard';
+      status = T('Hors ligne — réessaie plus tard');
       return null;
     }
   }
@@ -175,7 +176,7 @@ class ShareService {
     if (!ready) return null;
     final c = normalizeCode(code);
     if (c.length < 4) {
-      status = 'Code trop court';
+      status = T('Code trop court');
       return null;
     }
     try {
@@ -186,15 +187,15 @@ class ShareService {
       if (!_ok(r, 'join')) return null;
       final ownerId = r.body.replaceAll('"', '').trim();
       if (ownerId.isEmpty || ownerId == 'null') {
-        status = 'Code invalide ✗';
+        status = T('Code invalide ✗');
         return null;
       }
       await _addOwner(ownerId);
-      status = 'Planning rejoint ✓';
+      status = T('Planning rejoint ✓');
       return ownerId;
     } catch (e) {
       log.warn('share.join', e);
-      status = 'Hors ligne — réessaie plus tard';
+      status = T('Hors ligne — réessaie plus tard');
       return null;
     }
   }
@@ -278,7 +279,7 @@ class ShareService {
         log.warn('share.pull', e);
       }
     }
-    status = n > 0 ? '$n planning(s) partagé(s) à jour ✓' : 'Rien de neuf';
+    status = n > 0 ? '$n${T(' planning(s) partagé(s) à jour ✓')}' : T('Rien de neuf');
     return n;
   }
 
@@ -308,12 +309,12 @@ class ShareService {
           .post(Uri.parse('$_base/rest/v1/kdanza_comments'), headers: _h, body: jsonEncode({
             'owner_id': ownerId,
             'event_id': eventId,
-            'author': SyncService.instance.email ?? 'invité',
+            'author': SyncService.instance.email ?? T('invité'),
             'body': body.trim(),
           }))
           .timeout(const Duration(seconds: 20));
       final ok = _ok(r, 'addComment');
-      if (ok) status = 'Commentaire envoyé ✓';
+      if (ok) status = T('Commentaire envoyé ✓');
       return ok;
     } catch (e) {
       log.warn('share.addComment', e);

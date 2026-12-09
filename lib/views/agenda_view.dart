@@ -98,9 +98,9 @@ class _AgendaViewState extends State<AgendaView> {
             ),
             Expanded(
               child: Text(
-                'Semaine ${DateFormat('w', 'fr').format(_weekStart(_page))} · '
-                '${DateFormat('d MMM', 'fr').format(_weekStart(_page))} – '
-                '${DateFormat('d MMM y', 'fr').format(addDays(_weekStart(_page), 6))}',
+                'Semaine ${DateFormat('w', gLocale).format(_weekStart(_page))} · '
+                '${DateFormat('d MMM', gLocale).format(_weekStart(_page))} – '
+                '${DateFormat('d MMM y', gLocale).format(addDays(_weekStart(_page), 6))}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
@@ -208,9 +208,9 @@ class _AgendaViewState extends State<AgendaView> {
                 Flexible(
                   child: Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: '${_cap(DateFormat('EEEE', 'fr').format(day))} ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: dayColor)),
-                      TextSpan(text: DateFormat('d MMM', 'fr').format(day).replaceAll('.', ''), style: TextStyle(fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
-                      if (isToday) const TextSpan(text: ' · aujourd’hui', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                      TextSpan(text: '${_cap(DateFormat('EEEE', gLocale).format(day))} ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: dayColor)),
+                      TextSpan(text: DateFormat('d MMM', gLocale).format(day).replaceAll('.', ''), style: TextStyle(fontSize: 11, color: dark ? Colors.white70 : Colors.black54)),
+                      if (isToday) TextSpan(text: T(' · aujourd’hui'), style: TextStyle(fontSize: 9, color: Colors.grey)),
                     ]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -313,8 +313,8 @@ class _AgendaViewState extends State<AgendaView> {
                     Expanded(
                       child: Text(
                         _miniCalWeekMode
-                            ? 'Semaine ${DateFormat('w', 'fr').format(weekStart)} · ${DateFormat('d MMM', 'fr').format(weekStart)}'
-                            : DateFormat('MMMM yyyy', 'fr').format(month),
+                            ? 'Semaine ${DateFormat('w', gLocale).format(weekStart)} · ${DateFormat('d MMM', gLocale).format(weekStart)}'
+                            : DateFormat('MMMM yyyy', gLocale).format(month),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -330,7 +330,7 @@ class _AgendaViewState extends State<AgendaView> {
                     return Expanded(
                       child: Center(
                         child: Text(
-                          DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                          DateFormat('E', gLocale).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
                           style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Color(s.weekdayColor(wd))),
                         ),
                       ),
@@ -383,7 +383,7 @@ class _AgendaViewState extends State<AgendaView> {
           Expanded(
             child: Column(children: [
               Text(
-                DateFormat('E', 'fr').format(d).substring(0, 1).toUpperCase(),
+                DateFormat('E', gLocale).format(d).substring(0, 1).toUpperCase(),
                 style: TextStyle(fontSize: 7, fontWeight: FontWeight.w700, color: Color(s.weekdayColor(d.weekday))),
               ),
               const SizedBox(height: 2),
@@ -428,7 +428,7 @@ class _AgendaViewState extends State<AgendaView> {
     final isToday = isSameDay(day, today);
     final special = day.weekday == 7 || frenchHolidayName(day) != null;
     // jour d'un autre mois : « L30 » (lettre + numéro) en grisé
-    final label = inMonth ? '${day.day}' : '${DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase()}${day.day}';
+    final label = inMonth ? '${day.day}' : '${DateFormat('E', gLocale).format(day).substring(0, 1).toUpperCase()}${day.day}';
     return InkWell(
       borderRadius: BorderRadius.circular(3),
       onTap: () {

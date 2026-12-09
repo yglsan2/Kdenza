@@ -27,7 +27,7 @@ class WeekTemplatesTab extends StatelessWidget {
               icon: const Icon(Icons.save_outlined, size: 16),
               label:  Text(T('Enregistrer cette semaine')),
               onPressed: () async {
-                final ctrl = TextEditingController(text: 'Semaine type');
+                final ctrl = TextEditingController(text: T('Semaine type'));
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
@@ -58,7 +58,7 @@ class WeekTemplatesTab extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.view_week),
             title: Text(n),
-            subtitle: Text('${store.weekTemplates[n]!.length} événement(s)'),
+            subtitle: Text('${store.weekTemplates[n]!.length}${T(' événement(s)')}'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -68,7 +68,7 @@ class WeekTemplatesTab extends StatelessWidget {
                   onPressed: () async {
                     final count = await store.applyWeekTemplate(n, weekStart);
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$count événement(s) copiés ✓')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$count${T(' événement(s) copiés ✓')}')));
                     }
                   },
                 ),
@@ -109,7 +109,7 @@ class RemindersTab extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.notifications_active_outlined),
             title: Text(e.title),
-            subtitle: Text('${DateFormat('EEE d MMM', 'fr').format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24h)} · rappel ${formatReminder(e.reminderMinutes)} avant'),
+            subtitle: Text('${DateFormat('EEE d MMM', gLocale).format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24h)} · rappel ${formatReminder(e.reminderMinutes)} avant'),
             onTap: () => showEventEditor(context, store, event: e, onOpenDay: (_) {}),
           ),
       ],

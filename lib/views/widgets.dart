@@ -358,7 +358,7 @@ class EventTile extends StatelessWidget {
                       // progression de la checklist : ex. « ☑ 2/4 »
                       if (event.subtasks.isNotEmpty)
                         Text(
-                          '☑ ${event.subtaskProgress.$1}/${event.subtaskProgress.$2} sous-tâches',
+                          '☑ ${event.subtaskProgress.$1}/${event.subtaskProgress.$2}${T(' sous-tâches')}',
                           style: TextStyle(fontSize: 10 * s.fontScale * zoom, color: Colors.black54),
                         ),
                     ],
@@ -369,12 +369,12 @@ class EventTile extends StatelessWidget {
                 // 📎 au moins une pièce jointe (photo / image / fichier)
                 if (event.attachments.isNotEmpty)
                   Tooltip(
-                    message: '${event.attachments.length} pièce(s) jointe(s) — voir dans la fiche (tap)',
+                    message: '${event.attachments.length}${T(' pièce(s) jointe(s) — voir dans la fiche (tap)')}',
                     child: const Icon(Icons.attach_file, size: 11, color: Colors.black45),
                   ),
                 if (event.reminderMinutes != null)
                   Tooltip(
-                    message: 'Rappel ${formatReminder(event.reminderMinutes)} avant le début',
+                    message: 'Rappel ${formatReminder(event.reminderMinutes)}${T(' avant le début')}',
                     child: const Icon(Icons.notifications_active_outlined, size: 11, color: Colors.black45),
                   ),
               ],
@@ -397,7 +397,7 @@ class EventTile extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: Text('Éditer « ${event.title} »'),
+              title: Text('${T('Éditer « ')}${event.title} »'),
               onTap: () { Navigator.pop(ctx); onTap?.call(); },
             ),
             // découper une grosse tâche en sous-blocs répartis sur la semaine
@@ -411,7 +411,7 @@ class EventTile extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (dctx) => AlertDialog(
-                    title: Text('Découper « ${event.title} »'),
+                    title: Text('${T('Découper « ')}${event.title} »'),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -431,7 +431,7 @@ class EventTile extends StatelessWidget {
                   final created = await store.splitTaskIntoBlocks(event.title, n.clamp(2, 10), m.clamp(15, 240));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${created.length} bloc(s) créé(s) sur les prochains jours ✓'), duration: const Duration(seconds: 2)),
+                      SnackBar(content: Text('${created.length}${T(' bloc(s) créé(s) sur les prochains jours ✓')}'), duration: const Duration(seconds: 2)),
                     );
                   }
                 }
@@ -440,7 +440,7 @@ class EventTile extends StatelessWidget {
             if (event.isTask) ...[
               ListTile(
                 leading: Icon(event.done ? Icons.check_box_outline_blank : Icons.check_box_outlined),
-                title: Text(event.done ? 'Marquer non fait' : 'Marquer fait'),
+                title: Text(event.done ? 'Marquer non fait' : T('Marquer fait')),
                 onTap: () { Navigator.pop(ctx); store.toggleDone(event.id); },
               ),
               ListTile(
@@ -508,7 +508,7 @@ class _EmojiPickerSheet extends StatefulWidget {
 
 class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
   final _search = TextEditingController();
-  String _cat = 'Récents';
+  String _cat = T('Récents');
 
   @override
   void dispose() {
@@ -531,10 +531,10 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
     final searching = query.isNotEmpty;
     final shown = searching
         ? searchEmojis(query)
-        : _cat == 'Récents'
-            ? (recents.isNotEmpty ? recents : emojiCategories['Travail & études']!)
+        : _cat == T('Récents')
+            ? (recents.isNotEmpty ? recents : emojiCategories[T('Travail & études')]!)
             : (emojiCategories[_cat] ?? emojiCategories.values.first);
-    final cats = ['Récents', ...emojiCategories.keys];
+    final cats = [T('Récents'), ...emojiCategories.keys];
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -576,7 +576,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Text(c, style: const TextStyle(fontSize: 12)),
+                          label: Text(T(c), style: const TextStyle(fontSize: 12)),
                           selected: _cat == c,
                           onSelected: (_) => setState(() => _cat = c),
                         ),
@@ -588,7 +588,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  shown.isEmpty ? 'Aucun emoji pour « $query »' : '${shown.length} résultat(s) pour « $query »',
+                  shown.isEmpty ? 'Aucun emoji pour « $query »' : '${shown.length}${T(' résultat(s) pour « ')}$query »',
                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ),
@@ -897,7 +897,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     await widget.store.addUserProduct(name, emoji: emoji, color: color, category: category);
     if (widget.store.userProducts.length > before && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('💾 « $name » mémorisé dans « ⭐ Mes produits »'),
+        content: Text('💾 « $name${T(' » mémorisé dans « ⭐ Mes produits »')}'),
         duration: const Duration(seconds: 2),
       ));
     }
@@ -923,7 +923,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     }
     if (ctx.mounted) {
       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-        content: Text('${items.length} produit(s) ajouté(s) à la boîte de réception${_shop != null ? ' (${_shop!.name})' : ''}'),
+        content: Text('${items.length}${T(' produit(s) ajouté(s) à la boîte de réception')}${_shop != null ? ' (${_shop!.name})' : ''}'),
         duration: const Duration(seconds: 2),
       ));
     }
@@ -1087,7 +1087,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           dense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
           leading: Text(c.emoji, style: const TextStyle(fontSize: 22)),
-          title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(T(c.name), style: const TextStyle(fontWeight: FontWeight.w700)),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             if (_selected.any((p) => c.products.contains(p)))
               Chip(
@@ -1159,7 +1159,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
               );
               },
               child: FilterChip(
-                label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${p.name}', style: const TextStyle(fontSize: 12)),
+                label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${T(p.name)}', style: const TextStyle(fontSize: 12)),
                 selected: _selected.contains(p.name),
                 selectedColor: (p.color != null ? Color(p.color!) : accent).withValues(alpha: 0.30),
                 checkmarkColor: p.color != null ? Color(p.color!) : accent,
@@ -1182,7 +1182,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ListTile(
           dense: true,
           leading: const Icon(Icons.add_circle_outline),
-          title: Text(_shop == null ? 'Ajouter un produit personnalisé…' : 'Ajouter un produit perso à « ${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(_shop == null ? 'Ajouter un produit personnalisé…' : '${T('Ajouter un produit perso à « ')}${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle:  Text(T('nom + émoji + pastille de couleur + rubrique au choix')),
           onTap: () {
             SoundService.instance.playUi('click');
@@ -1263,7 +1263,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                 decoration:  InputDecoration(labelText: T('Rubrique'), isDense: true, border: OutlineInputBorder()),
                 items: [
                   for (final c in productCatalog)
-                    DropdownMenuItem<String>(value: c.name, child: Text('${c.emoji} ${c.name}')),
+                    DropdownMenuItem<String>(value: c.name, child: Text('${c.emoji} ${T(c.name)}')),
                 ],
                 onChanged: (v) => setState(() => category = v),
               ),
@@ -1317,7 +1317,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         children: [
           for (final p in c.products)
             FilterChip(
-              label: Text(p, style: const TextStyle(fontSize: 12)),
+              label: Text(T(p), style: const TextStyle(fontSize: 12)),
               selected: _selected.contains(p),
               selectedColor: accent.withValues(alpha: 0.30),
               checkmarkColor: accent,
@@ -1336,7 +1336,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           // produits perso de cette rubrique : émoji + couleur perso
           for (final p in perso)
             FilterChip(
-              label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${p.name}', style: const TextStyle(fontSize: 12)),
+              label: Text('${p.emoji != null ? '${p.emoji} ' : ''}${T(p.name)}', style: const TextStyle(fontSize: 12)),
               selected: _selected.contains(p.name),
               selectedColor: (p.color != null ? Color(p.color!) : accent).withValues(alpha: 0.30),
               checkmarkColor: p.color != null ? Color(p.color!) : accent,
@@ -1405,18 +1405,18 @@ class _EventDetailSheet extends StatelessWidget {
         final shop = store.shopOf(e.shopId);
         final color = e.customColor != null ? Color(e.customColor!) : (cat != null ? Color(cat.color) : const Color(0xFF90A4AE));
         final dark = Theme.of(context).brightness == Brightness.dark;
-        final dayLabel = DateFormat('EEEE d MMM', 'fr').format(e.date);
+        final dayLabel = DateFormat('EEEE d MMM', gLocale).format(e.date);
         final timeLabel = e.startMinutes == null
-            ? 'Tâche (hors planning)'
+            ? T('Tâche (hors planning)')
             : '${fmtTime(context, e.startMinutes!, s.use24h)}${e.endMinutes != null ? ' – ${fmtTime(context, e.endMinutes!, s.use24h)}' : ''}';
         final recLabel = switch (e.recurrence.freq) {
           RecurrenceFreq.none => null,
           RecurrenceFreq.daily => '🔁 Tous les jours',
           RecurrenceFreq.weekly => '🔁 Chaque semaine',
           RecurrenceFreq.monthly => '🔁 Chaque mois',
-          RecurrenceFreq.yearly => '🔁 Chaque année',
+          RecurrenceFreq.yearly => T('🔁 Chaque année'),
         };
-        final ownerLabel = e.owner == 'invite' ? '👤 ${s.profileNameInvite}' : '👤 ${profileMoiLabel(s)}';
+        final ownerLabel = e.owner == 'invite' ? '👤 ${T(s.profileNameInvite)}' : '👤 ${T(profileMoiLabel(s))}';
 
         return SafeArea(
             child: Padding(
@@ -1468,18 +1468,18 @@ class _EventDetailSheet extends StatelessWidget {
                         _infoChip(context, Icons.calendar_today, dayLabel, color: color),
                         _infoChip(context, Icons.schedule, timeLabel),
                         if (cat != null)
-                          _infoChip(context, Icons.label_outline, cat.name, color: Color(cat.color)),
+                          _infoChip(context, Icons.label_outline, T(cat.name), color: Color(cat.color)),
                         if (e.reminderMinutes != null)
                           _infoChip(context, Icons.notifications_active, 'Rappel ${formatReminder(e.reminderMinutes)} avant'),
                         if (e.priority > 0)
                           _infoChip(context, e.priority >= 2 ? Icons.star : Icons.star_outline,
-                              e.priority >= 2 ? 'Priorité haute' : 'Priorité basse',
+                              e.priority >= 2 ? 'Priorité haute' : T('Priorité basse'),
                               color: const Color(0xFFFFB300)),
                         if (shop != null) _infoChip(context, Icons.storefront, shop.name, color: Color(shop.color)),
                         if (recLabel != null) _infoChip(context, Icons.repeat, recLabel),
                         _infoChip(context, Icons.person_outline, ownerLabel),
                         if (e.isTask)
-                          _infoChip(context, e.done ? Icons.check_box : Icons.check_box_outline_blank, e.done ? 'Fait ✓' : 'À faire'),
+                          _infoChip(context, e.done ? Icons.check_box : Icons.check_box_outline_blank, e.done ? 'Fait ✓' : T('À faire')),
                       ],
                     ),
                     // ---- visio : bouton « Rejoindre » si un lien Meet/Zoom/Teams est présent ----
@@ -1517,7 +1517,7 @@ class _EventDetailSheet extends StatelessWidget {
                     // ---- checklist interactive des sous-tâches ----
                     if (e.subtasks.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('☑ Sous-tâches ${e.subtaskProgress.$1}/${e.subtaskProgress.$2}',
+                      Text('${T('☑ Sous-tâches ')}${e.subtaskProgress.$1}/${e.subtaskProgress.$2}',
                           style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
                       const SizedBox(height: 2),
                       ...e.subtasks.map((st) => CheckboxListTile(
@@ -1539,7 +1539,7 @@ class _EventDetailSheet extends StatelessWidget {
                     // ---- pièces jointes (photo / image / fichier) ----
                     if (e.attachments.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('📎 Pièces jointes (${e.attachments.length})', style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      Text('${T('📎 Pièces jointes (')}${e.attachments.length})', style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
                       const SizedBox(height: 2),
                       for (final a in e.attachments)
                         ListTile(
@@ -1606,7 +1606,7 @@ class _EventDetailSheet extends StatelessWidget {
                               if (context.mounted) {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                  content: Text('« ${e.title} » dupliqué dans 7 jours ✓'),
+                                  content: Text('« ${e.title}${T(' » dupliqué dans 7 jours ✓')}'),
                                   duration: const Duration(seconds: 3),
                                 ));
                               }
@@ -1727,13 +1727,14 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
     builder: (ctx) => AlertDialog(
       title:  Text(T('🕒 Créneau déjà occupé')),
       content: Text(
-        '« $label » occupe déjà ce créneau (${fmtTime(ctx, st, s.use24h)}–${fmtTime(ctx, en, s.use24h)}).\n\n'
-        'Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?',
+        '« $label${T(' » occupe déjà ce créneau (')}${fmtTime(ctx, st, s.use24h)}–${fmtTime(ctx, en, s.use24h)}).\n\n'
+        +
+        T('Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, SlotChoice.editExisting),
-          child: Text('OUI — éditer « $label »'),
+          child: Text('${T('OUI — éditer « ')}$label »'),
         ),
         FilledButton.tonal(
           onPressed: () => Navigator.pop(ctx, SlotChoice.createNew),
@@ -1783,9 +1784,9 @@ class StyleSwitch extends StatelessWidget {
     final s = store.settings;
     final accent = Theme.of(context).colorScheme.primary;
     final on = s.acalendarMode; // true = Style Calendrier (à droite)
-    final labelOn = on ? 'Style Calendrier' : 'Style Time Blocking';
+    final labelOn = on ? 'Style Calendrier' : T('Style Time Blocking');
     return Tooltip(
-      message: 'Switcher de style : $labelOn — glissez le switch pour passer à ${on ? 'Style Time Blocking' : 'Style Calendrier'}',
+      message: 'Switcher de style : $labelOn${T(' — glissez le switch pour passer à ')}${on ? 'Style Time Blocking' : 'Style Calendrier'}',
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (compact)
           Icon(Icons.view_week, size: 14, color: on ? Colors.grey : accent)
@@ -1842,7 +1843,7 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
                       runSpacing: 6,
                       children: [
                         for (final c in [
-                          ('Aujourd’hui', now),
+                          (T('Aujourd’hui'), now),
                           ('+7 j', addDays(now, 7)),
                           ('+1 mois', DateTime(now.year, now.month + 1, now.day)),
                           ('+1 an', DateTime(now.year + 1, now.month, now.day)),
@@ -1863,7 +1864,7 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
                     Row(children: [
                       IconButton(tooltip: T('Année précédente'), icon: const Icon(Icons.fast_rewind), onPressed: () => setSt(() => month = DateTime(month.year - 1, month.month, 1))),
                       IconButton(tooltip: T('Mois précédent'), icon: const Icon(Icons.chevron_left), onPressed: () => setSt(() => month = DateTime(month.year, month.month - 1, 1))),
-                      Expanded(child: Text(DateFormat('MMMM yyyy', 'fr').format(month), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(child: Text(DateFormat('MMMM yyyy', gLocale).format(month), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
                       IconButton(tooltip: T('Mois suivant'), icon: const Icon(Icons.chevron_right), onPressed: () => setSt(() => month = DateTime(month.year, month.month + 1, 1))),
                       IconButton(tooltip: T('Année suivante'), icon: const Icon(Icons.fast_forward), onPressed: () => setSt(() => month = DateTime(month.year + 1, month.month, 1))),
                     ]),

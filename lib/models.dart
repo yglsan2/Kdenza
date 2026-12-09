@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'i18n.dart';
 /// Fréquence de récurrence d'un événement.
 enum RecurrenceFreq { none, daily, weekly, monthly, yearly }
 
@@ -1053,7 +1054,7 @@ List<DateTime> visibleDaysFor(DateTime weekStart, int span, int startOfWeek) {
 
 /// Libellé d'une plage de jours façon « lun–ven » (noms courts, depuis le 1er jour configuré).
 String spanLabel(int span, int startOfWeek) {
-  String d(int weekday) => DateFormat('E', 'fr').format(DateTime(2024, 1, weekday)).replaceAll('.', '').toLowerCase();
+  String d(int weekday) => DateFormat('E', gLocale).format(DateTime(2024, 1, weekday)).replaceAll('.', '').toLowerCase();
   // 2024-01-01 = lundi (weekday 1) : DateTime(2024,1,wd) avec wd = 1..7 → lundi..dimanche
   int wd(int k) => ((startOfWeek - 1 + k) % 7) + 1; // jour de semaine du k-ième jour de la semaine configurée
   switch (span) {
@@ -1066,7 +1067,7 @@ String spanLabel(int span, int startOfWeek) {
     case 1:
       return '1 j — ${d(wd(0))}';
     default:
-      return '7 j — semaine complète';
+      return T('7 j — semaine complète');
   }
 }
 

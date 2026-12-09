@@ -46,6 +46,10 @@ void main() {
     expect(stillFr, 0,
         reason: 'textes français non traduits après bascule : ${en.where(enLiterals.containsKey).toList()}');
     expect(gLocale, 'en');
+    // les noms de jours passent en anglais (DateFormat avec gLocale)
+    final enDays = en.where((s) => RegExp(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)', caseSensitive: false).hasMatch(s)).toList();
+    debugPrint('Jours EN rendus: $enDays');
+    expect(enDays, isNotEmpty, reason: 'aucun nom de jour anglais rendu après bascule');
     expect(tester.takeException(), isNull);
   });
 }

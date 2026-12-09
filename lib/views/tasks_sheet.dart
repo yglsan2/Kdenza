@@ -103,13 +103,13 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
                 labelColor: accent,
                 indicatorColor: accent,
                 isScrollable: true,
-                tabs: const [
-                  Tab(text: 'RÉPARTITION DU TEMPS'),
-                  Tab(text: 'TÂCHES'),
-                  Tab(text: 'OBJECTIFS & ROUTINES'),
+                tabs: [
+                  Tab(text: T('RÉPARTITION DU TEMPS')),
+                  Tab(text: T('TÂCHES')),
+                  Tab(text: T('OBJECTIFS & ROUTINES')),
                   Tab(text: 'FACTURES'),
                   Tab(text: 'ANNIVERSAIRES'),
-                  Tab(text: 'SEMAINES TYPES'),
+                  Tab(text: T('SEMAINES TYPES')),
                   Tab(text: 'RAPPELS'),
                 ],
               ),
@@ -158,7 +158,7 @@ class _RepartitionTab extends StatelessWidget {
           Builder(builder: (context) {
             final cat = store.categories.where((c) => c.id == e.key).firstOrNull;
             final color = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
-            final name = cat?.name ?? 'Sans catégorie';
+            final name = cat?.name ?? T('Sans catégorie');
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
@@ -259,7 +259,7 @@ class _TasksTab extends StatelessWidget {
                 onLongPress: () => _editTaskChip(context, t),
                 child: ActionChip(
                   avatar: CircleAvatar(radius: 7, backgroundColor: Color(t.color)),
-                  label: Text('${t.emoji} ${t.name}', style: const TextStyle(fontSize: 11)),
+                  label: Text('${t.emoji} ${T(t.name)}', style: const TextStyle(fontSize: 11)),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _quickTaskFromChip(context, t, weekStart, onOpenDay),
                 ),
@@ -282,7 +282,7 @@ class _TasksTab extends StatelessWidget {
           if (groups[id] != null && groups[id]!.isNotEmpty)
             Builder(builder: (context) {
               final cat = store.categories.where((c) => c.id == id).firstOrNull;
-              final name = cat?.name ?? 'Sans catégorie';
+              final name = cat?.name ?? T('Sans catégorie');
               final color = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
               return Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -294,7 +294,7 @@ class _TasksTab extends StatelessWidget {
                         Text(name.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
                         const Spacer(),
                         IconButton(
-                          tooltip: 'Ajouter une tâche « $name »',
+                          tooltip: '${T('Ajouter une tâche « ')}$name »',
                           iconSize: 18,
                           visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.add_circle_outline),
@@ -310,7 +310,7 @@ class _TasksTab extends StatelessWidget {
         if (doneCount > 0)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text('$doneCount tâche(s) accomplie(s) — cochées dans la vue Jour.', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            child: Text('$doneCount${T(' tâche(s) accomplie(s) — cochées dans la vue Jour.')}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
           ),
       ],
     );
@@ -426,7 +426,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               const SizedBox(height: 4),
               TextField(
                 controller: TextEditingController(text: mg),
-                decoration: InputDecoration(hintText: 'Mon objectif de ${DateFormat('MMMM', 'fr').format(now)}…', border: const OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(hintText: 'Mon objectif de ${DateFormat('MMMM', gLocale).format(now)}…', border: const OutlineInputBorder(), isDense: true),
                 onChanged: (v) => store.setMonthGoal(mk, v),
               ),
               const SizedBox(height: 12),
@@ -446,12 +446,12 @@ class _GoalsTabState extends State<_GoalsTab> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Semaine du ${DateFormat('d MMM', 'fr').format(widget.weekStart)} au ${DateFormat('d MMM', 'fr').format(weekEnd)}',
+          'Semaine du ${DateFormat('d MMM', gLocale).format(widget.weekStart)} au ${DateFormat('d MMM', gLocale).format(weekEnd)}',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        _stat(Icons.event_available, '$planned activité(s) planifiée(s)'),
-        _stat(Icons.check_circle_outline, '$done tâche(s) accomplie(s)'),
+        _stat(Icons.event_available, '$planned${T(' activité(s) planifiée(s)')}'),
+        _stat(Icons.check_circle_outline, '$done${T(' tâche(s) accomplie(s)')}'),
         const SizedBox(height: 16),
          Text(T('OBJECTIFS CHIFFRÉS PAR CATÉGORIE'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
@@ -474,7 +474,7 @@ class _GoalsTabState extends State<_GoalsTab> {
                           children: [
                             Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                             const SizedBox(width: 8),
-                            Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            Text(T(c.name), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                             const Spacer(),
                             Text('${fmtDur(done)}${target > 0 ? ' / ${fmtDur(target)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                             const SizedBox(width: 8),
@@ -526,7 +526,7 @@ class _GoalsTabState extends State<_GoalsTab> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final r in const [('🧘', 'Méditation'), ('🏃', 'Sport'), ('📚', 'Lecture'), ('💧', 'Boire de l’eau'), ('😴', 'Dormir tôt'), ('📵', 'Soir sans écran')])
+            for (final r in [('🧘', T('Méditation')), ('🏃', T('Sport')), ('📚', T('Lecture')), ('💧', T('Boire de l’eau')), ('😴', T('Dormir tôt')), ('📵', T('Soir sans écran'))])
               ActionChip(
                 label: Text('${r.$1} ${r.$2}', style: const TextStyle(fontSize: 11)),
                 visualDensity: VisualDensity.compact,
@@ -548,7 +548,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               value: store.habitDoneToday(h.id),
               onChanged: (_) => store.toggleHabitToday(h.id),
               title: Text('${h.emoji != null ? '${h.emoji} ' : ''}${h.name}', style: const TextStyle(fontSize: 13)),
-              subtitle: Text('série ${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
+              subtitle: Text('${T('série ')}${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
               secondary: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
                 tooltip: T('Supprimer cette habitude'),
@@ -648,14 +648,14 @@ void showCategoryRing(BuildContext context, String categoryId, DateTime weekStar
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(fmtDur(done), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                    Text(target > 0 ? '/ ${fmtDur(target)}' : 'prévu', style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                    Text(target > 0 ? '/ ${fmtDur(target)}' : T('prévu'), style: const TextStyle(fontSize: 14, color: Colors.grey)),
                   ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 10),
-          Text(cat?.name ?? 'Sans catégorie', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(cat?.name ?? T('Sans catégorie'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ],
       ),
       actions: [
@@ -676,18 +676,18 @@ class TaskChip {
   final int color;
 }
 
-const defaultTaskChips = <TaskChip>[
+final defaultTaskChips = <TaskChip>[
   TaskChip('Travail', '💼', 0xFFEA580C),
-  TaskChip('Sport', '🏃', 0xFF16A34A),
+  TaskChip(T('Sport'), '🏃', 0xFF16A34A),
   TaskChip('Lectures', '📚', 0xFF7C3AED),
   TaskChip('Piscine', '🏊', 0xFF0EA5E9),
-  TaskChip('Épicerie', '🛒', 0xFF2563EB),
+  TaskChip(T('Épicerie'), '🛒', 0xFF2563EB),
   TaskChip('RDV', '📅', 0xFF9F1239),
-  TaskChip('Entretien d’embauche', '🤝', 0xFFDB2777),
-  TaskChip('Ménage', '🧹', 0xFF0D9488),
+  TaskChip(T('Entretien d’embauche'), '🤝', 0xFFDB2777),
+  TaskChip(T('Ménage'), '🧹', 0xFF0D9488),
   TaskChip('Shopping', '🛍️', 0xFFEA580C),
   TaskChip('Coiffeur', '💇', 0xFF7C3AED),
-  TaskChip('Courses alimentaires', '🧺', 0xFF16A34A),
+  TaskChip(T('Courses alimentaires'), '🧺', 0xFF16A34A),
   TaskChip('Courses', '🛒', 0xFF2563EB),
 ];
 
@@ -803,7 +803,7 @@ class _MiscTab extends StatelessWidget {
             title: Text(m.title, style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
             subtitle: Text([
               if (m.amount != null) '${m.amount!.toStringAsFixed(2)} €',
-              if (m.date != null) DateFormat('d MMM yyyy', 'fr').format(m.date!),
+              if (m.date != null) DateFormat('d MMM yyyy', gLocale).format(m.date!),
             ].join(' · ')),
             secondary: IconButton(
               icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
@@ -823,15 +823,15 @@ class _MiscTab extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(kind == 'facture' ? 'Nouvelle facture' : 'Nouvel anniversaire'),
+          title: Text(kind == 'facture' ? 'Nouvelle facture' : T('Nouvel anniversaire')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? 'Nom (ex. Électricité)' : 'Prénom + nom')),
+              TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? 'Nom (ex. Électricité)' : T('Prénom + nom'))),
               if (kind == 'facture') TextField(controller: amount, decoration:  InputDecoration(labelText: T('Montant (€)')), keyboardType: TextInputType.number),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today, size: 16),
-                label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', 'fr').format(date!)),
+                label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', gLocale).format(date!)),
                 onPressed: () async {
                   final p = await showDatePicker(context: ctx, initialDate: date ?? appNow(), firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
                   if (p != null) setState(() => date = p);

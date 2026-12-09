@@ -11,6 +11,7 @@ import 'engine.dart';
 import 'log.dart';
 import 'models.dart';
 import 'recurrence.dart';
+import 'i18n.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -59,13 +60,13 @@ String localTzName() {
 }
 
 /// Catégories par défaut, façon code couleur papier.
-List<Category> defaultCategories() => const [
-      Category(id: 'perso', name: 'Perso', color: 0xFF1E40AF),
-      Category(id: 'pro', name: 'Pro', color: 0xFFEA580C),
-      Category(id: 'famille', name: 'Famille', color: 0xFF16A34A),
-      Category(id: 'sante', name: 'Santé', color: 0xFF9F1239),
-      Category(id: 'loisirs', name: 'Loisirs', color: 0xFF7C3AED),
-      Category(id: 'divers', name: 'Divers', color: 0xFF90A4AE),
+List<Category> defaultCategories() => [
+      Category(id: 'perso', name: T('Perso'), color: 0xFF1E40AF),
+      Category(id: 'pro', name: T('Pro'), color: 0xFFEA580C),
+      Category(id: 'famille', name: T('Famille'), color: 0xFF16A34A),
+      Category(id: 'sante', name: T('Santé'), color: 0xFF9F1239),
+      Category(id: 'loisirs', name: T('Loisirs'), color: 0xFF7C3AED),
+      Category(id: 'divers', name: T('Divers'), color: 0xFF90A4AE),
     ];
 
 /// Store central : événements, notes, catégories, réglages + persistance
@@ -264,7 +265,7 @@ class PlannerStore extends ChangeNotifier {
       if (favFoods.isEmpty) favFoods.addAll(defaultFavFoods());
       loaded = true;
       notifyListeners();
-      log.info('load: ${events.length} événement(s), ${inbox.length} inbox, ${weekMenus.length} jour(s) de menus, ${misc.length} factures/anniv.');
+      log.info('load: ${events.length}${T(' événement(s), ')}${inbox.length} inbox, ${weekMenus.length} jour(s) de menus, ${misc.length} factures/anniv.');
     }
     // post-chargement (hors try : ne doit jamais empêcher le démarrage)
     try {
@@ -331,7 +332,7 @@ class PlannerStore extends ChangeNotifier {
           'listTemplates': listTemplates.map((t) => t.toJson()).toList(),
         }),
       );
-      log.debug('save: ${events.length} événements écrits');
+      log.debug('save: ${events.length}${T(' événements écrits')}');
       _lastWrite = appNowFor(settings);
     } on Exception catch (e, st) {
       // plugin SharedPreferences indisponible, disque plein… : log + on garde l'état en mémoire
@@ -1052,7 +1053,7 @@ class PlannerStore extends ChangeNotifier {
       await plugin.zonedSchedule(
         _notifId(e.id),
         'Rappel : ${e.title}',
-        'Prévu à ${_fmtTime(e.startMinutes!)}',
+        '${T('Prévu à ')}${_fmtTime(e.startMinutes!)}',
         _tzDateTime(trigger),
         NotificationDetails(android: _reminderDetails(e)),
         androidScheduleMode: AndroidScheduleMode.inexact,
@@ -1100,7 +1101,7 @@ class PlannerStore extends ChangeNotifier {
       case 'neon':
         return AndroidNotificationDetails(
           'rappels', 'Rappels',
-          channelDescription: 'Rappels de vos événements',
+          channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
           sound: _alarmSound(),
@@ -1114,7 +1115,7 @@ class PlannerStore extends ChangeNotifier {
       case 'cadran':
         return AndroidNotificationDetails(
           'rappels', 'Rappels',
-          channelDescription: 'Rappels de vos événements',
+          channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
           sound: _alarmSound(),
@@ -1127,13 +1128,13 @@ class PlannerStore extends ChangeNotifier {
       default: // 'ligne'
         return AndroidNotificationDetails(
           'rappels', 'Rappels',
-          channelDescription: 'Rappels de vos événements',
+          channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
           sound: _alarmSound(),
           audioAttributesUsage: AudioAttributesUsage.alarm,
           styleInformation: BigTextStyleInformation(
-            'Prévu à ${_fmtTime(e.startMinutes!)} — ${e.title}',
+            '${T('Prévu à ')}${_fmtTime(e.startMinutes!)} — ${e.title}',
             contentTitle: 'Rappel : ${e.title}',
           ),
         );
@@ -1165,12 +1166,12 @@ class PlannerStore extends ChangeNotifier {
       if (settings.notificationsEnabled && settings.weeklyPrepReminder) {
         await plugin.zonedSchedule(
           _weeklyPrepId,
-          'Prépare ta semaine',
+          T('Prépare ta semaine'),
           'Dernier jour de la semaine : pense à préparer la semaine prochaine.',
           _nextWeekly(settings.weeklyPrepDay, settings.weeklyPrepHour),
           NotificationDetails(android: AndroidNotificationDetails(
-            'standing', 'Rappels automatiques',
-            channelDescription: 'Préparation de la semaine et du matin',
+            'standing', T('Rappels automatiques'),
+            channelDescription: T('Préparation de la semaine et du matin'),
             playSound: true,
             sound: _alarmSound(),
             audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -1187,12 +1188,12 @@ class PlannerStore extends ChangeNotifier {
         final planned = eventsOn(tomorrow).where((e) => !e.isTask).length;
         await plugin.zonedSchedule(
           _morningId,
-          tasks > 0 ? 'Aujourd’hui : $tasks tâche(s)' : 'Bonne journée',
-          planned > 0 ? '$planned activité(s) et $tasks tâche(s) aujourd’hui.' : (tasks > 0 ? '$tasks tâche(s) aujourd’hui.' : 'Rien de prévu aujourd’hui.'),
+          tasks > 0 ? '${T('Aujourd’hui : ')}$tasks${T(' tâche(s)')}' : T('Bonne journée'),
+          planned > 0 ? '$planned${T(' activité(s) et ')}$tasks${T(' tâche(s) aujourd’hui.')}' : (tasks > 0 ? '$tasks${T(' tâche(s) aujourd’hui.')}' : T('Rien de prévu aujourd’hui.')),
           _nextDaily(settings.morningHour),
           NotificationDetails(android: AndroidNotificationDetails(
-            'standing', 'Rappels automatiques',
-            channelDescription: 'Préparation de la semaine et du matin',
+            'standing', T('Rappels automatiques'),
+            channelDescription: T('Préparation de la semaine et du matin'),
             playSound: true,
             sound: _alarmSound(),
             audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -1259,8 +1260,8 @@ class PlannerStore extends ChangeNotifier {
       final total = (lastEnd - first).clamp(1, 24 * 60);
       final elapsed = (nowMin - first).clamp(0, total);
       final remaining = total - elapsed;
-      final title = cur != null ? 'Maintenant : ${cur.title} jusqu’à ${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}' : 'Journée en cours';
-      final body = '${cur != null ? '⏳ $remaining min restantes · ' : ''}${nx != null ? 'Prochaine : ${nx.title} à ${_fmtTime(nx.startMinutes!)}' : 'Dernière tâche de la journée'}';
+      final title = cur != null ? 'Maintenant : ${cur.title}${T(' jusqu’à ')}${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}' : T('Journée en cours');
+      final body = '${cur != null ? '⏳ $remaining ${T('min restantes · ')}' : ''}${nx != null ? '${T('Prochaine : ')}${nx.title}${T(' à ')}${_fmtTime(nx.startMinutes!)}' : T('Dernière tâche de la journée')}';
       // persistante, silencieuse, avec barre de progression de la journée
       await plugin.show(
         _ongoingId,
@@ -1268,8 +1269,8 @@ class PlannerStore extends ChangeNotifier {
         body,
         NotificationDetails(
           android: AndroidNotificationDetails(
-            'en_cours', 'Tâche en cours',
-            channelDescription: 'Tâche en cours et suivante (persistante, silencieuse)',
+            'en_cours', T('Tâche en cours'),
+            channelDescription: T('Tâche en cours et suivante (persistante, silencieuse)'),
             ongoing: true,
             onlyAlertOnce: true,
             playSound: false,
@@ -1516,7 +1517,7 @@ class PlannerStore extends ChangeNotifier {
         }
       }
     } catch (e, st) {
-      log.error('importIcs a échoué', e, st);
+      log.error(T('importIcs a échoué'), e, st);
     }
     return added;
   }
@@ -1595,7 +1596,7 @@ bool weekHasNoMenus(DateTime weekStart) {
 // ---------------------------------------------------------------- recettes favorites
 
 /// Recettes/produits favoris prédéfinis : « emoji|nom|course ».
-List<String> defaultFavFoods() => const [
+List<String> defaultFavFoods() => [
       '🥗|Salade|entree',
       '🍲|Soupe|entree',
       '🍵|Potage|entree',
@@ -1621,8 +1622,8 @@ List<String> defaultFavFoods() => const [
 /// Devine le course (entree/plat/dessert) d'un aliment d'après son nom.
 String guessCourse(String name) {
   final n = name.toLowerCase();
-  const entrees = ['salade', 'soupe', 'potage', 'entrée', 'entree', 'crudité', 'crudite', 'velouté', 'veloute', 'bouillon', 'carpaccio', 'tartare', 'bruschetta', 'gaspacho'];
-  const desserts = ['yaourt', 'fromage', 'fruit', 'pomme', 'banane', 'gâteau', 'gateau', 'tarte', 'glace', 'dessert', 'chocolat', 'bonbon', 'miel', 'compote', 'crème', 'creme', 'mousse', 'flan', 'île flottante', 'profiterole', 'macaron', 'pâtisserie', 'patisserie'];
+  final entrees = ['salade', 'soupe', 'potage', 'entrée', 'entree', 'crudité', 'crudite', 'velouté', 'veloute', 'bouillon', 'carpaccio', 'tartare', 'bruschetta', 'gaspacho'];
+  final desserts = ['yaourt', 'fromage', 'fruit', 'pomme', 'banane', 'gâteau', 'gateau', 'tarte', 'glace', 'dessert', 'chocolat', 'bonbon', 'miel', 'compote', 'crème', 'creme', 'mousse', 'flan', 'île flottante', 'profiterole', 'macaron', 'pâtisserie', 'patisserie'];
   for (final k in entrees) {
     if (n.contains(k)) return 'entree';
   }

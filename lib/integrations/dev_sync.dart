@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../log.dart';
 import '../store.dart';
 import 'dev_api.dart';
+import '../i18n.dart';
 
 /// Parmi les ids de tâches locales, ceux qui sont des tickets dev (gh-…/lin-…)
 /// ET qui ne sont PLUS dans la liste des tickets ouverts → fermés à distance.
@@ -53,7 +54,7 @@ class DevSyncService {
     }
     _timer?.cancel();
     _timer = Timer.periodic(pollInterval, (_) => _poll());
-    log.info('devsync: poll auto-cochage démarré (toutes les ${pollInterval.inMinutes} min)');
+    log.info('${T('devsync: poll auto-cochage démarré (toutes les ')}${pollInterval.inMinutes} min)');
   }
 
   void stop() {
@@ -78,7 +79,7 @@ class DevSyncService {
         final e = store.events.where((x) => x.id == id).firstOrNull;
         if (e != null && !e.done) {
           await store.updateEvent(e.copyWith(done: true));
-          log.info('devsync: ticket $id fermé à distance → bloc « ${e.title} » coché ✓');
+          log.info('devsync: ticket $id${T(' fermé à distance → bloc « ')}${e.title}${T(' » coché ✓')}');
           n++;
         }
       }

@@ -79,7 +79,7 @@ class _InboxPanelState extends State<InboxPanel> {
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title:  Text(T('Vider la boîte ?')),
-                            content: Text('${store.inbox.length} élément(s) seront supprimés.'),
+                            content: Text('${store.inbox.length}${T(' élément(s) seront supprimés.')}'),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
                               TextButton(onPressed: () => Navigator.pop(ctx, true), child:  Text(T('Vider'), style: TextStyle(color: Colors.redAccent))),
@@ -97,7 +97,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       tooltip: T('Mémoriser cette liste de courses…'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
-                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', 'fr').format(appNow())}');
+                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', gLocale).format(appNow())}');
                         final name = await showDialog<String>(
                           context: context,
                           builder: (ctx) => AlertDialog(
@@ -112,7 +112,7 @@ class _InboxPanelState extends State<InboxPanel> {
                         if (name != null && name.isNotEmpty) {
                           await store.saveInboxAsTemplate(name);
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('💾 Liste « $name » mémorisée (${store.inbox.length} produits)'), duration: const Duration(seconds: 2)));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('💾 Liste « $name${T(' » mémorisée (')}${store.inbox.length} produits)'), duration: const Duration(seconds: 2)));
                           }
                         }
                       },
@@ -121,7 +121,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   if (store.listTemplates.isNotEmpty)
                     IconButton(
                       icon: const Icon(Icons.bookmark_outlined, color: Colors.white, size: 18),
-                      tooltip: 'Listes de courses mémorisées (${store.listTemplates.length})',
+                      tooltip: '${T('Listes de courses mémorisées (')}${store.listTemplates.length})',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => showModalBottomSheet<void>(
                         context: context,
@@ -150,7 +150,7 @@ class _InboxPanelState extends State<InboxPanel> {
                                           Navigator.pop(mctx);
                                           final added = await store.loadTemplate(t.id);
                                           if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('📂 « ${t.name} » rechargée : $added produit(s) ajouté(s)'), duration: const Duration(seconds: 2)));
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('📂 « ${t.name}${T(' » rechargée : ')}$added${T(' produit(s) ajouté(s)')}'), duration: const Duration(seconds: 2)));
                                           }
                                         },
                                         trailing: IconButton(
@@ -422,12 +422,12 @@ class _InboxPanelState extends State<InboxPanel> {
             // récurrent hebdo (l'élément revient chaque semaine quand on le traite)
             IconButton(
               icon: Icon(Icons.repeat, size: 14, color: item.recurring ? accent : Colors.grey),
-              tooltip: item.recurring ? 'Récurrent (hebdo) — désactiver' : 'Rendre récurrent chaque semaine',
+              tooltip: item.recurring ? 'Récurrent (hebdo) — désactiver' : T('Rendre récurrent chaque semaine'),
               visualDensity: VisualDensity.compact,
               onPressed: () => store.toggleInboxRecurring(item.id),
             ),
             if (item.createdAt != null)
-              Text(DateFormat('d MMM', 'fr').format(item.createdAt!), style: TextStyle(fontSize: 9, color: Colors.grey.shade500)),
+              Text(DateFormat('d MMM', gLocale).format(item.createdAt!), style: TextStyle(fontSize: 9, color: Colors.grey.shade500)),
             IconButton(
               icon: const Icon(Icons.close, size: 14, color: Colors.grey),
               tooltip: T('Retirer de la boîte de réception'),

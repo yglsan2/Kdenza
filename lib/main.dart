@@ -70,8 +70,8 @@ void main() async {
   await Safe.runAsync('icsIntent.init', () => initIcsSharing());
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
   // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
-  SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);
-  SoundService.instance.onPlayed = (name) => log.debug('son joué : $name');
+  SoundService.instance.onError = (name, e) => log.warn('son "$name${T('" non joué')}', e);
+  SoundService.instance.onPlayed = (name) => log.debug('${T('son joué : ')}$name');
   // Widget d'écran d'accueil Android : rafraîchi à chaque changement du store
   // (activable/désactivable dans les réglages). Le widget ne doit jamais
   // faire planter l'app.
@@ -515,7 +515,7 @@ class _HomeShellState extends State<HomeShell> {
                   );
               return [
                 // --- rubrique 1 : la vue de l'agenda (ex « Changer de visualisation »)
-                header('VUE DE L’AGENDA'),
+                header(T('VUE DE L’AGENDA')),
                 for (var i = 0; i < 7; i++)
                   PopupMenuItem<String>(
                     key: ValueKey('view_$i'), // clé stable pour les tests (évite les ambiguïtés de texte)
@@ -539,7 +539,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
-                header('ZOOM SUR LES JOURS (vue semaine)'),
+                header(T('ZOOM SUR LES JOURS (vue semaine)')),
                 // libellés dynamiques : ils suivent le 1er jour de semaine choisi dans les réglages
                 for (final span in [7, 5, 3, 2, 1])
                   PopupMenuItem<String>(
@@ -843,7 +843,7 @@ class _BreadcrumbBar extends StatelessWidget {
     final label = index >= 0 && index < labels.length ? labels[index] : '?';
     final icon = index >= 0 && index < icons.length ? icons[index] : Icons.circle;
     return Tooltip(
-      message: isCurrent ? 'Vous êtes ici : $label' : 'Aller à « $label »',
+      message: isCurrent ? '${T('Vous êtes ici : ')}$label' : '${T('Aller à « ')}$label »',
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: isCurrent ? null : () => onTapAncestor(index),

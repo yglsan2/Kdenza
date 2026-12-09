@@ -55,7 +55,7 @@ class _MenusViewState extends State<MenusView> {
               isCurrentWeek
                   ? 'cette semaine'
                   : _weekOffset == 1
-                      ? 'semaine dernière'
+                      ? T('semaine dernière')
                       : 'il y a $_weekOffset semaines',
               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.normal),
             ),
@@ -112,7 +112,7 @@ class _MenusViewState extends State<MenusView> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(DateFormat('EEE', 'fr').format(day).toUpperCase().substring(0, 3),
+                Text(DateFormat('EEE', gLocale).format(day).toUpperCase().substring(0, 3),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
                 Text('${day.day}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
               ],
@@ -194,13 +194,13 @@ class _MenusViewState extends State<MenusView> {
   Future<void> _editMeal(BuildContext context, DateTime day, String slot, String current) async {
     final parts = store.splitMenuCourses(current);
     final ctrls = [TextEditingController(text: parts[0]), TextEditingController(text: parts[1]), TextEditingController(text: parts[2])];
-    final labels = ['Entrée', 'Plat', 'Dessert'];
+    final labels = [T('Entrée'), T('Plat'), T('Dessert')];
     final icons = [Icons.restaurant_menu, Icons.dinner_dining, Icons.cake];
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('Menu — ${DateFormat('EEE d MMM', 'fr').format(day)} ($slot)'),
+          title: Text('Menu — ${DateFormat('EEE d MMM', gLocale).format(day)} ($slot)'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -311,7 +311,7 @@ class _MenusViewState extends State<MenusView> {
               if (ok && context.mounted) {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('« ${ctrl.text.trim()} » ajouté (course : ${store.guessCourse(ctrl.text) == 'entree' ? 'Entrée' : store.guessCourse(ctrl.text) == 'dessert' ? 'Dessert' : 'Plat'})'), duration: const Duration(seconds: 2)),
+                  SnackBar(content: Text('« ${ctrl.text.trim()}${T(' » ajouté (course : ')}${store.guessCourse(ctrl.text) == 'entree' ? T('Entrée') : store.guessCourse(ctrl.text) == 'dessert' ? T('Dessert') : T('Plat')})'), duration: const Duration(seconds: 2)),
                 );
               }
             },

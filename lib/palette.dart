@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'store.dart';
+import 'i18n.dart';
 
 /// Palettes façon planner papier (Wickely-like) : pastels doux, page crème.
 class Palette {
@@ -24,9 +25,9 @@ class Palette {
 
   /// Thèmes de page (clair). En mode sombre, une variante assourdie est
   /// calculée automatiquement à partir de la teinte choisie.
-  static const pageThemes = <int, String>{
+  static final pageThemes = <int, String>{
     0xFFFFFDF7: 'Papier',
-    0xFFFBF6EC: 'Crème',
+    0xFFFBF6EC: T('Crème'),
     0xFFF9EFEA: 'Blush',
     0xFFEFF5EC: 'Sauge',
     0xFFEDF3F9: 'Ciel',
@@ -38,9 +39,9 @@ class Palette {
 
   /// Variantes sombres des thèmes de page : fond noir profond façon Aviniti,
   /// avec une très légère teinte pour distinguer les thèmes entre eux.
-  static const pageThemesDark = <int, String>{
+  static final pageThemesDark = <int, String>{
     0xFF050507: 'Papier',
-    0xFF0B0805: 'Crème',
+    0xFF0B0805: T('Crème'),
     0xFF0C0706: 'Blush',
     0xFF070B07: 'Sauge',
     0xFF060A10: 'Ciel',
@@ -97,36 +98,36 @@ class AppThemeDef {
 /// Les thèmes CLAIRS sont volontairement colorés et bien distincts (lagon,
 /// ciel, prairie, miel, pêche, lilas, ardoise…) : « jour » ne veut pas dire
 /// « blanc » — chaque thème a sa propre teinte de fond saturée mais douce.
-const appThemes = <String, AppThemeDef>{
+final appThemes = <String, AppThemeDef>{
   // ===== Thèmes sombres =====
-  'purple_neon': AppThemeDef(name: 'PurpleNeon — noir profond + néon violet', dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
-  'ocean': AppThemeDef(name: 'Océan — sombre bleu nuit', dark: true, page: 0xFF060A12, accent: 0xFF38BDF8),
-  'foret': AppThemeDef(name: 'Forêt — sombre vert sapin', dark: true, page: 0xFF070B08, accent: 0xFF4ADE80),
-  'minuit': AppThemeDef(name: 'Minuit — bleu ardoise profond', dark: true, page: 0xFF020617, accent: 0xFF818CF8),
-  'ardoise': AppThemeDef(name: 'Ardoise — gris bleuté sombre', dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
+  'purple_neon': AppThemeDef(name: T('PurpleNeon — noir profond + néon violet'), dark: true, page: 0xFF050507, accent: 0xFFA855F7, neon: true),
+  'ocean': AppThemeDef(name: T('Océan — sombre bleu nuit'), dark: true, page: 0xFF060A12, accent: 0xFF38BDF8),
+  'foret': AppThemeDef(name: T('Forêt — sombre vert sapin'), dark: true, page: 0xFF070B08, accent: 0xFF4ADE80),
+  'minuit': AppThemeDef(name: T('Minuit — bleu ardoise profond'), dark: true, page: 0xFF020617, accent: 0xFF818CF8),
+  'ardoise': AppThemeDef(name: T('Ardoise — gris bleuté sombre'), dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
   // Déclinaisons « néon sombre »
-  'dark_blue_neon': AppThemeDef(name: 'DarkBlueNeon — noir + néon bleu', dark: true, page: 0xFF04070F, accent: 0xFF38BDF8, neon: true),
-  'fresh_green_neon': AppThemeDef(name: 'FreshGreenNeon — noir + néon vert menthe', dark: true, page: 0xFF050A07, accent: 0xFF34D399, neon: true),
-  'hot_pink_neon': AppThemeDef(name: 'HotPinkNeon — noir + néon rose', dark: true, page: 0xFF0F0509, accent: 0xFFF472B6, neon: true),
-  'amber_neon': AppThemeDef(name: 'AmberNeon — noir + néon ambre', dark: true, page: 0xFF0C0803, accent: 0xFFFBBF24, neon: true),
+  'dark_blue_neon': AppThemeDef(name: T('DarkBlueNeon — noir + néon bleu'), dark: true, page: 0xFF04070F, accent: 0xFF38BDF8, neon: true),
+  'fresh_green_neon': AppThemeDef(name: T('FreshGreenNeon — noir + néon vert menthe'), dark: true, page: 0xFF050A07, accent: 0xFF34D399, neon: true),
+  'hot_pink_neon': AppThemeDef(name: T('HotPinkNeon — noir + néon rose'), dark: true, page: 0xFF0F0509, accent: 0xFFF472B6, neon: true),
+  'amber_neon': AppThemeDef(name: T('AmberNeon — noir + néon ambre'), dark: true, page: 0xFF0C0803, accent: 0xFFFBBF24, neon: true),
   // ===== Thèmes clairs colorés (bien distincts les uns des autres) =====
-  'jour': AppThemeDef(name: 'Jour — blanc chaud + violet profond', dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
-  'lagon': AppThemeDef(name: 'Lagon — turquoise clair + teal profond', dark: false, page: 0xFFD8F0EC, accent: 0xFF0F766E),
-  'ciel': AppThemeDef(name: 'Ciel — bleu ciel + bleu roi', dark: false, page: 0xFFDFEDFB, accent: 0xFF1D4ED8),
-  'prairie': AppThemeDef(name: 'Prairie — vert d’eau + vert sapin', dark: false, page: 0xFFE3F2DE, accent: 0xFF15803D),
-  'miel': AppThemeDef(name: 'Miel — ambre clair + orange brûlé', dark: false, page: 0xFFFCEFD4, accent: 0xFFC2410C),
-  'peche': AppThemeDef(name: 'Pêche — abricot + corail', dark: false, page: 0xFFFDE9DC, accent: 0xFFE11D48),
-  'lilas': AppThemeDef(name: 'Lilas — lavande vive + violet', dark: false, page: 0xFFECE6FB, accent: 0xFF7C3AED),
-  'ardoise_clair': AppThemeDef(name: 'Ardoise clair — bleu acier + ardoise', dark: false, page: 0xFFE3E9F2, accent: 0xFF334155),
+  'jour': AppThemeDef(name: T('Jour — blanc chaud + violet profond'), dark: false, page: 0xFFFAF6EF, accent: 0xFF6D28D9),
+  'lagon': AppThemeDef(name: T('Lagon — turquoise clair + teal profond'), dark: false, page: 0xFFD8F0EC, accent: 0xFF0F766E),
+  'ciel': AppThemeDef(name: T('Ciel — bleu ciel + bleu roi'), dark: false, page: 0xFFDFEDFB, accent: 0xFF1D4ED8),
+  'prairie': AppThemeDef(name: T('Prairie — vert d’eau + vert sapin'), dark: false, page: 0xFFE3F2DE, accent: 0xFF15803D),
+  'miel': AppThemeDef(name: T('Miel — ambre clair + orange brûlé'), dark: false, page: 0xFFFCEFD4, accent: 0xFFC2410C),
+  'peche': AppThemeDef(name: T('Pêche — abricot + corail'), dark: false, page: 0xFFFDE9DC, accent: 0xFFE11D48),
+  'lilas': AppThemeDef(name: T('Lilas — lavande vive + violet'), dark: false, page: 0xFFECE6FB, accent: 0xFF7C3AED),
+  'ardoise_clair': AppThemeDef(name: T('Ardoise clair — bleu acier + ardoise'), dark: false, page: 0xFFE3E9F2, accent: 0xFF334155),
   // Équivalents « néon clair » (contour coloré sur fond pastel vif)
-  'jour_neon': AppThemeDef(name: 'Néon lilas — lavande vif + contour violet', dark: false, page: 0xFFEDE9FE, accent: 0xFF8B5CF6, neon: true),
-  'jour_mint': AppThemeDef(name: 'Néon menthe — menthe vive + contour vert', dark: false, page: 0xFFD9F2E7, accent: 0xFF10B981, neon: true),
-  'jour_peche': AppThemeDef(name: 'Néon pêche — pêche vive + contour orange', dark: false, page: 0xFFFFE7D6, accent: 0xFFFB923C, neon: true),
+  'jour_neon': AppThemeDef(name: T('Néon lilas — lavande vif + contour violet'), dark: false, page: 0xFFEDE9FE, accent: 0xFF8B5CF6, neon: true),
+  'jour_mint': AppThemeDef(name: T('Néon menthe — menthe vive + contour vert'), dark: false, page: 0xFFD9F2E7, accent: 0xFF10B981, neon: true),
+  'jour_peche': AppThemeDef(name: T('Néon pêche — pêche vive + contour orange'), dark: false, page: 0xFFFFE7D6, accent: 0xFFFB923C, neon: true),
   // Variantes historiques (clés conservées pour ne pas casser les réglages)
-  'papier': AppThemeDef(name: 'Papier — crème + encre bleue', dark: false, page: 0xFFF6F1E7, accent: 0xFF2563EB),
-  'sunset': AppThemeDef(name: 'Sunset — pêche doré + orange', dark: false, page: 0xFFFDEBD8, accent: 0xFFEA580C),
-  'aurore': AppThemeDef(name: 'Aurore — rose vif + rose profond', dark: false, page: 0xFFFCE7F0, accent: 0xFFDB2777),
-  'lavande': AppThemeDef(name: 'Brume — gris mauve + violet', dark: false, page: 0xFFEDEBF2, accent: 0xFF9333EA),
+  'papier': AppThemeDef(name: T('Papier — crème + encre bleue'), dark: false, page: 0xFFF6F1E7, accent: 0xFF2563EB),
+  'sunset': AppThemeDef(name: T('Sunset — pêche doré + orange'), dark: false, page: 0xFFFDEBD8, accent: 0xFFEA580C),
+  'aurore': AppThemeDef(name: T('Aurore — rose vif + rose profond'), dark: false, page: 0xFFFCE7F0, accent: 0xFFDB2777),
+  'lavande': AppThemeDef(name: T('Brume — gris mauve + violet'), dark: false, page: 0xFFEDEBF2, accent: 0xFF9333EA),
 };
 
 /// Thème effectivement appliqué (nommé, ou « perso » depuis les réglages).
@@ -152,7 +153,7 @@ Color currentPage() => Color(currentTheme().page);
 AppThemeDef resolveTheme(String appTheme, {required bool darkMode, required int pageColor, required int accentColor}) {
   if (appTheme != 'perso' && appThemes.containsKey(appTheme)) return appThemes[appTheme]!;
   return AppThemeDef(
-    name: 'Personnalisé',
+    name: T('Personnalisé'),
     dark: darkMode,
     page: Palette.pageColorFor(pageColor, darkMode),
     accent: accentColor,

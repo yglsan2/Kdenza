@@ -111,7 +111,7 @@ class _DayViewState extends State<DayView> {
               final moved = await store.reorganizeRestOfDay(day);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(moved > 0 ? '$moved bloc(s) décalé(s) ✓' : 'Rien à réorganiser'),
+                  content: Text(moved > 0 ? '$moved${T(' bloc(s) décalé(s) ✓')}' : T('Rien à réorganiser')),
                   duration: const Duration(seconds: 2),
                 ));
               }
@@ -125,7 +125,7 @@ class _DayViewState extends State<DayView> {
               final placed = await store.autoPlanDay(day);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(placed > 0 ? '$placed tâche(s) placée(s) automatiquement ✓' : 'Aucune tâche à planifier'),
+                  content: Text(placed > 0 ? '$placed${T(' tâche(s) placée(s) automatiquement ✓')}' : T('Aucune tâche à planifier')),
                   duration: const Duration(seconds: 2),
                 ));
               }
@@ -140,7 +140,7 @@ class _DayViewState extends State<DayView> {
         child: Column(
           children: [
             Text(
-              DateFormat('EEEE d MMMM yyyy', 'fr').format(day),
+              DateFormat('EEEE d MMMM yyyy', gLocale).format(day),
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
               maxLines: 1,
@@ -208,12 +208,12 @@ class _DayViewState extends State<DayView> {
                 spacing: 6,
                 runSpacing: 2,
                 children: [
-                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, 'tâches $tasksDone/${tasks.length}'),
-                  if (load.fixedMinutes > 0) chip(Icons.schedule, '${plannedH > 0 ? '${plannedH} h ' : ''}${plannedM > 0 ? '${plannedM} min' : ''} planifié${plannedH > 1 ? 's' : ''}'.trim()),
+                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, '${T('tâches ')}$tasksDone/${tasks.length}'),
+                  if (load.fixedMinutes > 0) chip(Icons.schedule, '${plannedH > 0 ? '${plannedH} h ' : ''}${plannedM > 0 ? '${plannedM} min' : ''}${T(' planifié')}${plannedH > 1 ? 's' : ''}'.trim()),
                   if (next != null)
                     chip(
                       Icons.arrow_forward,
-                      'prochain : ${next.title} à ${fmtTime(ctx, next.startMinutes!, s.use24h)} (dans ${(next.startMinutes! - nowMin)} min)',
+                      'prochain : ${next.title}${T(' à ')}${fmtTime(ctx, next.startMinutes!, s.use24h)} (dans ${(next.startMinutes! - nowMin)} min)',
                       color: next.customColor != null ? Color(next.customColor!) : null,
                     ),
                 ],
@@ -284,7 +284,7 @@ class _DayViewState extends State<DayView> {
               if (!s.acalendarMode) ...[
               // tâches (sans heure)
               if (tasks.isNotEmpty) ...[
-                _section(context, 'Tâches'),
+                _section(context, T('Tâches')),
                 for (final e in tasks)
                   EventTile(event: e, store: store, zoom: s.dayZoom, onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: (_) {}))),
               ],
@@ -371,7 +371,7 @@ class _DayViewState extends State<DayView> {
                                     ? Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 1.5),
                                         child: Text(
-                                          '↳ ${e.title} (jusqu’à ${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24h)})',
+                                          '↳ ${e.title}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24h)})',
                                           style: TextStyle(
                                             fontSize: 11 * s.fontScale * s.dayZoom,
                                             fontStyle: FontStyle.italic,
@@ -408,12 +408,12 @@ class _DayViewState extends State<DayView> {
   /// En-tête du jour en style calendrier (nom du jour coloré + bouton « + »).
   Widget _calDayHeader(BuildContext context, DateTime day, PlannerSettings s) {
     final dayColor = Color(s.weekdayColor(day.weekday));
-    final name = DateFormat('EEEE', 'fr').format(day);
+    final name = DateFormat('EEEE', gLocale).format(day);
     final cap = name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
       child: Row(children: [
-        Text('$cap ${DateFormat('d MMM', 'fr').format(day)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: dayColor)),
+        Text('$cap ${DateFormat('d MMM', gLocale).format(day)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: dayColor)),
         const Spacer(),
         IconButton(
           tooltip: T('Ajouter une activité ce jour'),

@@ -8,6 +8,7 @@ import '../log.dart';
 import '../store.dart';
 import 'realtime.dart';
 import 'sync_key_local.dart';
+import '../i18n.dart';
 
 /// ============================================================================
 /// Synchronisation multi-appareils de Kdenza — **optionnelle**, via Supabase
@@ -107,7 +108,7 @@ class SyncService {
       userId = r['user']?['id'];
       this.email = email;
       enabled = true;
-      status = 'Compte créé ✓';
+      status = T('Compte créé ✓');
       await _save();
       RealtimeService.instance.start(); // écoute live
     }
@@ -123,7 +124,7 @@ class SyncService {
       userId = r['user']?['id'];
       this.email = email;
       enabled = true;
-      status = 'Connecté ✓';
+      status = T('Connecté ✓');
       await _save();
       RealtimeService.instance.start(); // écoute live
     }
@@ -136,7 +137,7 @@ class SyncService {
     userId = null;
     enabled = false;
     email = null;
-    status = 'Déconnecté';
+    status = T('Déconnecté');
     _save();
   }
 
@@ -158,20 +159,20 @@ class SyncService {
 
   Future<Map<String, dynamic>?> _auth(String url, Map<String, dynamic> body) async {
     if (!configured) {
-      status = 'Non configurée (clés Supabase manquantes)';
+      status = T('Non configurée (clés Supabase manquantes)');
       return null;
     }
     try {
       final r = await http.post(Uri.parse(url), headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 20));
       if (r.statusCode >= 400) {
         log.warn('sync.auth HTTP ${r.statusCode}');
-        status = 'Échec connexion (HTTP ${r.statusCode})';
+        status = '${T('Échec connexion (HTTP ')}${r.statusCode})';
         return null;
       }
       return jsonDecode(r.body) as Map<String, dynamic>;
     } catch (e) {
-      log.warn('sync.auth réseau', e);
-      status = 'Hors ligne — réessaie plus tard';
+      log.warn(T('sync.auth réseau'), e);
+      status = T('Hors ligne — réessaie plus tard');
       return null;
     }
   }
@@ -179,8 +180,8 @@ class SyncService {
   /// Synchronise maintenant : compare les horodatages, puis upload OU download.
   /// [exportState] / [importState] sont fournis par l'appelant (le store).
   Future<String> syncNow({String Function()? exportState, Future<bool> Function(String)? importState}) async {
-    if (!configured) return status = 'Non configurée (clés Supabase dans lib/sync/sync_key_local.dart)';
-    if (!enabled || _token == null || userId == null) return status = 'Non connecté';
+    if (!configured) return status = T('Non configurée (clés Supabase dans lib/sync/sync_key_local.dart)');
+    if (!enabled || _token == null || userId == null) return status = T('Non connecté');
     try {
       final p = await SharedPreferences.getInstance();
       final localIso = p.getString(_kLocalAt);
@@ -192,19 +193,19 @@ class SyncService {
         final payload = remote['payload'];
         final raw = payload is String ? payload : jsonEncode(payload);
         final ok = importState != null ? await importState(raw) : false;
-        status = ok ? 'Téléchargé depuis un autre appareil ✓' : 'État distant invalide (ignoré)';
+        status = ok ? 'Téléchargé depuis un autre appareil ✓' : T('État distant invalide (ignoré)');
       } else if (winner == 'local' && exportState != null) {
         final up = await _upload(exportState());
-        status = up ? 'Envoyé vers les autres appareils ✓' : 'Échec envoi';
+        status = up ? 'Envoyé vers les autres appareils ✓' : T('Échec envoi');
       } else {
-        status = 'Déjà à jour ✓';
+        status = T('Déjà à jour ✓');
       }
       lastSyncAt = appNow();
       await _save();
       return status;
     } catch (e, st) {
       log.error('sync.syncNow', e, st);
-      return status = 'Erreur de synchro — l’app reste 100 % fonctionnelle en local';
+      return status = T('Erreur de synchro — l’app reste 100 % fonctionnelle en local');
     }
   }
 

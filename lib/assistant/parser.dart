@@ -2,6 +2,7 @@ import '../engine.dart';
 import '../models.dart';
 import '../emojis.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// ============================================================================
 /// COUCHE ASSISTANT — niveau 1 : parseur LOCAL (100 % hors ligne, instantané).
@@ -230,7 +231,7 @@ PlannerEvent? parseLocal(String input) {
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceAll(RegExp(r'^[-–—,:; ]+|[-–—,:; ]+$'), '')
         .trim();
-    if (text.isEmpty) text = 'Nouvelle entrée';
+    if (text.isEmpty) text = T('Nouvelle entrée');
 
     // un emoji en début de saisie devient l'emoji de l'événement
     String? emoji;

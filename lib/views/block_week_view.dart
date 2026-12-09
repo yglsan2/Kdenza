@@ -82,11 +82,11 @@ class BlockWeekGrid extends StatelessWidget {
                         child: Column(
                           children: [
                             Text(
-                              DateFormat('E', 'fr').format(d).substring(0, 3).toUpperCase(),
+                              DateFormat('E', gLocale).format(d).substring(0, 3).toUpperCase(),
                               style: TextStyle(fontSize: 10 * k, fontWeight: FontWeight.w800, color: onColor),
                             ),
                             Text(
-                              DateFormat('d MMM', 'fr').format(d).replaceAll('.', '').toLowerCase(),
+                              DateFormat('d MMM', gLocale).format(d).replaceAll('.', '').toLowerCase(),
                               style: TextStyle(fontSize: 8 * k, fontWeight: FontWeight.w600, color: onColor.withValues(alpha: 0.75)),
                             ),
                           ],
@@ -229,7 +229,7 @@ class _BlockColumnState extends State<_BlockColumn> {
         SoundService.instance.playUi('drop'); // bloc déposé = son de pose
         // (plus de son joué au dépôt : bruit de geste « drop » uniquement)
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('« ${e.title} » planifié à ${_hm(start)} le ${DateFormat('d MMM', 'fr').format(widget.day)}'), duration: const Duration(seconds: 2)),
+          SnackBar(content: Text('« ${e.title}${T(' » planifié à ')}${_hm(start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
       },
       builder: (context, candidate, rejected) {

@@ -22,6 +22,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../log.dart';
 import 'sync_key_local.dart';
 import 'sync_service.dart';
+import '../i18n.dart';
 
 /// Un changement reçu sur la table kdanza_state.
 class RealtimeChange {
@@ -110,7 +111,7 @@ class RealtimeService {
     final change = parseRealtimeMessage(msg.toString());
     if (change == null) return; // phx_reply / heartbeat / autre table
     if (change.eventType == 'DELETE') return; // suppression distante = handled par syncNow
-    log.info('realtime: changement reçu (${change.eventType}) → retéléchargement');
+    log.info('${T('realtime: changement reçu (')}${change.eventType}${T(') → retéléchargement')}');
     // debounce : plusieurs écritures rapides → un seul retéléchargement
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 1500), () {

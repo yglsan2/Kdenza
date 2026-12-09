@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'engine.dart';
 import 'store.dart';
+import 'i18n.dart';
 
 /// Nom du récepteur Android déclaré dans AndroidManifest.xml.
 const String kAndroidWidgetName = 'AgendaWidgetProvider';
@@ -19,7 +20,7 @@ Future<void> updateHomeWidget() async {
     final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     final evs = store.eventsOn(today);
-    final title = 'Kdenza — ${DateFormat('EEEE d MMM', 'fr').format(today)}';
+    final title = 'Kdenza — ${DateFormat('EEEE d MMM', gLocale).format(today)}';
     final buf = StringBuffer();
     // « 3 prochains blocs » : les 3 prochains créneaux horaires à venir
     final upcoming = nextTimedEventsAfter(now, store.visibleEvents, 3);
@@ -29,15 +30,15 @@ Future<void> updateHomeWidget() async {
         final start = e.startMinutes!;
         final end = e.endMinutes;
         final hm = (int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
-        final when = DateFormat('EEE d MMM', 'fr').format(e.date);
+        final when = DateFormat('EEE d MMM', gLocale).format(e.date);
         buf.writeln('${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}$when · ${hm(start)}${end != null ? '–${hm(end)}' : ''}  ${e.title}');
       }
     } else {
       final free = freeMinutesUntilNext(now, evs);
-      buf.writeln('⏳ Rien de prévu bientôt — temps libre restant : ${free ~/ 60} h ${free % 60} min');
+      buf.writeln('${T('⏳ Rien de prévu bientôt — temps libre restant : ')}${free ~/ 60} h ${free % 60} min');
     }
     if (evs.isEmpty) {
-      buf.writeln('Rien de prévu aujourd’hui ✨');
+      buf.writeln(T('Rien de prévu aujourd’hui ✨'));
     } else {
       for (final e in evs) {
         final time = e.startMinutes != null
@@ -53,6 +54,6 @@ Future<void> updateHomeWidget() async {
     await HomeWidget.updateWidget(androidName: kAndroidWidgetName);
   } catch (e) {
     // le widget ne doit jamais faire planter l'app
-    debugPrint('home_widget: mise à jour ignorée ($e)');
+    debugPrint('${T('home_widget: mise à jour ignorée (')}$e)');
   }
 }

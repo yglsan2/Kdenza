@@ -107,7 +107,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
               ]),
               const SizedBox(height: 6),
               Text(
-                '${DateFormat('EEEE d MMMM', 'fr').format(e.date)}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!) : ''}' : ' · toute la journée'}',
+                '${DateFormat('EEEE d MMMM', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!) : ''}' : T(' · toute la journée')}',
                 style: TextStyle(fontSize: 13, color: dark ? Colors.white70 : Colors.black54),
               ),
               if (e.note.isNotEmpty) ...[
@@ -132,7 +132,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(c.body, style: const TextStyle(fontSize: 13)),
-                                subtitle: Text('${c.author} · ${DateFormat('d MMM HH:mm', 'fr').format(c.createdAt)}', style: const TextStyle(fontSize: 10)),
+                                subtitle: Text('${c.author} · ${DateFormat('d MMM HH:mm', gLocale).format(c.createdAt)}', style: const TextStyle(fontSize: 10)),
                               );
                             },
                           ),

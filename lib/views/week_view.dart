@@ -122,7 +122,7 @@ class _WeekViewState extends State<WeekView> {
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 8),
-                fiche('👥 RUBRIQUE « INVITÉ »', const Color(0xFF1E88E5), invite, address, phone, birth, null, notes),
+                fiche(T('👥 RUBRIQUE « INVITÉ »'), const Color(0xFF1E88E5), invite, address, phone, birth, null, notes),
               ],
             ),
           ),
@@ -199,8 +199,8 @@ class _WeekViewState extends State<WeekView> {
                     children: [
                       Text(
                         s.showWeekNumber
-                            ? 'Semaine $weekNum · ${DateFormat('d MMM', 'fr').format(days.first)} – ${DateFormat('d MMM', 'fr').format(days.last)}'
-                            : '${DateFormat('d MMM', 'fr').format(days.first)} – ${DateFormat('d MMM', 'fr').format(days.last)}',
+                            ? 'Semaine $weekNum · ${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}'
+                            : '${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}',
                         style: Theme.of(context).textTheme.titleMedium,
                         textAlign: TextAlign.center,
                       ),
@@ -224,7 +224,7 @@ class _WeekViewState extends State<WeekView> {
                   child: ActionChip(
                     avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
                     label: Text(
-                      s.profile == 'moi' ? profileMoiLabel(s) : s.profileNameInvite,
+                      s.profile == 'moi' ? T(profileMoiLabel(s)) : T(s.profileNameInvite),
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                     backgroundColor: currentAccent().withValues(alpha: 0.12),
@@ -255,7 +255,7 @@ class _WeekViewState extends State<WeekView> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
+                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : T('Vue time-blocking (blocs)'))),
                   // le style Calendrier se met DANS les vues, juste sous « Vue colonnes »
                    PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),
@@ -340,12 +340,12 @@ class _DayColumn extends StatelessWidget {
           // élément de la boîte de réception déposé sur un jour = tâche planifiée ce jour
           store.moveInboxToAgenda(p.inboxId!, day);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${p.event.title} » ajouté au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
+            SnackBar(content: Text('« ${p.event.title}${T(' » ajouté au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
           );
         } else if (p.event.date != day) {
           store.moveEventTo(p.event.id, day);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${p.event.title} » déplacé au ${DateFormat('d MMM', 'fr').format(day)}'), duration: const Duration(seconds: 2)),
+            SnackBar(content: Text('« ${p.event.title}${T(' » déplacé au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
           );
         }
       },
@@ -383,7 +383,7 @@ class _DayColumn extends StatelessWidget {
                       Column(
                         children: [
                           Text(
-                            DateFormat('E', 'fr').format(day).substring(0, 3).toUpperCase(),
+                            DateFormat('E', gLocale).format(day).substring(0, 3).toUpperCase(),
                             style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w700),
                           ),
                           Container(
@@ -503,7 +503,7 @@ class CategoryStrip extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        '${cat?.name ?? 'Sans catégorie'} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}',
+                        '${cat != null ? T(cat.name) : T('Sans catégorie')} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}',
                         style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
                       ),
                     ),

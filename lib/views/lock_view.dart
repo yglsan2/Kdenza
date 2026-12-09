@@ -17,7 +17,7 @@ const MethodChannel _secureChannel = MethodChannel('kdenza/secure');
 void _setSecureFlag(bool secure) {
   try {
     _secureChannel.invokeMethod('setSecure', {'secure': secure}).catchError((e) {
-      log.warn('FLAG_SECURE indisponible (hors Android ?)', e);
+      log.warn(T('FLAG_SECURE indisponible (hors Android ?)'), e);
       return null;
     });
   } catch (e, st) {
@@ -66,7 +66,7 @@ class _LockGateState extends State<LockGate> {
     try {
       final localAuth = LocalAuthentication();
       final ok = await localAuth.authenticate(
-        localizedReason: 'Déverrouiller Kdenza',
+        localizedReason: T('Déverrouiller Kdenza'),
         options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
       if (ok && mounted) {
@@ -96,7 +96,7 @@ class _LockGateState extends State<LockGate> {
       } else {
         setState(() {
           _pin = '';
-          _error = 'PIN incorrect';
+          _error = T('PIN incorrect');
         });
       }
     }
@@ -196,7 +196,7 @@ Future<void> configureLockPin(BuildContext context) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(confirming ? 'Confirmez le PIN' : 'Choisissez un PIN à 4 chiffres'),
+            Text(confirming ? 'Confirmez le PIN' : T('Choisissez un PIN à 4 chiffres')),
             const SizedBox(height: 12),
             Row(
               mainAxisSize: MainAxisSize.min,

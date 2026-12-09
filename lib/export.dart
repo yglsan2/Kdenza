@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'models.dart';
 import 'store.dart';
+import 'i18n.dart';
 
 /// Export de la semaine en **PDF imprimable** (A4 paysage, couleurs des
 /// jours, cases à cocher) — la fonction "Pro" de Wickely, ici gratuite.
@@ -28,7 +29,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           pw.Text(
-            'Semaine $weekNum — ${DateFormat('d MMMM yyyy', 'fr').format(days.first)} au ${DateFormat('d MMMM yyyy', 'fr').format(days.last)}',
+            'Semaine $weekNum — ${DateFormat('d MMMM yyyy', gLocale).format(days.first)} au ${DateFormat('d MMMM yyyy', gLocale).format(days.last)}',
             style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 10),
@@ -52,7 +53,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
                             child: pw.Column(
                               children: [
                                 pw.Text(
-                                  DateFormat('EEEE', 'fr').format(d),
+                                  DateFormat('EEEE', gLocale).format(d),
                                   style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
                                 ),
                                 pw.Text(
@@ -105,7 +106,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
             ),
           ),
           pw.SizedBox(height: 8),
-          pw.Text('Kdenza — visual time planner libre, généré le ${DateFormat('d/MM/yyyy HH:mm', 'fr').format(appNow())}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
+          pw.Text('${T('Kdenza — visual time planner libre, généré le ')}${DateFormat('d/MM/yyyy HH:mm', gLocale).format(appNow())}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey)),
         ],
       ),
     ),
@@ -121,7 +122,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
 /// Export de la vue semaine en **image PNG** (pour partager, imprimer…).
 Future<File> exportWeekPng(GlobalKey boundaryKey, DateTime weekStart) async {
   final ctx = boundaryKey.currentContext;
-  if (ctx == null) throw StateError('vue semaine non montée');
+  if (ctx == null) throw StateError(T('vue semaine non montée'));
   final boundary = ctx.findRenderObject() as RenderRepaintBoundary;
   final image = await boundary.toImage(pixelRatio: 2.0);
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);

@@ -3,23 +3,24 @@ import 'package:audioplayers/audioplayers.dart';
 import 'log.dart';
 import 'safe.dart';
 import 'store.dart';
+import 'i18n.dart';
 
 /// Service de sons de l'app : petits WAV synthétisés localement
 /// (assets/sounds/*.wav), aucun son externe, désactivable dans les réglages.
 /// Liste : marimba, goutte, souffle, cloche, carillon, piano, harpe,
 /// clarinette, vibraphone, flute, flute_pan.
-const availableSounds = <String, String>{
+final availableSounds = <String, String>{
   'marimba': 'Marimba',
-  'goutte': 'Goutte d’eau',
+  'goutte': T('Goutte d’eau'),
   'souffle': 'Souffle',
-  'cloche': 'Cloche (douce)',
+  'cloche': T('Cloche (douce)'),
   'carillon': 'Carillon',
-  'piano': 'Piano (doux)',
+  'piano': T('Piano (doux)'),
   'harpe': 'Harpe',
   'clarinette': 'Clarinette',
   'vibraphone': 'Vibraphone',
-  'flute': 'Flûte',
-  'flute_pan': 'Flûte de pan',
+  'flute': T('Flûte'),
+  'flute_pan': T('Flûte de pan'),
 };
 
 /// Sons d'interface tactiles (assets/sfx/*.mp3) issus du bundle gratuit
@@ -34,48 +35,48 @@ const availableSounds = <String, String>{
 /// - confirm : validation / coche
 /// - tick    : minuteur (tic-tac)
 /// - error   : action refusée
-const uiSounds = <String, String>{
-  'click': 'Clic (touche)',
+final uiSounds = <String, String>{
+  'click': T('Clic (touche)'),
   'toggle': 'Interrupteur',
-  'swipe': 'Glissé (whoosh)',
-  'drag': 'Déplacement (whoosh métal)',
-  'drop': 'Dépose (pose douce)',
-  'pickup': 'Prise en main',
-  'confirm': 'Confirmation (impact doux)',
-  'tick': 'Tic-tac (minuteur)',
-  'error': 'Refus (cliquetis)',
+  'swipe': T('Glissé (whoosh)'),
+  'drag': T('Déplacement (whoosh métal)'),
+  'drop': T('Dépose (pose douce)'),
+  'pickup': T('Prise en main'),
+  'confirm': T('Confirmation (impact doux)'),
+  'tick': T('Tic-tac (minuteur)'),
+  'error': T('Refus (cliquetis)'),
 };
 
 /// Thèmes sonores d'interface : chaque thème = un dossier `assets/sfx/<clé>/`
 /// contenant les 9 sons ci-dessus. « classique » = les MP3 à la racine de
 /// `assets/sfx/` (thème par défaut, sources Sonniss GDC 2026 partie 1).
-const uiSoundThemes = <String, String>{
-  'classique': 'Classique (Sonniss)',
-  'neon': 'Néon / Sci-Fi',
-  'meca': 'Mécanique',
-  'papier': 'Papier / cartonné',
-  'nature': 'Nature / organique',
-  'gadget': 'Gadget / électrique',
-  'glitch': 'Glitch / industriel',
-  'boite': 'Boîte à musique / vintage',
-  'doux': 'Doux (synthétique classique)',
-  'retro': 'Rétro 8-bit (synthétique)',
+final uiSoundThemes = <String, String>{
+  'classique': T('Classique (Sonniss)'),
+  'neon': T('Néon / Sci-Fi'),
+  'meca': T('Mécanique'),
+  'papier': T('Papier / cartonné'),
+  'nature': T('Nature / organique'),
+  'gadget': T('Gadget / électrique'),
+  'glitch': T('Glitch / industriel'),
+  'boite': T('Boîte à musique / vintage'),
+  'doux': T('Doux (synthétique classique)'),
+  'retro': T('Rétro 8-bit (synthétique)'),
   // Thèmes « instrument » : chaque GESTE = une courte note de l'instrument
   // (standard UI sound design : one-shot percussif par interaction, jamais
   // de mélodie) — clic = note aiguë, swipe = gliss, coche = mini-accord.
-  'marimba': 'Marimba — touches en bois',
-  'vibra': 'Vibraphone — touches métal doux',
-  'carillon': 'Carillon — touches de cloche',
-  'piano': 'Piano — touches douces',
-  'harpe': 'Harpe — touches pincées',
-  'flute': 'Flûte — touches soufflées',
+  'marimba': T('Marimba — touches en bois'),
+  'vibra': T('Vibraphone — touches métal doux'),
+  'carillon': T('Carillon — touches de cloche'),
+  'piano': T('Piano — touches douces'),
+  'harpe': T('Harpe — touches pincées'),
+  'flute': T('Flûte — touches soufflées'),
   // Thèmes issus des packs gratuits téléchargés (Kenney = CC0, JDSherbert = gratuit) :
   // sons réels de bibliothèque UI, mappés geste par geste (voir assets/sfx/NOTICE.txt).
-  'kenney': 'Classique Kenney (UI pro, CC0)',
-  'digital': 'Digital / électronique (Kenney, CC0)',
-  'pixel': 'Pixel 8-bit (JDSherbert)',
-  'scifi': 'Sci-Fi (JDSherbert)',
-  'bois': 'Bois / organique (JDSherbert)',
+  'kenney': T('Classique Kenney (UI pro, CC0)'),
+  'digital': T('Digital / électronique (Kenney, CC0)'),
+  'pixel': T('Pixel 8-bit (JDSherbert)'),
+  'scifi': T('Sci-Fi (JDSherbert)'),
+  'bois': T('Bois / organique (JDSherbert)'),
   'silence': '🔇 Silence (aucun son)',
 };
 
@@ -175,7 +176,7 @@ class SoundService {
     _lastUiAt = now;
     if (debugSkipAudio) {
       // environnement de test : on simule un échec de lecture (pas de plateforme)
-      Safe.run('sound.onError', () => onError?.call(name, StateError('audio ignoré (test)')), quiet: true);
+      Safe.run('sound.onError', () => onError?.call(name, StateError(T('audio ignoré (test)'))), quiet: true);
       return;
     }
     // extension : .mp3 d'abord, .ogg ensuite (thèmes Kenney en ogg — Android
@@ -186,7 +187,7 @@ class SoundService {
       var ok = await _tryPlay(_uiPlayer!, '$base.mp3', name, vol);
       if (!ok) ok = await _tryPlay(_uiPlayer!, '$base.ogg', name, vol);
       if (!ok && theme != 'classique') {
-        log.info('repli du thème "$theme" vers "classique" pour "$name"');
+        log.info('${T('repli du thème "')}$theme" vers "classique" pour "$name"');
         _uiPlayer ??= AudioPlayer();
         await _tryPlay(_uiPlayer!, 'sfx/$name.mp3', name, vol); // repli sur le thème par défaut
       }

@@ -83,7 +83,7 @@ class _YearViewState extends State<YearView> {
                 final c = store.eventsBetween(DateTime(_year, m, 1), DateTime(_year, m + 1, 1)).length;
                 if (c > best) {
                   best = c;
-                  busiest = DateFormat('MMMM', 'fr').format(DateTime(_year, m, 1));
+                  busiest = DateFormat('MMMM', gLocale).format(DateTime(_year, m, 1));
                 }
               }
               Widget chip(IconData icon, String label) => Container(
@@ -104,8 +104,8 @@ class _YearViewState extends State<YearView> {
                 runSpacing: 2,
                 children: [
                   chip(Icons.event, '$blocks bloc(s)'),
-                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, 'tâches $done/${tasks.length}'),
-                  if (busiest != null && best > 0) chip(Icons.whatshot, 'mois le plus chargé : $busiest ($best)'),
+                  if (tasks.isNotEmpty) chip(Icons.check_circle_outline, '${T('tâches ')}$done/${tasks.length}'),
+                  if (busiest != null && best > 0) chip(Icons.whatshot, '${T('mois le plus chargé : ')}$busiest ($best)'),
                 ],
               );
             },
@@ -178,7 +178,7 @@ class _MiniMonth extends StatelessWidget {
           onTap: onOpenMonth == null ? null : () => onOpenMonth!(month),
           borderRadius: BorderRadius.circular(6),
           child: Text(
-            DateFormat('MMMM', 'fr').format(month),
+            DateFormat('MMMM', gLocale).format(month),
             style: TextStyle(fontSize: 12 * s.fontScale, fontWeight: FontWeight.bold, color: onOpenMonth != null ? currentAccent() : null),
           ),
         ),
@@ -191,7 +191,7 @@ class _MiniMonth extends StatelessWidget {
             return Expanded(
               child: Center(
                 child: Text(
-                  DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                  DateFormat('E', gLocale).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
                   style: TextStyle(fontSize: 8, color: Color(s.weekdayColor(wd))),
                 ),
               ),
@@ -220,14 +220,14 @@ class _MiniMonth extends StatelessWidget {
               final day = grid[row * 7 + col - 1];
               final inMonth = day.month == month.month && day.year == month.year;
               // jour d'un autre mois : « L30 »/« D10 » grisé au lieu d'une case vide
-              final label = inMonth ? '${day.day}' : '${DateFormat('E', 'fr').format(day).substring(0, 1).toUpperCase()}${day.day}';
+              final label = inMonth ? '${day.day}' : '${DateFormat('E', gLocale).format(day).substring(0, 1).toUpperCase()}${day.day}';
               final isToday = day == today;
               final evts = store.eventsOn(day);
               final color = Color(s.weekdayColor(day.weekday));
               final holiday = frenchHolidayName(day);
               final special = day.weekday == 7 || holiday != null; // dimanche / férié → rouge
               return Tooltip(
-                message: holiday != null ? '🎌 $holiday' : 'Voir ce jour dans la vue Jour',
+                message: holiday != null ? '🎌 $holiday' : T('Voir ce jour dans la vue Jour'),
                 child: InkWell(
                 onTap: () => onOpenDay(day),
                 borderRadius: BorderRadius.circular(3),

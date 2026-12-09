@@ -14,6 +14,7 @@ import '../log.dart';
 import '../safe.dart';
 import '../store.dart';
 import 'ics.dart';
+import '../i18n.dart';
 
 /// Importe un contenu .ics brut dans le store. Renvoie le nombre d'événements
 /// ajoutés (0 si déjà connus ou invalide — jamais d'exception).
@@ -51,7 +52,7 @@ Future<void> initIcsSharing() async {
   for (final f in initialFiles) {
     if (f.type == SharedMediaType.file) {
       final n = await importIcsFile(f.path);
-      if (n > 0) log.info('icsIntent: $n événement(s) importé(s) depuis ${f.path}');
+      if (n > 0) log.info('icsIntent: $n${T(' événement(s) importé(s) depuis ')}${f.path}');
     }
   }
   // --- partages reçus app déjà ouverte (warm start) ---
@@ -62,7 +63,7 @@ Future<void> initIcsSharing() async {
       if (f.type == SharedMediaType.file) {
         // importIcsFile attrape tout en interne et renvoie un int (jamais d'exception)
         final n = await importIcsFile(f.path);
-        if (n > 0) log.info('icsIntent: $n événement(s) importé(s) (partage)');
+        if (n > 0) log.info('icsIntent: $n${T(' événement(s) importé(s) (partage)')}');
       }
     }
   }, onError: (e) => log.warn('icsIntent.stream', e));

@@ -401,7 +401,7 @@ class _EventEditorState extends State<_EventEditor> {
                   children: [
                      Text(T('Emoji'), style: TextStyle(fontWeight: FontWeight.w700)),
                     Text(
-                      _emoji == null ? 'Aucun — appuyez pour en choisir un' : 'Choisi : $_emoji (appuyez pour changer ou retirer)',
+                      _emoji == null ? T('Aucun — appuyez pour en choisir un') : T('Choisi : ') + '$_emoji' + T(' (appuyez pour changer ou retirer)'),
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                     // le bouton vit DANS la colonne flexible : la ligne ne déborde jamais,
@@ -443,12 +443,12 @@ class _EventEditorState extends State<_EventEditor> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final tpl in const [
-                    ('👥', 'Réunion', 30), ('🎯', 'Focus', 120), ('📞', 'Appel', 15), ('🔒', 'Perso', 60),
+                  for (final tpl in [
+                    ('👥', T('Réunion'), 30), ('🎯', T('Focus'), 120), ('📞', T('Appel'), 15), ('🔒', T('Perso'), 60),
                   ])
                     ActionChip(
                       label: Text('${tpl.$1} ${tpl.$2} · ${tpl.$3} min'),
-                      tooltip: 'Remplit le titre « ${tpl.$2} » ${tpl.$1} et règle la durée à ${tpl.$3} min (fin ${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24h)})',
+                      tooltip: '${T('Remplit le titre « ')}${tpl.$2} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24h)})',
                       avatar: const Icon(Icons.bolt, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
@@ -473,9 +473,9 @@ class _EventEditorState extends State<_EventEditor> {
                     for (final j in jargonForPack(s.infoPack).take(em == 2 ? 999 : 12))
                       ActionChip(
                         key: ValueKey('jargon_${j.label}'),
-                        label: Text('${j.emoji} ${j.label}', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
+                        label: Text('${j.emoji} ${T(j.label)}', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Remplit le titre « ${j.label} » ${j.emoji}',
+                        tooltip: '${T('Remplit le titre « ')}${j.label} » ${j.emoji}',
                         onPressed: () => setState(() {
                           _title.text = '${j.emoji} ${j.label}';
                           _title.selection = TextSelection.collapsed(offset: _title.text.length);
@@ -501,7 +501,7 @@ class _EventEditorState extends State<_EventEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(DateFormat('EEE d MMM yyyy', 'fr').format(_day)),
+                    label: Text(DateFormat('EEE d MMM yyyy', gLocale).format(_day)),
                     onPressed: _pickDay,
                   ),
                 ),
@@ -540,8 +540,8 @@ class _EventEditorState extends State<_EventEditor> {
                 initialValue: _owner,
                 decoration:  InputDecoration(labelText: T('Planning'), border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
                 items: [
-                  DropdownMenuItem(value: 'moi', child: Text(profileMoiLabel(s))), // jamais « Toi »
-                  DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
+                  DropdownMenuItem(value: 'moi', child: Text(T(profileMoiLabel(s)))), // jamais « Toi »
+                  DropdownMenuItem(value: 'invite', child: Text(T(s.profileNameInvite))),
                 ],
                 onChanged: (v) => setState(() => _owner = v ?? 'moi'),
               ),
@@ -587,7 +587,7 @@ class _EventEditorState extends State<_EventEditor> {
                   avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
                   label: Text(_shopId != null
                       ? 'Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…'
-                      : 'Produits habituels (sans magasin)…'),
+                      : T('Produits habituels (sans magasin)…')),
                   onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
                 ),
               ),
@@ -612,7 +612,7 @@ class _EventEditorState extends State<_EventEditor> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        c.name,
+                        T(c.name),
                         style: TextStyle(
                           fontSize: 12 * s.fontScale,
                           color: _categoryId == c.id ? Colors.white : null,
@@ -799,7 +799,7 @@ class _EventEditorState extends State<_EventEditor> {
                       child: ActionChip(
                         key: const ValueKey('clip_visio'),
                         avatar: const Icon(Icons.videocam, size: 14),
-                        label: Text('Lien visio détecté — l’ajouter ? (${classifyUrl(_clipVisio!).label})', style: const TextStyle(fontSize: 11)),
+                        label: Text('${T('Lien visio détecté — l’ajouter ? (')}${classifyUrl(_clipVisio!).label})', style: const TextStyle(fontSize: 11)),
                         onPressed: () => setState(() {
                           _videoLink = _clipVisio;
                           _clipVisio = null;
@@ -947,7 +947,7 @@ class _EventEditorState extends State<_EventEditor> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('« ${removed.title} » supprimé'),
+                              content: Text('« ${removed.title}${T(' » supprimé')}'),
                               action: SnackBarAction(
                                 label: T('Annuler'),
                                 onPressed: () => widget.store.undoRemove(),
@@ -1084,7 +1084,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.event, size: 18),
-                    label: Text(value.endDate == null ? 'Choisir une date' : DateFormat('d MMM yyyy', 'fr').format(value.endDate!)),
+                    label: Text(value.endDate == null ? 'Choisir une date' : DateFormat('d MMM yyyy', gLocale).format(value.endDate!)),
                     onPressed: () async {
                       final picked = await showDatePicker(
                         context: context,
@@ -1116,7 +1116,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
               final wd = i + 1;
               final sel = value.weekdays.contains(wd);
               return FilterChip(
-                label: Text(DateFormat('E', 'fr').format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase()),
+                label: Text(DateFormat('E', gLocale).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase()),
                 selected: sel,
                 onSelected: (_) {
                   final list = List<int>.from(value.weekdays);

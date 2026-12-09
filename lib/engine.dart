@@ -1,5 +1,6 @@
 import 'models.dart';
 import 'recurrence.dart';
+import 'i18n.dart';
 
 /// Moteur de « lecture de la journée », inspiré de l'ancien projet Ezenda :
 /// prochain créneau, temps libre restant, charge de la journée, top tâches.
@@ -275,7 +276,7 @@ String? guessCategoryId(String text, List<Category> categories) {
 PlannerEvent sanitizeEvent(PlannerEvent e, {required List<Category> categories, int snapMinutes = 15, int gridStartHour = 8, int gridEndHour = 24}) {
   try {
     var title = e.title.trim();
-    if (title.isEmpty) title = 'Nouvelle entrée';
+    if (title.isEmpty) title = T('Nouvelle entrée');
     var start = e.startMinutes;
     var end = e.endMinutes;
     if (start != null) {

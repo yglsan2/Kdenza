@@ -34,7 +34,7 @@ class Safe {
 
   /// Message affiché à l'utilisateur en cas d'erreur d'une fonction
   /// secondaire (jamais de détails techniques, jamais de « crash »).
-  static const String softMessage = 'Cette fonction a rencontré un souci — le reste de l’app continue de fonctionner.';
+  static String get softMessage => T('Cette fonction a rencontré un souci — le reste de l’app continue de fonctionner.');
 
   /// Exécute [fn] sans jamais laisser fuiter une exception.
   ///
@@ -82,7 +82,7 @@ class Safe {
     if (quiet || context == null || !context.mounted) return;
     try {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(softMessage),
           duration: Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
@@ -103,11 +103,11 @@ void installGlobalErrorHandlers() {
   // en plein écran. En debug on garde le comportement Flutter par défaut
   // pour faciliter le développement.
   FlutterError.onError = (details) {
-    log.error('FlutterError non gérée', details.exception, details.stack);
+    log.error(T('FlutterError non gérée'), details.exception, details.stack);
   };
   // Erreurs asynchrones hors zone widget (futures non attendues, timers…)
   WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
-    log.error('Erreur async non gérée', error, stack);
+    log.error(T('Erreur async non gérée'), error, stack);
     return true; // l'erreur est consommée : l'app ne plante pas
   };
   // Widget de secours si un sous-arbre entier échoue au build : on affiche

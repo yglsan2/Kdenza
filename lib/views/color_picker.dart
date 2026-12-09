@@ -12,11 +12,12 @@ import '../i18n.dart';
 Future<int?> showColorPickerDialog(
   BuildContext context, {
   required int initial,
-  String title = 'Choisir une couleur',
+  String? title,
 }) {
+  final effectiveTitle = title ?? T('Choisir une couleur');
   return showDialog<int>(
     context: context,
-    builder: (_) => _ColorPickerDialog(initial: initial, title: title),
+    builder: (_) => _ColorPickerDialog(initial: initial, title: effectiveTitle),
   );
 }
 
@@ -40,7 +41,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   late TextEditingController _g;
   late TextEditingController _b;
   int _paletteTab = 0; // 0 = presets internes, 1.. = palettes GPL copiées
-  static const _paletteNames = ['Presets', 'Pastels (MyPaint)', 'Claires (GIMP)', 'Base (GIMP)'];
+  static final _paletteNames = ['Presets', T('Pastels (MyPaint)'), T('Claires (GIMP)'), T('Base (GIMP)')];
 
   static const presets = <int>[
     0xFFFFFDF7, 0xFFFBF6EC, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFEDF3F9, 0xFFF3EEF9,

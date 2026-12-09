@@ -11,6 +11,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models.dart';
+import '../geo/timezone_regions.dart';
 import 'package:intl/intl.dart';
 
 import '../i18n.dart';
@@ -53,7 +54,7 @@ class SettingsView extends StatelessWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                for (final e in [...appThemes.entries, MapEntry('perso', AppThemeDef(name: 'Personnalisé', dark: s.darkMode, page: s.pageColor, accent: s.accentColor))])
+                for (final e in [...appThemes.entries, MapEntry('perso', AppThemeDef(name: T('Personnalisé'), dark: s.darkMode, page: s.pageColor, accent: s.accentColor))])
                   Builder(builder: (context) {
                     final th = e.value;
                     final selected = s.appTheme == e.key;
@@ -84,8 +85,8 @@ class SettingsView extends StatelessWidget {
                               child: Center(child: Container(width: 26, height: 8, decoration: BoxDecoration(color: accCol, borderRadius: BorderRadius.circular(4)))),
                             ),
                             const SizedBox(height: 6),
-                            Text(th.name.split(' — ').first, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: th.dark ? Colors.white : const Color(0xFF2B2B2B))),
-                            Text(th.name.contains('—') ? th.name.split(' — ').last : '', style: TextStyle(fontSize: 9, color: th.dark ? Colors.white60 : Colors.black54), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(T(th.name.split(' — ').first), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: th.dark ? Colors.white : const Color(0xFF2B2B2B))),
+                            Text(th.name.contains('—') ? T(th.name.split(' — ').last) : '', style: TextStyle(fontSize: 9, color: th.dark ? Colors.white60 : Colors.black54), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
@@ -129,10 +130,10 @@ class SettingsView extends StatelessWidget {
             current: s.accentColor,
             onTap: (c) => store.updateSettings(s.copyWith(accentColor: c)),
           ),
-          _section(context, 'Code couleur des jours (bandeau semaine)'),
+          _section(context, T('Code couleur des jours (bandeau semaine)')),
           ...List.generate(7, (i) {
             final wd = ((s.startOfWeek - 1 + i) % 7) + 1; // ordre selon début de semaine
-            final name = DateFormat('EEEE', 'fr').format(DateTime(2024, 1, wd));
+            final name = DateFormat('EEEE', gLocale).format(DateTime(2024, 1, wd));
             final color = s.weekdayColor(wd);
             return ListTile(
               dense: true,
@@ -265,26 +266,35 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.last_page),
             title:  Text(T('Dernier jour de la semaine')),
             subtitle:  Text(T('réglé automatiquement : veille du premier jour choisi')),
-            trailing: Text(const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][s.endOfWeek - 1], style: const TextStyle(fontWeight: FontWeight.bold)),
+            trailing: Text(T(const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][s.endOfWeek - 1]), style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
-          ListTile(
-            leading: const Icon(Icons.public),
-            title:  Text(T('Région française')),
-            // trailing borné : les noms de régions sont longs, à 360 px il ne faut
-            // pas que le dropdown mange toute la largeur de la tuile
-            trailing: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 170),
-              child: DropdownButton<String>(
-                value: s.region,
-                isExpanded: true,
-                items: const [
-                  'France métropolitaine', 'Guadeloupe', 'Martinique', 'Guyane', 'La Réunion', 'Mayotte',
-                  'Saint-Pierre-et-Miquelon', 'Nouvelle-Calédonie', 'Polynésie française', 'Wallis-et-Futuna',
-                ].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
+          // Région / territoire : déduit automatiquement du fuseau horaire choisi
+          // (plus de liste française en dur) — subdivisions du pays concerné.
+          Builder(builder: (context) {
+            final zone = effectiveZone(s.timeZoneName, localTzName());
+            final country = countryForZone(zone);
+            final subs = subdivisionsForZone(zone);
+            final items = subs.isEmpty ? [country.isEmpty ? zone : country] : subs;
+            final value = items.contains(s.region) ? s.region : items.first;
+            return ListTile(
+              leading: const Icon(Icons.public),
+              title: Text(T('Région / territoire')),
+              subtitle: Text(country.isEmpty
+                  ? '${T('Fuseau')}: $zone'
+                  : '${T('Pays détecté')} : ${T(country)} (${zone.isEmpty ? T('local') : zone})'),
+              // trailing borné : les noms de régions sont longs, à 360 px il ne faut
+              // pas que le dropdown mange toute la largeur de la tuile
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 170),
+                child: DropdownButton<String>(
+                  value: value,
+                  isExpanded: true,
+                  items: [for (final r in items) DropdownMenuItem(value: r, child: Text(T(r)))],
+                  onChanged: (v) => v != null ? store.updateSettings(s.copyWith(region: v)) : null,
+                ),
               ),
-            ),
-          ),
+            );
+          }),
           SoundSwitchListTile(
             secondary: const Icon(Icons.tag),
             title:  Text(T('Numéro de semaine')),
@@ -323,7 +333,7 @@ class SettingsView extends StatelessWidget {
             value: s.widgetEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(widgetEnabled: v)),
           ),
-          _section(context, 'Fenêtre d’édition des tâches'),
+          _section(context, T('Fenêtre d’édition des tâches')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: SegmentedButton<int>(
@@ -369,7 +379,7 @@ class SettingsView extends StatelessWidget {
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ),
-          _section(context, 'Horloge & fuseau horaire'),
+          _section(context, T('Horloge & fuseau horaire')),
           ListTile(
             leading: const Icon(Icons.schedule),
             title:  Text(T('Heure actuelle de l’app')),
@@ -386,7 +396,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.timer_outlined),
             title:  Text(T('Décalage de l’horloge')),
-            subtitle: Text('actuel : ${s.clockOffsetMinutes} min — utile si l’heure du téléphone est fausse'),
+            subtitle: Text('actuel : ${s.clockOffsetMinutes}${T(' min — utile si l’heure du téléphone est fausse')}'),
           ),
           // boutons sur leur propre ligne : jamais de débordement de la tuile à 360 px
           Padding(
@@ -417,19 +427,19 @@ class SettingsView extends StatelessWidget {
             key: const ValueKey('tz_tile'),
             leading: const Icon(Icons.public),
             title:  Text(T('Fuseau horaire')),
-            subtitle: Text(s.timeZoneName.isEmpty ? 'Fuseau local du téléphone (${localTzName()})' : s.timeZoneName),
+            subtitle: Text(s.timeZoneName.isEmpty ? '${T('Fuseau local du téléphone (')}${localTzName()})' : s.timeZoneName),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _pickTimeZone(context, s),
           ),
-          _section(context, 'Synchronisation multi-appareils'),
+          _section(context, T('Synchronisation multi-appareils')),
           const _SyncSection(),
-          _section(context, 'Partage & commentaires'),
+          _section(context, T('Partage & commentaires')),
           const _ShareSection(),
-          _section(context, 'Calendriers externes (Google, Outlook, Apple… via .ics)'),
+          _section(context, T('Calendriers externes (Google, Outlook, Apple… via .ics)')),
           const _IcsSection(),
-          _section(context, 'Outils de dev (GitHub / Linear)'),
+          _section(context, T('Outils de dev (GitHub / Linear)')),
           const _DevToolsSection(),
-          _section(context, 'Marqueurs temporels (grille)'),
+          _section(context, T('Marqueurs temporels (grille)')),
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
                 title: Text(m.label),
@@ -451,7 +461,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 22)),
             title: Text(T('Langue de l’app')),
-            subtitle: Text(s.locale == 'en' ? 'English' : 'Français'),
+            subtitle: Text(s.locale == 'en' ? 'English' : T('Français')),
             trailing: _cap(DropdownButton<String>(
                 isExpanded: true,
               value: s.locale,
@@ -463,7 +473,7 @@ class SettingsView extends StatelessWidget {
               },
             )),
           ),
-          _section(context, 'Bruits de l’interface'),
+          _section(context, T('Bruits de l’interface')),
           // interrupteur général : ne concerne QUE les bruits de gestes (playUi)
           SoundSwitchListTile(
             secondary: const Icon(Icons.music_note_outlined),
@@ -606,7 +616,7 @@ class SettingsView extends StatelessWidget {
             value: s.ongoingNotification,
             onChanged: (v) => store.updateSettings(s.copyWith(ongoingNotification: v)),
           ),
-          _section(context, 'Catégories (code couleur)'),
+          _section(context, T('Catégories (code couleur)')),
           ...store.categories.map(
             (c) => ListTile(
               leading: CircleAvatar(backgroundColor: Color(c.color), radius: 12),
@@ -633,7 +643,7 @@ class SettingsView extends StatelessWidget {
             title:  Text(T('Nouvelle catégorie')),
             onTap: () => _editCategory(context, null),
           ),
-          _section(context, 'Listes de courses (boîte de réception)'),
+          _section(context, T('Listes de courses (boîte de réception)')),
           // magasins avec pastilles de couleur (prédéfinies ou perso), façon Noublipo
           ...store.shops.map(
             (sh) => ListTile(
@@ -688,7 +698,7 @@ class SettingsView extends StatelessWidget {
             title:  Text(T('Ajouter une préférence culinaire…')),
             onTap: () => _editCulinaryPref(context, s),
           ),
-          _section(context, 'Assistant IA (optionnel)'),
+          _section(context, T('Assistant IA (optionnel)')),
           SoundSwitchListTile(
             secondary: const Icon(Icons.auto_awesome_outlined),
             title:  Text(T('Assistant IA pour les saisies floues')),
@@ -700,7 +710,7 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.data_usage_outlined),
             title:  Text(T('Quota IA restant aujourd’hui')),
             subtitle: Text(aiAvailableNow()
-                ? '${aiCallsLeftToday()} appel(s) restant(s) sur 25 — 100 % gratuit, l’appli fonctionne sans l’IA de toute façon'
+                ? '${aiCallsLeftToday()}${T(' appel(s) restant(s) sur 25 — 100 % gratuit, l’appli fonctionne sans l’IA de toute façon')}'
                 : aiUnavailableMessage()),
           ),
           // fournisseur IA au choix
@@ -720,7 +730,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.model_training_outlined),
             title:  Text(T('Modèle IA')),
-            subtitle: Text(s.aiModel.isEmpty ? 'par défaut : ${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'} (gratuit)' : s.aiModel),
+            subtitle: Text(s.aiModel.isEmpty ? '${T('par défaut : ')}${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'} (gratuit)' : s.aiModel),
             onTap: () async {
               final ctrl = TextEditingController(text: s.aiModel);
               final ok = await showDialog<bool>(
@@ -817,13 +827,13 @@ class SettingsView extends StatelessWidget {
               if (ok == true) store.updateSettings(s.copyWith(aiApiKey: ctrl.text.trim()));
             },
           ),
-          _section(context, 'Sécurité'),
+          _section(context, T('Sécurité')),
           ListTile(
             leading: Icon(s.appLockPin == null ? Icons.lock_open_outlined : Icons.lock_outline),
             title:  Text(T('Verrouillage de l’appli (gratuit)')),
             subtitle: Text(s.appLockPin == null
-                ? 'Aucun verrou — définissez un PIN à 4 chiffres'
-                : 'PIN activé${s.useBiometric ? ' + biométrie' : ''} — modifier ou désactiver'),
+                ? T('Aucun verrou — définissez un PIN à 4 chiffres')
+                : '${T('PIN activé')}${s.useBiometric ? T(' + biométrie') : ''}${T(' — modifier ou désactiver')}'),
             onTap: () => configureLockPin(context),
           ),
           if (s.appLockPin != null)
@@ -833,7 +843,7 @@ class SettingsView extends StatelessWidget {
               value: s.useBiometric,
               onChanged: (v) => store.updateSettings(s.copyWith(useBiometric: v)),
             ),
-          _section(context, 'Données'),
+          _section(context, T('Données')),
           ListTile(
             leading: const Icon(Icons.file_download_outlined),
             title:  Text(T('Exporter au format iCalendar (.ics)')),
@@ -883,7 +893,7 @@ class SettingsView extends StatelessWidget {
               log.info('restauration JSON : ${ok ? 'OK' : 'fichier invalide'} ($path)');
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(ok ? 'Sauvegarde restaurée' : 'Fichier invalide — rien n’a été modifié'),
+                  content: Text(ok ? 'Sauvegarde restaurée' : T('Fichier invalide — rien n’a été modifié')),
                 ));
               }
             }, context: context),
@@ -897,13 +907,13 @@ class SettingsView extends StatelessWidget {
               final path = picked?.files.firstOrNull?.path;
               if (path == null) return; // sélecteur annulé
               final n = await store.importIcs(await File(path).readAsString());
-              log.info('import ICS : $n événement(s) depuis $path');
+              log.info('import ICS : $n${T(' événement(s) depuis ')}$path');
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n événement(s) importé(s)')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n${T(' événement(s) importé(s)')}')));
               }
             }, context: context),
           ),
-          _section(context, 'Confidentialité & données (RGPD)'),
+          _section(context, T('Confidentialité & données (RGPD)')),
            ListTile(
             leading: Icon(Icons.privacy_tip_outlined),
             title: Text(T('Données 100 % locales')),
@@ -916,7 +926,7 @@ class SettingsView extends StatelessWidget {
             subtitle:  Text(T('Accès, rectification, effacement, portabilité, opposition — exerçables à tout moment, droit de réclamation auprès de la CNIL')),
             onTap: () => _showLegalDialog(
               context,
-              'Vos droits — RGPD',
+              T('Vos droits — RGPD'),
                Text(T('Responsable du traitement : DesertYGL, développeur indépendant de Kdenza.\n\nDonnées traitées : uniquement celles que vous saisissez, stockées localement sur votre appareil. Aucune collecte côté serveur, aucun profilage, aucune publicité ciblée. Si vous activez l’assistant IA, seules les phrases que vous dictez sont envoyées au fournisseur que vous avez choisi (Google Gemini ou Mistral), avec votre propre clé API, via HTTPS.\n\nVos droits, exerçables à tout moment :\n• droit d’accès et de rectification : dans l’app, ou en exportant vos données ;\n• droit à l’effacement : bouton « Tout effacer » ci-dessus ;\n• droit à la portabilité : export JSON / ICS / PDF dans la section Données ;\n• droit d’opposition et de limitation : désactivez l’assistant IA et les rappels à tout moment.\n\nVous pouvez adresser une réclamation à la CNIL (www.cnil.fr) si vous estimez vos droits non respectés.'),
               ),
             ),
@@ -952,20 +962,20 @@ class SettingsView extends StatelessWidget {
               }
             },
           ),
-          _section(context, 'Mentions légales, licence & conformité'),
+          _section(context, T('Mentions légales, licence & conformité')),
           ListTile(
             leading: const Icon(Icons.badge_outlined),
             title:  Text(T('Licence MIT — texte intégral')),
             subtitle:  Text(T('Kdenza est un logiciel libre : vous pouvez l’utiliser, le copier, le modifier et le redistribuer librement')),
             onTap: () => _showLegalDialog(
               context,
-              'Licence MIT',
+              T('Licence MIT'),
               // ouverture instantanée ; le texte intégral est chargé en tâche de fond
               FutureBuilder<String>(
                 future: _licenseText(),
                 builder: (ctx, snap) => SingleChildScrollView(
                   child: SelectableText(
-                    snap.hasData ? snap.data! : 'Chargement de la licence…',
+                    snap.hasData ? snap.data! : T('Chargement de la licence…'),
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
                   ),
                 ),
@@ -979,7 +989,7 @@ class SettingsView extends StatelessWidget {
             subtitle:  Text(T('Éditeur, hébergement, propriété intellectuelle, garantie et responsabilité')),
             onTap: () => _showLegalDialog(
               context,
-              'Mentions légales',
+              T('Mentions légales'),
                Text(T('Éditeur : DesertYGL — application « Kdenza » créée par DesertYGL, distribuée gratuitement.\nDirecteur de la publication : DesertYGL.\n\nHébergement : aucun. Kdenza fonctionne intégralement en local sur votre appareil ; aucune donnée n’est transmise à un serveur de l’éditeur (il n’y en a pas).\n\nPropriété intellectuelle : le code source est distribué sous licence MIT (voir la licence ci-dessus). Le nom « Kdenza », le logo et les visuels de l’app sont © 2026 DesertYGL. Les sons de l’interface proviennent de la licence Sonniss #GameAudioGDC (voir assets/sfx/NOTICE.txt).\n\nGarantie et responsabilité : le logiciel est fourni « tel quel », sans aucune garantie, conformément à la licence MIT. Dans la limite autorisée par la loi applicable, la responsabilité de l’éditeur ne saurait être engagée pour tout dommage direct ou indirect résultant de l’utilisation du logiciel. Pensez à exporter régulièrement une sauvegarde de vos données.\n\nContact / signalement : via le dépôt du projet (bugs, questions légales, droits d’auteur).'),
               ),
             ),
@@ -990,7 +1000,7 @@ class SettingsView extends StatelessWidget {
             subtitle:  Text(T('Déclaration d’accessibilité : contrastes, lecteurs d’écran, cibles tactiles, zoom, gestes désactivables')),
             onTap: () => _showLegalDialog(
               context,
-              'Déclaration d’accessibilité — RGAA 4.1',
+              T('Déclaration d’accessibilité — RGAA 4.1'),
                Text(T('Kdenza s’engage à rendre son application accessible, conformément au RGAA 4.1 (niveau AA visé).\n\nMoyens mis en œuvre :\n• contrastes de couleurs élevés (thèmes sombre et clair) ;\n• textes redimensionnables (taille de police + zoom dédié en vue Jour) ;\n• cibles tactiles d’au moins 40 px et boutons de taille uniforme ;\n• compatibilité lecteur d’écran (labels sémantiques, tooltips sur les icônes) ;\n• aucun contenu clignotant ; animations désactivables ;\n• gestes (swipe) désactivables dans les réglages ; navigation clavier possible sur PC.\n\nÉtat de conformité : partiellement conforme, travaux en cours. Si vous rencontrez un obstacle d’accessibilité, merci de le signaler via le dépôt du projet : il sera traité en priorité.'),
               ),
             ),
@@ -1121,7 +1131,7 @@ class SettingsView extends StatelessWidget {
     try {
       return await rootBundle.loadString('assets/legal/LICENSE.txt');
     } catch (e) {
-      return 'MIT License — Copyright (c) 2026 DesertYGL\n\nTexte intégral : fichier LICENSE à la racine du projet.';
+      return T('MIT License — Copyright (c) 2026 DesertYGL\n\nTexte intégral : fichier LICENSE à la racine du projet.');
     }
   }
 
@@ -1151,7 +1161,7 @@ class SettingsView extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(isNew ? 'Nouvelle catégorie' : 'Renommer la catégorie'),
+          title: Text(isNew ? 'Nouvelle catégorie' : T('Renommer la catégorie')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1270,7 +1280,7 @@ class _AppClockState extends State<_AppClock> {
   @override
   Widget build(BuildContext context) {
     return Text(
-      DateFormat('HH:mm:ss · EEE d MMM yyyy', 'fr').format(appNow()),
+      DateFormat('HH:mm:ss · EEE d MMM yyyy', gLocale).format(appNow()),
       style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
     );
   }
@@ -1283,7 +1293,7 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
   try {
     tz_data.initializeTimeZones();
   } catch (e) {
-    log.warn('tz database déjà initialisée (ignoré)', e);
+    log.warn(T('tz database déjà initialisée (ignoré)'), e);
   }
   final zones = <String>['', ...tz.timeZoneDatabase.locations.keys]..sort();
   final picked = await showDialog<String>(
@@ -1309,7 +1319,7 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
                     itemCount: filtered.length,
                     itemBuilder: (_, i) {
                       final z = filtered[i];
-                      final label = z.isEmpty ? 'Fuseau local du téléphone (${localTzName()})' : z;
+                      final label = z.isEmpty ? '${T('Fuseau local du téléphone (')}${localTzName()})' : z;
                       return ListTile(
                         dense: true,
                         title: Text(label),
@@ -1328,7 +1338,12 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
     },
   );
   if (picked != null && context.mounted) {
-    store.updateSettings(store.settings.copyWith(timeZoneName: picked));
+    // le choix d'un fuseau met à jour automatiquement la région proposée
+    final zone = picked.isEmpty ? localTzName() : picked;
+    store.updateSettings(store.settings.copyWith(
+      timeZoneName: picked,
+      region: defaultRegionForZone(zone),
+    ));
   }
 }
 
@@ -1440,8 +1455,8 @@ class _SyncSectionState extends State<_SyncSection> {
           const SizedBox(height: 6),
           Text(
             svc.enabled
-                ? 'Activée pour ${svc.email ?? ''} — dernier échange : ${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', 'fr').format(svc.lastSyncAt!) : 'jamais'}. $_status'
-                : 'Désactivée — l’app reste 100 % locale. $_status',
+                ? '${T('Activée pour ')}${svc.email ?? ''}${T(' — dernier échange : ')}${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', gLocale).format(svc.lastSyncAt!) : 'jamais'}. $_status'
+                : '${T('Désactivée — l’app reste 100 % locale. ')}$_status',
             style: const TextStyle(fontSize: 11, color: Colors.grey),
           ),
         ],
@@ -1647,14 +1662,14 @@ class _IcsSection extends StatelessWidget {
       final ics = buildIcs(events, rangeStart: start, rangeEnd: end, calName: 'Kdenza — $label');
       final name = 'kdenza-$label-${DateFormat('yyyy-MM-dd').format(appNow())}.ics';
       final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Enregistrer le calendrier (.ics) — importable dans Google/Outlook/Apple',
+        dialogTitle: T('Enregistrer le calendrier (.ics) — importable dans Google/Outlook/Apple'),
         fileName: name,
         type: FileType.custom,
         allowedExtensions: ['ics'],
         bytes: utf8.encode(ics),
       );
       if (path != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exporté : $path (${events.length} événement(s)) ✓')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${T('Exporté : ')}$path (${events.length}${T(' événement(s)) ✓')}')));
       }
     });
   }
@@ -1669,7 +1684,7 @@ class _IcsSection extends StatelessWidget {
       final added = await store.importIcsEvents(parsed);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added > 0 ? '$added événement(s) importé(s) ✓ (${parsed.length - added} déjà connus ignorés)' : 'Aucun nouvel événement dans ce fichier'),
+          content: Text(added > 0 ? '$added${T(' événement(s) importé(s) ✓ (')}${parsed.length - added}${T(' déjà connus ignorés)')}' : T('Aucun nouvel événement dans ce fichier')),
         ));
       }
     });
@@ -1766,10 +1781,10 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
       final p = await SharedPreferences.getInstance();
       await p.setString(_kGh, _gh.text.trim());
       await p.setString(_kLin, _lin.text.trim());
-      setState(() => _status = 'Tokens enregistrés localement ✓');
+      setState(() => _status = T('Tokens enregistrés localement ✓'));
     } catch (e) {
       log.warn('dev.saveTokens', e);
-      setState(() => _status = 'Erreur d’enregistrement');
+      setState(() => _status = T('Erreur d’enregistrement'));
     }
   }
 
@@ -1780,7 +1795,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
       final tickets = [...gh, ...lin];
       if (!mounted) return;
       if (tickets.isEmpty) {
-        setState(() => _status = 'Aucun ticket assigné ouvert trouvé (ou tokens invalides)');
+        setState(() => _status = T('Aucun ticket assigné ouvert trouvé (ou tokens invalides)'));
         ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Aucun ticket assigné ouvert trouvé'))));
         return;
       }
@@ -1793,7 +1808,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${tickets.length} ticket(s) assigné(s) — choisir à importer :', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${tickets.length}${T(' ticket(s) assigné(s) — choisir à importer :')}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 320),
@@ -1835,8 +1850,8 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
       if (ok == true && selected.isNotEmpty) {
         final today = DateTime(appNow().year, appNow().month, appNow().day);
         final added = await store.importIcsEvents([for (final t in selected) t.toTask(today)]);
-        setState(() => _status = '$added tâche(s) ajoutée(s) (${selected.length - added} déjà présentes)');
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$added ticket(s) importé(s) dans les tâches ✓')));
+        setState(() => _status = '$added${T(' tâche(s) ajoutée(s) (')}${selected.length - added}${T(' déjà présentes)')}');
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$added${T(' ticket(s) importé(s) dans les tâches ✓')}')));
       }
     });
   }

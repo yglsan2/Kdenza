@@ -11,6 +11,7 @@ library;
 import 'i18n_en.dart';
 import 'i18n_en2.dart';
 import 'i18n_en3.dart';
+import 'i18n_en4.dart';
 
 /// Langues supportées : code ISO → drapeau affiché sur le bouton langue.
 const supportedLocales = <String, String>{
@@ -81,7 +82,7 @@ String t(String key, [String locale = 'fr']) {
 }
 
 /// Dictionnaire anglais complet des littéraux (i18n_en*.dart).
-const Map<String, String> enLiterals = {...enLiteralsA, ...enLiteralsB, ...enLiteralsC};
+final Map<String, String> enLiterals = {...enLiteralsA, ...enLiteralsB, ...enLiteralsC, ...enLiteralsD};
 
 /// Traduit un texte littéral français selon [gLocale] :
 /// anglais si connu, sinon le texte français d'origine (aucun crash).

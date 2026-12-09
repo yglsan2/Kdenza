@@ -55,7 +55,7 @@ void showRemindersSheet(BuildContext context) {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                        Text(T('Rappels'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-                      Text('${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : ' — notifications désactivées'}',
+                      Text('${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : T(' — notifications désactivées')}',
                           style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
@@ -85,7 +85,7 @@ void showRemindersSheet(BuildContext context) {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: dayColor, borderRadius: BorderRadius.circular(10)),
-                                child: Text(DateFormat('E d MMM', 'fr').format(d).toUpperCase(),
+                                child: Text(DateFormat('E d MMM', gLocale).format(d).toUpperCase(),
                                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                               ),
                             ),
@@ -154,7 +154,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
     } catch (e) {
       // sélecteur indisponible ou annulé : on logue et on ignore,
       // le mode 'file' restera simplement sans fichier
-      log.warn('sélection du fichier d’alarme impossible', e);
+      log.warn(T('sélection du fichier d’alarme impossible'), e);
     }
   }
 
@@ -301,7 +301,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                     const CircleAvatar(radius: 20, backgroundColor: Colors.white24, child: Icon(Icons.schedule, color: Colors.white)),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(month ? 'Focus mois — ${DateFormat('MMMM yyyy', 'fr').format(now)}' : 'Focus semaine — ${DateFormat('d MMM', 'fr').format(weekStart)}',
+                      child: Text(month ? 'Focus mois — ${DateFormat('MMMM yyyy', gLocale).format(now)}' : 'Focus semaine — ${DateFormat('d MMM', gLocale).format(weekStart)}',
                           style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                     ),
                   ]),
@@ -309,9 +309,9 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                   Wrap(
                     spacing: 8,
                     children: [
-                      _statChip('${timed.length} activités'),
-                      _statChip('${fmtDur(totalMin)} planifiées'),
-                      _statChip('${tasks.length} à faire'),
+                      _statChip('${timed.length}${T(' activités')}'),
+                      _statChip('${fmtDur(totalMin)}${T(' planifiées')}'),
+                      _statChip('${tasks.length}${T(' à faire')}'),
                     ],
                   ),
                 ],
@@ -322,7 +322,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                 padding: const EdgeInsets.all(12),
                 children: [
                   if (tasks.isNotEmpty) ...[
-                    _miniTitle('À FAIRE'),
+                    _miniTitle(T('À FAIRE')),
                     for (final e in tasks.take(30))
                       CheckboxListTile(
                         dense: true,
@@ -331,11 +331,11 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                         value: false,
                         onChanged: (_) => store.toggleDone(e.id),
                         title: Text('${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'),
-                        secondary: Text(DateFormat('d MMM', 'fr').format(e.date), style: const TextStyle(fontSize: 10)),
+                        secondary: Text(DateFormat('d MMM', gLocale).format(e.date), style: const TextStyle(fontSize: 10)),
                       ),
                     const SizedBox(height: 8),
                   ],
-                  _miniTitle('ACTIVITÉS'),
+                  _miniTitle(T('ACTIVITÉS')),
                   if (days.isEmpty)
                      Padding(padding: EdgeInsets.all(12), child: Text(T('Aucune activité sur la période.'), style: TextStyle(color: Colors.grey)))
                   else
@@ -345,7 +345,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: Color(s.weekdayColor(d.weekday)), borderRadius: BorderRadius.circular(10)),
-                          child: Text(DateFormat('E d MMM', 'fr').format(d).toUpperCase(),
+                          child: Text(DateFormat('E d MMM', gLocale).format(d).toUpperCase(),
                               style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                         ),
                       ),
@@ -426,7 +426,7 @@ void showStatsSheet(BuildContext context) {
               child: ListView(
                 shrinkWrap: true,
                 children: [
-                  Text('Ce mois-ci : ${fmtDur(totalMonth)} planifiées · ${monthEvs.length} activités · ${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length} tâches accomplies',
+                  Text('Ce mois-ci : ${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length}${T(' tâches accomplies')}',
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                    Text(T('PAR CATÉGORIE (semaine)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
@@ -436,7 +436,7 @@ void showStatsSheet(BuildContext context) {
                       return ListTile(
                         dense: true,
                         leading: CircleAvatar(radius: 8, backgroundColor: cat != null ? Color(cat.color) : Colors.grey),
-                        title: Text(cat?.name ?? 'Sans catégorie'),
+                        title: Text(cat?.name ?? T('Sans catégorie')),
                         trailing: Text(fmtDur(e.value), style: const TextStyle(fontWeight: FontWeight.bold)),
                       );
                     }),
@@ -446,7 +446,7 @@ void showStatsSheet(BuildContext context) {
                     ListTile(
                       dense: true,
                       leading: CircleAvatar(radius: 8, backgroundColor: Color(store.settings.weekdayColor(d.key))),
-                      title: Text(DateFormat('EEEE', 'fr').format(DateTime(2024, 1, d.key))), // 2024-01-01 = lundi
+                      title: Text(DateFormat('EEEE', gLocale).format(DateTime(2024, 1, d.key))), // 2024-01-01 = lundi
                       trailing: Text(fmtDur(d.value), style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),
                 ],
@@ -465,7 +465,7 @@ Future<void> confirmResetWeek(BuildContext context, DateTime weekStart) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title:  Text(T('Réinitialiser la semaine ?')),
-      content: Text('Supprime tous les événements (sans récurrence) de la semaine du ${DateFormat('d MMM', 'fr').format(weekStart)} et ses objectifs. Les notes et réglages sont conservés.'),
+      content: Text('${T('Supprime tous les événements (sans récurrence) de la semaine du ')}${DateFormat('d MMM', gLocale).format(weekStart)}${T(' et ses objectifs. Les notes et réglages sont conservés.')}'),
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child:  Text(T('Annuler'))),
         FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child:  Text(T('Réinitialiser'))),
@@ -475,7 +475,7 @@ Future<void> confirmResetWeek(BuildContext context, DateTime weekStart) async {
   if (ok == true) {
     final n = await store.resetWeek(weekStart);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n élément(s) supprimé(s) de la semaine')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n${T(' élément(s) supprimé(s) de la semaine')}')));
     }
   }
 }
@@ -631,7 +631,7 @@ class _FocusTimerState extends State<_FocusTimer> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                FilledButton.icon(icon: Icon(_running ? Icons.pause : Icons.play_arrow), label: Text(_running ? 'Pause' : 'Démarrer'), onPressed: _startPause),
+                FilledButton.icon(icon: Icon(_running ? Icons.pause : Icons.play_arrow), label: Text(_running ? 'Pause' : T('Démarrer')), onPressed: _startPause),
                 const SizedBox(width: 10),
                 OutlinedButton.icon(icon: const Icon(Icons.restart_alt), label:  Text(T('Reset')), onPressed: _reset),
               ],
@@ -680,9 +680,9 @@ void showNowSheet(BuildContext context) {
   String fmtMin(int m) => m >= 60 ? '${m ~/ 60} h ${m % 60 > 0 ? '${m % 60} min' : ''}'.trim() : '$m min';
 
   final bandLabel = switch (load.band) {
-    DayLoadBand.low => 'Légère',
-    DayLoadBand.medium => 'Modérée',
-    DayLoadBand.high => 'Chargée',
+    DayLoadBand.low => T('Légère'),
+    DayLoadBand.medium => T('Modérée'),
+    DayLoadBand.high => T('Chargée'),
   };
   final bandColor = switch (load.band) {
     DayLoadBand.low => const Color(0xFF22C55E),
@@ -717,7 +717,7 @@ void showNowSheet(BuildContext context) {
                       children: [
                          Text(T('Maintenant'), style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
                         Text(
-                          DateFormat('EEEE d MMMM', 'fr').format(today),
+                          DateFormat('EEEE d MMMM', gLocale).format(today),
                           style: const TextStyle(color: Colors.white70, fontSize: 12),
                         ),
                       ],
@@ -739,7 +739,7 @@ void showNowSheet(BuildContext context) {
                           icon: Icons.next_plan_outlined,
                           title: T('Prochain créneau'),
                           body: next == null
-                              ? 'Rien de prévu 🎉'
+                              ? T('Rien de prévu 🎉')
                               : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24h)}',
                           color: accent,
                         ),
@@ -778,8 +778,8 @@ void showNowSheet(BuildContext context) {
                         icon: Icons.event_available,
                         title: T('Prochain créneau libre de 1 h'),
                         body: slot == null
-                            ? 'Aucun créneau de 1 h sur 7 jours'
-                            : '${DateFormat('EEE d MMM', 'fr').format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
+                            ? T('Aucun créneau de 1 h sur 7 jours')
+                            : '${DateFormat('EEE d MMM', gLocale).format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
                         color: currentAccent(),
                       ),
                     ),
@@ -791,9 +791,9 @@ void showNowSheet(BuildContext context) {
                     context,
                     icon: Icons.bolt,
                     title: 'Charge du jour — $bandLabel',
-                    body: '${load.eventCount} créneau(x) · ${fmtMin(load.fixedMinutes)} planifié · '
+                    body: '${load.eventCount}${T(' créneau(x) · ')}${fmtMin(load.fixedMinutes)}${T(' planifié · ')}'
                         'plus grand creux ${fmtMin(load.largestGapMinutes)}'
-                        '${load.isFragmented ? ' · journée fragmentée' : ''} · ${load.openTaskCount} tâche(s) ouverte(s)',
+                        '${load.isFragmented ? T(' · journée fragmentée') : ''} · ${load.openTaskCount}${T(' tâche(s) ouverte(s)')}',
                     color: bandColor,
                   ),
                   const SizedBox(height: 14),
@@ -817,7 +817,7 @@ void showNowSheet(BuildContext context) {
                           '${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
                           style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null),
                         ),
-                        subtitle: Text(e.date == today ? 'aujourd’hui' : DateFormat('d MMM', 'fr').format(e.date)),
+                        subtitle: Text(e.date == today ? 'aujourd’hui' : DateFormat('d MMM', gLocale).format(e.date)),
                       ),
                 ],
               ),
