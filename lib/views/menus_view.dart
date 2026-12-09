@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// Vue « Menus de la semaine » (façon Weekly Planner Aviniti) :
 /// les 7 jours en mini-carrés colorés empilés, avec Matin / Midi / Soir.
@@ -45,7 +46,7 @@ class _MenusViewState extends State<MenusView> {
     return Scaffold(
       appBar: AppBar(
         // bouton retour
-        leading: IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Retour', onPressed: widget.onClose),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), tooltip: T('Retour'), onPressed: widget.onClose),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,9 +62,9 @@ class _MenusViewState extends State<MenusView> {
           ],
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Semaine précédente', onPressed: () => _shift(1)),
-          IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Semaine suivante', onPressed: () => _shift(-1)),
-          IconButton(icon: const Icon(Icons.calendar_month), tooltip: 'Voir l’année (panorama)', onPressed: widget.onShowYear),
+          IconButton(icon: const Icon(Icons.chevron_left), tooltip: T('Semaine précédente'), onPressed: () => _shift(1)),
+          IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Semaine suivante'), onPressed: () => _shift(-1)),
+          IconButton(icon: const Icon(Icons.calendar_month), tooltip: T('Voir l’année (panorama)'), onPressed: widget.onShowYear),
         ],
       ),
       body: ListView(
@@ -265,7 +266,7 @@ class _MenusViewState extends State<MenusView> {
             const Spacer(),
             IconButton(
               icon: const Icon(Icons.add_circle_outline),
-              tooltip: 'Ajouter un aliment personnalisé',
+              tooltip: T('Ajouter un aliment personnalisé'),
               onPressed: () => _addFavFood(context),
             ),
           ],

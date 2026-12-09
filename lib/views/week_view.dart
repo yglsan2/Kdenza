@@ -11,6 +11,7 @@ import 'event_editor.dart';
 import 'block_week_view.dart';
 import 'tasks_sheet.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Clé du RepaintBoundary de la vue semaine (pour l'export PNG).
 final weekBoundaryKey = GlobalKey();
@@ -107,7 +108,7 @@ class _WeekViewState extends State<WeekView> {
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
-              tooltip: 'Retour',
+              tooltip: T('Retour'),
               onPressed: () => Navigator.pop(ctx, false),
             ),
             title: const Text('Personnaliser « Moi » & « Invité »'),
@@ -184,7 +185,7 @@ class _WeekViewState extends State<WeekView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Semaine précédente', onPressed: () => _shift(-1)),
+              IconButton(icon: const Icon(Icons.chevron_left), tooltip: T('Semaine précédente'), onPressed: () => _shift(-1)),
               Expanded(
                 child: InkWell(
                   onTap: () => _controller.animateToPage(_basePage, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic), // retour à aujourd’hui
@@ -208,7 +209,7 @@ class _WeekViewState extends State<WeekView> {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Semaine suivante', onPressed: () => _shift(1)),
+              IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Semaine suivante'), onPressed: () => _shift(1)),
               // switch de style : Time Blocking ⇄ Calendrier (glisse gauche/droite)
               // switch de style visible seulement si la barre tient (évite le débordement à 360 px) ;
               if (MediaQuery.of(context).size.width >= 430) const StyleSwitch(compact: true),
@@ -217,7 +218,7 @@ class _WeekViewState extends State<WeekView> {
               // chaque événement est enregistré dans le planning actif.
               // Tap = basculer de planning · APPUI LONG = fenêtre de personnalisation (fiches complètes).
               Tooltip(
-                message: 'Deux plannings locaux : touchez pour basculer · APPUI LONG = personnaliser (fiches Moi/Invité, anniversaires…)',
+                message: T('Deux plannings locaux : touchez pour basculer · APPUI LONG = personnaliser (fiches Moi/Invité, anniversaires…)'),
                 child: GestureDetector(
                   onLongPress: () => _renameProfiles(context, s),
                   child: ActionChip(
@@ -235,7 +236,7 @@ class _WeekViewState extends State<WeekView> {
               ),
               // menu compact (responsif) : jours affichés, vue, panneau tâches
               PopupMenuButton<String>(
-                tooltip: 'Options de la vue semaine',
+                tooltip: T('Options de la vue semaine'),
                 icon: const Icon(Icons.more_vert),
                 onSelected: (v) {
                   switch (v) {
@@ -408,7 +409,7 @@ class _DayColumn extends StatelessWidget {
                       ),
                       // ajout rapide : + une tâche ce jour-là
                       IconButton(
-                        tooltip: 'Ajouter à ce jour',
+                        tooltip: T('Ajouter à ce jour'),
                         iconSize: 18,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.add_circle_outline, color: Colors.white),
@@ -511,7 +512,7 @@ class CategoryStrip extends StatelessWidget {
                 );
               }),
           IconButton(
-            tooltip: 'Objectifs de la semaine',
+            tooltip: T('Objectifs de la semaine'),
             iconSize: 17,
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.flag_outlined, color: currentAccent()),

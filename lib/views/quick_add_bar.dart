@@ -5,6 +5,7 @@ import '../assistant/assistant.dart';
 import '../assistant/ai_client.dart';
 import '../models.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// Champ de saisie rapide affiché au-dessus de la grille semaine.
 class QuickAddBar extends StatefulWidget {
@@ -142,7 +143,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
           ),
           // 🎙️ micro stylisé : dictée vocale → parseur Dart LOCAL (0 appel à l'IA)
           IconButton(
-            tooltip: 'Dictée vocale (« mardi entretien 14h » → bloc créé, 100 % local)',
+            tooltip: T('Dictée vocale (« mardi entretien 14h » → bloc créé, 100 % local)'),
             icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? Colors.redAccent : null),
             onPressed: _voiceInput,
           ),

@@ -1,15 +1,26 @@
-/// Échafaudage multilingue : pour l'instant seul le **français** est proposé
-/// (drapeau 🇫🇷). Pour ajouter une langue, il suffit d'ajouter une entrée
-/// dans [strings] (ex. 'en', 'lv'…) avec les mêmes clés — toute clé manquante
-/// retombe sur le français, puis sur la clé elle-même : aucun crash possible.
+/// ============================================================================
+/// Couche de traduction — AUCUN texte traduit en dur dans le code :
+///   • t('clé')        → clés nommées (onglets, menus) dans [strings] ;
+///   • T('texte fr')   → littéraux : dictionnaire [enLiterals] (i18n_en*.dart),
+///                       repli sur le français si la clé manque (jamais de crash).
+/// Pour ajouter une langue : ajouter le code dans [supportedLocales], les clés
+/// dans [strings], et un dictionnaire <lang>Literals — c'est tout.
+/// ============================================================================
 library;
 
-/// Langues supportées : code ISO → drapeau affiché.
+import 'i18n_en.dart';
+import 'i18n_en2.dart';
+
+/// Langues supportées : code ISO → drapeau affiché sur le bouton langue.
 const supportedLocales = <String, String>{
   'fr': '🇫🇷',
+  'en': '🇬🇧',
 };
 
-/// Chaînes de l'interface. Clé → traduction par langue.
+/// Langue active globale (mirror de PlannerSettings.locale, pour T() sans contexte).
+String gLocale = 'fr';
+
+/// Chaînes nommées de l'interface. Clé → traduction par langue.
 const Map<String, Map<String, String>> strings = {
   'fr': {
     'appTitle': 'Kdenza',
@@ -34,9 +45,32 @@ const Map<String, Map<String, String>> strings = {
     'focusWeekTitle': 'Focus — cette semaine',
     'focusMonthTitle': 'Focus — ce mois',
     'statsTitle': 'Statistiques avancées',
-    // NOTE : pour ajouter une langue, ajouter une entrée dans `strings` ci-dessous
-    // + dans `supportedLocales` — c'est tout.
     'soundLangNote': 'Français',
+  },
+  'en': {
+    'appTitle': 'Kdenza',
+    'tabWeek': 'Week',
+    'tabDay': 'Day',
+    'tabMonth': 'Month',
+    'tabNotes': 'Notes',
+    'tabSearch': 'Search',
+    'tabYear': 'Year',
+    'menuExportPng': 'Export the week as image (PNG)…',
+    'menuExportPdf': 'Export the week as PDF (printable)…',
+    'menuSearch': 'Search an event…',
+    'menuMonthView': 'Month view',
+    'menuFocusWeek': 'Focus week',
+    'menuFocusMonth': 'Focus month',
+    'menuStats': 'Advanced stats…',
+    'menuLock': 'Lock the app now',
+    'menuResetWeek': 'Reset the week…',
+    'menuResetAll': 'Reset everything…',
+    'menuSettings': 'Settings',
+    'remindersTitle': 'Reminders',
+    'focusWeekTitle': 'Focus — this week',
+    'focusMonthTitle': 'Focus — this month',
+    'statsTitle': 'Advanced stats',
+    'soundLangNote': 'English',
   },
 };
 
@@ -44,3 +78,10 @@ const Map<String, Map<String, String>> strings = {
 String t(String key, [String locale = 'fr']) {
   return strings[locale]?[key] ?? strings['fr']?[key] ?? key;
 }
+
+/// Dictionnaire anglais complet des littéraux (i18n_en.dart + i18n_en2.dart).
+const Map<String, String> enLiterals = {...enLiteralsA, ...enLiteralsB};
+
+/// Traduit un texte littéral français selon [gLocale] :
+/// anglais si connu, sinon le texte français d'origine (aucun crash).
+String T(String fr) => gLocale == 'en' ? (enLiterals[fr] ?? fr) : fr;

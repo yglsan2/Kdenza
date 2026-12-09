@@ -16,6 +16,7 @@ import '../sounds.dart';
 import 'month_view.dart' show frenchHolidayName;
 import 'widgets.dart';
 import 'event_editor.dart';
+import '../i18n.dart';
 
 class AgendaView extends StatefulWidget {
   const AgendaView({super.key, required this.onOpenDay, this.initialMonth});
@@ -88,7 +89,7 @@ class _AgendaViewState extends State<AgendaView> {
           padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
           child: Row(children: [
             IconButton(
-              tooltip: 'Semaine précédente',
+              tooltip: T('Semaine précédente'),
               icon: const Icon(Icons.keyboard_arrow_up),
               onPressed: () {
                 SoundService.instance.playUi('swipe');
@@ -108,7 +109,7 @@ class _AgendaViewState extends State<AgendaView> {
             if (MediaQuery.of(context).size.width >= 430) const StyleSwitch(compact: true),
             const SizedBox(width: 2),
             IconButton(
-              tooltip: 'Semaine suivante',
+              tooltip: T('Semaine suivante'),
               icon: const Icon(Icons.keyboard_arrow_down),
               onPressed: () {
                 SoundService.instance.playUi('swipe');
@@ -119,7 +120,7 @@ class _AgendaViewState extends State<AgendaView> {
             // en modal — on reste en mode calendrier
             IconButton(
               key: const ValueKey('agenda_add'),
-              tooltip: 'Ajouter une activité aujourd’hui (fenêtre de création)',
+              tooltip: T('Ajouter une activité aujourd’hui (fenêtre de création)'),
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () {
                 SoundService.instance.playUi('click');

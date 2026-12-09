@@ -9,6 +9,7 @@ import 'event_editor.dart';
 import 'shared_event_sheet.dart';
 import '../integrations/links.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Grille **time-blocking** façon Aviniti (fork libre) :
 /// - jours en pastilles pleines de la couleur du jour (« LUN » + « 20 nov »,
@@ -234,7 +235,7 @@ class _BlockColumnState extends State<_BlockColumn> {
       builder: (context, candidate, rejected) {
         final hovering = candidate.isNotEmpty;
         return Tooltip(
-          message: 'Nouveau bloc à cet horaire (tapoter)',
+          message: T('Nouveau bloc à cet horaire (tapoter)'),
           child: GestureDetector(
           key: _key,
           // opaque : le tap sur une case horaire vide est toujours capté
@@ -413,7 +414,7 @@ class _EventBlockState extends State<_EventBlock> {
       right: 2.5,
       height: height,
       child: Tooltip(
-        message: 'Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical · redimensionner : poignée du bas',
+        message: T('Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical · redimensionner : poignée du bas'),
         child: GestureDetector(
         // drag vertical du corps = déplacer le bloc dans la journée
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
@@ -586,7 +587,7 @@ class _SharedBlock extends StatelessWidget {
       right: 4,
       height: height - 2,
       child: Tooltip(
-        message: 'Événement partagé (lecture seule) — tap = détail & commentaires',
+        message: T('Événement partagé (lecture seule) — tap = détail & commentaires'),
         child: GestureDetector(
           onTap: () {
             SoundService.instance.playUi('click');

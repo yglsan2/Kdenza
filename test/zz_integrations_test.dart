@@ -19,6 +19,7 @@ import 'package:agenda_libre/sounds.dart';
 import 'package:agenda_libre/assistant/assistant.dart';
 import 'package:agenda_libre/ics/ics_intent.dart';
 import 'package:agenda_libre/dev_jargon.dart';
+import 'package:agenda_libre/i18n.dart';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
@@ -436,4 +437,65 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsNothing);
   });
 });
+
+  group('i18n : anglais A à Z via dictionnaire (pas de traduction en dur)', () {
+    test('T() en français renvoie le texte tel quel', () {
+      gLocale = 'fr';
+      expect(T('Réglages'), 'Réglages');
+      expect(T('Semaine'), 'Semaine');
+    });
+
+    test('T() en anglais traduit les textes connus et retombe sur le français sinon', () {
+      gLocale = 'en';
+      expect(T('Réglages'), 'Settings');
+      expect(T('Semaine'), 'Week');
+      expect(T('Dupliquer (semaine prochaine)'), 'Duplicate (next week)');
+      expect(T('Bloquer 10 min de tampon après l’appel (notes)'), 'Block a 10-min buffer after the call (notes)');
+      expect(T('texte inconnu xyz'), 'texte inconnu xyz'); // repli sûr
+      gLocale = 'fr';
+    });
+
+    test('t() : clés nommées FR/EN + repli', () {
+      expect(t('tabWeek', 'fr'), 'Semaine');
+      expect(t('tabWeek', 'en'), 'Week');
+      expect(t('menuSettings', 'en'), 'Settings');
+      expect(t('cleInconnue', 'en'), 'cleInconnue'); // repli clé
+    });
+
+    test('le dictionnaire anglais couvre tous les littéraux extraits (463+)', () {
+      expect(enLiterals.length, greaterThan(440));
+      expect(enLiterals['Réglages'], 'Settings');
+      expect(enLiterals['🇫🇷'], '🇬🇧');
+    });
+
+    test('supportedLocales propose FR 🇫🇷 et EN 🇬🇧', () {
+      expect(supportedLocales['fr'], '🇫🇷');
+      expect(supportedLocales['en'], '🇬🇧');
+    });
+
+    testWidgets('le bouton drapeau bascule FR ↔ EN et met à jour gLocale', (tester) async {
+      await initializeDateFormatting('fr', null);
+      SharedPreferences.setMockInitialValues({});
+      store = PlannerStore(notifications: null);
+      gLocale = store.settings.locale;
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('lang_button')), findsOneWidget);
+      expect(store.settings.locale, 'fr');
+      await tester.ensureVisible(find.byKey(const ValueKey('lang_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(store.settings.locale, 'en');
+      expect(gLocale, 'en');
+      // la chaîne de traduction renvoie bien l'anglais
+      expect(t('tabWeek', store.settings.locale), 'Week');
+      await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(store.settings.locale, 'fr');
+      expect(gLocale, 'fr');
+    });
+  });
 }

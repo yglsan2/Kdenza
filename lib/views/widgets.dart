@@ -14,6 +14,7 @@ import '../store.dart';
 import '../integrations/links.dart';
 import '../safe.dart';
 import 'color_picker.dart';
+import '../i18n.dart';
 
 /// Bouton « premium » : à l'appui, la tuile se rétrécit légèrement
 /// (scale 0.92) et émet un halo de la couleur d'accent.
@@ -468,7 +469,7 @@ class EventTile extends StatelessWidget {
                       content: const Text('Supprimé'),
                       duration: const Duration(seconds: 3),
                       action: SnackBarAction(
-                        label: 'Annuler',
+                        label: T('Annuler'),
                         onPressed: () => store.undoRemove(),
                       ),
                     ),
@@ -546,7 +547,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
               const SizedBox(width: 8),
               const Expanded(child: Text('Choisir un emoji', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               IconButton(
-                tooltip: 'Fermer le sélecteur d’emoji',
+                tooltip: T('Fermer le sélecteur d’emoji'),
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -956,7 +957,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ),
         if (_showPerso || _open != null)
           IconButton(
-            tooltip: 'Retour aux rubriques',
+            tooltip: T('Retour aux rubriques'),
             icon: const Icon(Icons.arrow_back),
             onPressed: () => setState(() {
               _open = null;
@@ -1018,7 +1019,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             ),
             const SizedBox(width: 6),
             IconButton.filled(
-              tooltip: 'Ajouter ce produit à la sélection',
+              tooltip: T('Ajouter ce produit à la sélection'),
               icon: const Icon(Icons.add),
               onPressed: _addManual,
             ),
@@ -1451,7 +1452,7 @@ class _EventDetailSheet extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Fermer (double-tap sur le titre aussi)',
+                          tooltip: T('Fermer (double-tap sur le titre aussi)'),
                           icon: const Icon(Icons.close),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
@@ -1631,7 +1632,7 @@ class _EventDetailSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          tooltip: 'Supprimer',
+                          tooltip: T('Supprimer'),
                           icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                           onPressed: () async {
                             SoundService.instance.playUi('drop'); // suppression = son de dépose
@@ -1654,7 +1655,7 @@ class _EventDetailSheet extends StatelessWidget {
                                   SnackBar(
                                     content: const Text('Supprimé'),
                                     duration: const Duration(seconds: 3),
-                                    action: SnackBarAction(label: 'Annuler', onPressed: () => store.undoRemove()),
+                                    action: SnackBarAction(label: T('Annuler'), onPressed: () => store.undoRemove()),
                                   ),
                                 );
                               }
@@ -1860,11 +1861,11 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
                     ),
                     const SizedBox(height: 10),
                     Row(children: [
-                      IconButton(tooltip: 'Année précédente', icon: const Icon(Icons.fast_rewind), onPressed: () => setSt(() => month = DateTime(month.year - 1, month.month, 1))),
-                      IconButton(tooltip: 'Mois précédent', icon: const Icon(Icons.chevron_left), onPressed: () => setSt(() => month = DateTime(month.year, month.month - 1, 1))),
+                      IconButton(tooltip: T('Année précédente'), icon: const Icon(Icons.fast_rewind), onPressed: () => setSt(() => month = DateTime(month.year - 1, month.month, 1))),
+                      IconButton(tooltip: T('Mois précédent'), icon: const Icon(Icons.chevron_left), onPressed: () => setSt(() => month = DateTime(month.year, month.month - 1, 1))),
                       Expanded(child: Text(DateFormat('MMMM yyyy', 'fr').format(month), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
-                      IconButton(tooltip: 'Mois suivant', icon: const Icon(Icons.chevron_right), onPressed: () => setSt(() => month = DateTime(month.year, month.month + 1, 1))),
-                      IconButton(tooltip: 'Année suivante', icon: const Icon(Icons.fast_forward), onPressed: () => setSt(() => month = DateTime(month.year + 1, month.month, 1))),
+                      IconButton(tooltip: T('Mois suivant'), icon: const Icon(Icons.chevron_right), onPressed: () => setSt(() => month = DateTime(month.year, month.month + 1, 1))),
+                      IconButton(tooltip: T('Année suivante'), icon: const Icon(Icons.fast_forward), onPressed: () => setSt(() => month = DateTime(month.year + 1, month.month, 1))),
                     ]),
                     GridView.builder(
                       shrinkWrap: true,

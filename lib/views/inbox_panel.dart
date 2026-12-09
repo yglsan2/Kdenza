@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'color_picker.dart';
+import '../i18n.dart';
 
 /// Boîte de réception rétractable (façon Sunsama / Akiflow / Morgen) :
 /// on y vide sa tête, puis on glisse les éléments importants sur l'agenda
@@ -93,7 +94,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   if (store.inbox.isNotEmpty)
                     IconButton(
                       icon: const Icon(Icons.bookmark_add_outlined, color: Colors.white, size: 18),
-                      tooltip: 'Mémoriser cette liste de courses…',
+                      tooltip: T('Mémoriser cette liste de courses…'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
                         final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', 'fr').format(appNow())}');
@@ -154,7 +155,7 @@ class _InboxPanelState extends State<InboxPanel> {
                                         },
                                         trailing: IconButton(
                                           icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                                          tooltip: 'Supprimer cette liste mémorisée',
+                                          tooltip: T('Supprimer cette liste mémorisée'),
                                           onPressed: () => store.deleteTemplate(t.id),
                                         ),
                                       );
@@ -170,7 +171,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   if (widget.onClose != null)
                     IconButton(
                       icon: const Icon(Icons.close, color: Colors.white, size: 18),
-                      tooltip: 'Fermer',
+                      tooltip: T('Fermer'),
                       visualDensity: VisualDensity.compact,
                       onPressed: widget.onClose,
                     ),
@@ -209,7 +210,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         isDense: true,
-                        hintText: 'Ajouter une idée, une tâche, une course… (Entrée)',
+                        hintText: T('Ajouter une idée, une tâche, une course… (Entrée)'),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -218,7 +219,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   const SizedBox(width: 4),
                   // magasin choisi pour le prochain élément (pastille de couleur)
                   PopupMenuButton<String?>(
-                    tooltip: 'Magasin pour ce nouvel élément',
+                    tooltip: T('Magasin pour ce nouvel élément'),
                     initialValue: _newShop,
                     onSelected: (v) => setState(() => _newShop = v),
                     itemBuilder: (_) => [
@@ -430,7 +431,7 @@ class _InboxPanelState extends State<InboxPanel> {
               Text(DateFormat('d MMM', 'fr').format(item.createdAt!), style: TextStyle(fontSize: 9, color: Colors.grey.shade500)),
             IconButton(
               icon: const Icon(Icons.close, size: 14, color: Colors.grey),
-              tooltip: 'Retirer de la boîte de réception',
+              tooltip: T('Retirer de la boîte de réception'),
               visualDensity: VisualDensity.compact,
               onPressed: () => store.removeInboxItem(item.id),
             ),
@@ -472,7 +473,7 @@ Future<void> showEditShopDialog(BuildContext context) async {
                   icon: const Icon(Icons.colorize, size: 16),
                   label: const Text('Pipette / hex…'),
                   onPressed: () async {
-                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur du magasin');
+                    final picked = await showColorPickerDialog(ctx, initial: color, title: T('Couleur du magasin'));
                     if (picked != null) setState(() => color = picked);
                   },
                 ),

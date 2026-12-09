@@ -55,6 +55,7 @@ void main() async {
   // Sync multi-appareils (optionnelle, désactivée par défaut) : état local chargé,
   // puis chaque modification du store est notée pour une auto-sync différée.
   await Safe.runAsync('sync.load', () => SyncService.instance.load());
+  gLocale = store.settings.locale; // langue active pour T() (littéraux traduits à la volée)
   store.addListener(() => SyncService.instance.noteLocalChange());
   // Sync LIVE : un changement poussé par un autre appareil retélécharge l'état
   // (debounced dans RealtimeService ; syncNow fait le last-write-wins).
@@ -120,7 +121,7 @@ class AgendaLibreApp extends StatelessWidget {
         final page = Color(th.page);
         final accent = Color(th.accent);
         return MaterialApp(
-          title: 'Kdenza',
+          title: T('Kdenza'),
           debugShowCheckedModeBanner: false,
           // transition animée douce quand on change de thème (effet premium)
           themeAnimationDuration: const Duration(milliseconds: 350),
@@ -485,7 +486,7 @@ class _HomeShellState extends State<HomeShell> {
           // ===== VISUALISATION : regroupe les 3 anciennes rubriques =====
           // (vue de l'agenda + zoom jours + focus) sous un même bouton parlant.
           PopupMenuButton<String>(
-            tooltip: 'Visualisation — vue de l’agenda, zoom sur les jours, focus',
+            tooltip: T('Visualisation — vue de l’agenda, zoom sur les jours, focus'),
             icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisable
             onSelected: (v) => Safe.run('menu visualisation', () {
               if (v.startsWith('view:')) {
@@ -568,7 +569,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
           // 🍽️ menus de la semaine (Matin / Midi / Soir, façon Weekly Planner Aviniti)
           IconButton(
-            tooltip: 'Menus de la semaine (Matin · Midi · Soir)',
+            tooltip: T('Menus de la semaine (Matin · Midi · Soir)'),
             icon: const Icon(Icons.restaurant_menu),
             onPressed: () => Safe.run('menus', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
                   onClose: () => Navigator.of(context).pop(),
@@ -580,7 +581,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
           // boîte de réception (inbox façon Sunsama / Akiflow)
           IconButton(
-            tooltip: 'Boîte de réception : ajoutez ici, glissez sur l’agenda ensuite',
+            tooltip: T('Boîte de réception : ajoutez ici, glissez sur l’agenda ensuite'),
             icon: Badge(
               isLabelVisible: store.inbox.isNotEmpty,
               label: Text('${store.inbox.length}', style: const TextStyle(fontSize: 9)),
@@ -592,13 +593,22 @@ class _HomeShellState extends State<HomeShell> {
           // (réglage ponctuel, peu utilisé au quotidien)
           IconButton(
             key: const ValueKey('lang_button'),
-            tooltip: 'Langue',
-            onPressed: () => Safe.run('langue', () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('soundLangNote', s.locale)))), context: context),
+            tooltip: T('Langue'),
+            // bascule FR ↔ EN (d'autres langues s'ajoutent dans lib/i18n.dart)
+            onPressed: () {
+              final next = s.locale == 'fr' ? 'en' : 'fr';
+              store.updateSettings(s.copyWith(locale: next));
+              gLocale = next; // T() lit cette variable globale
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(t('soundLangNote', next)),
+                duration: const Duration(seconds: 2),
+              ));
+            },
             // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 44×44 de neon()
             icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Plus d’options (export, statistiques, verrouillage, réglages)',
+            tooltip: T('Plus d’options (export, statistiques, verrouillage, réglages)'),
             icon: const Icon(Icons.more_vert),
             onSelected: (v) async {
               final now = appNow();
@@ -802,7 +812,7 @@ class _BreadcrumbBar extends StatelessWidget {
         if (items.length > 1)
           IconButton(
             key: const ValueKey('breadcrumb_back'),
-            tooltip: 'Retour à l’étape précédente',
+            tooltip: T('Retour à l’étape précédente'),
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
             padding: EdgeInsets.zero,

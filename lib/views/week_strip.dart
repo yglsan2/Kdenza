@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// Bandeau Wickely : petits rectangles **pleins** colorés, un par jour de la
 /// semaine. Chaque jour a sa couleur (réglable jour par jour), le jour courant
@@ -87,7 +88,7 @@ class _DayRect extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2.5),
       child: Tooltip(
-        message: 'Ouvrir ce jour dans la vue Jour',
+        message: T('Ouvrir ce jour dans la vue Jour'),
         child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),

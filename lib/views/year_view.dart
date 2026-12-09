@@ -6,6 +6,7 @@ import '../store.dart';
 import '../models.dart';
 import 'widgets.dart' show SwipePager;
 import 'month_view.dart' show frenchHolidayName;
+import '../i18n.dart';
 
 /// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
 /// toute l'année. Chaque jour = un petit rectangle de sa couleur de semaine,
@@ -44,14 +45,14 @@ class _YearViewState extends State<YearView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Année précédente', onPressed: () => setState(() => _year--)),
+              IconButton(icon: const Icon(Icons.chevron_left), tooltip: T('Année précédente'), onPressed: () => setState(() => _year--)),
               Expanded(
                 child: InkWell(
                   onTap: () => setState(() => _year = appNow().year),
                   child: Text('$_year', style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Année suivante', onPressed: () => setState(() => _year++)),
+              IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Année suivante'), onPressed: () => setState(() => _year++)),
             ],
           ),
         ),
@@ -172,7 +173,7 @@ class _MiniMonth extends StatelessWidget {
       children: [
         // tap sur le nom du mois → ouvre la vue Mois de ce mois
         Tooltip(
-          message: 'Voir ce mois dans la vue Mois',
+          message: T('Voir ce mois dans la vue Mois'),
           child: InkWell(
           onTap: onOpenMonth == null ? null : () => onOpenMonth!(month),
           borderRadius: BorderRadius.circular(6),

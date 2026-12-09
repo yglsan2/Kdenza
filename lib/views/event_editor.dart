@@ -16,6 +16,7 @@ import 'color_picker.dart';
 import '../store.dart';
 import 'widgets.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
+import '../i18n.dart';
 
 /// Bottom sheet d'édition d'un événement/tâche : titre, jour, horaires,
 /// catégorie (code couleur), récurrence, rappel, note. Tout est gratuit.
@@ -331,7 +332,7 @@ class _EventEditorState extends State<_EventEditor> {
       if (!clash) {
         await widget.store.addEvent(PlannerEvent(
           id: '${e.id}-tampon',
-          title: 'Tampon visio (notes)',
+          title: T('Tampon visio (notes)'),
           date: _day,
           startMinutes: bufStart,
           endMinutes: bufEnd,
@@ -360,7 +361,7 @@ class _EventEditorState extends State<_EventEditor> {
             Row(
               children: [
                 Expanded(child: Text(widget.event == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
-                IconButton(icon: const Icon(Icons.close), tooltip: 'Fermer sans enregistrer', onPressed: () => Navigator.of(context).pop()),
+                IconButton(icon: const Icon(Icons.close), tooltip: T('Fermer sans enregistrer'), onPressed: () => Navigator.of(context).pop()),
               ],
             ),
             // Emoji de l'élément : aperçu + bouton évident ouvrant le grand sélecteur
@@ -660,7 +661,7 @@ class _EventEditorState extends State<_EventEditor> {
                     final picked = await showColorPickerDialog(
                       context,
                       initial: _customColor ?? 0xFF5B8DEF,
-                      title: 'Couleur de l’événement',
+                      title: T('Couleur de l’événement'),
                     );
                     if (picked != null) setState(() => _customColor = picked);
                   },
@@ -813,14 +814,14 @@ class _EventEditorState extends State<_EventEditor> {
                         child: Text('Lien : $_videoLink', style: const TextStyle(fontSize: 11, color: Colors.blue), overflow: TextOverflow.ellipsis),
                       ),
                       IconButton(
-                        tooltip: 'Ouvrir le lien maintenant',
+                        tooltip: T('Ouvrir le lien maintenant'),
                         icon: const Icon(Icons.open_in_new, size: 16),
                         onPressed: () => Safe.runAsync('link.open', () async {
                           await launchUrl(Uri.parse(_videoLink!), mode: LaunchMode.externalApplication);
                         }),
                       ),
                       IconButton(
-                        tooltip: 'Retirer le lien visio',
+                        tooltip: T('Retirer le lien visio'),
                         icon: const Icon(Icons.close, size: 16),
                         onPressed: () => setState(() => _videoLink = null),
                       ),
@@ -870,7 +871,7 @@ class _EventEditorState extends State<_EventEditor> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Ajouter la sous-tâche',
+                      tooltip: T('Ajouter la sous-tâche'),
                       icon: const Icon(Icons.add_circle_outline),
                       onPressed: _addSubtask,
                     ),
@@ -891,7 +892,7 @@ class _EventEditorState extends State<_EventEditor> {
                       ),
                       onChanged: (v) => setState(() => _subtasks[i] = _subtasks[i].copyWith(done: v ?? false)),
                       secondary: IconButton(
-                        tooltip: 'Supprimer cette sous-tâche',
+                        tooltip: T('Supprimer cette sous-tâche'),
                         icon: const Icon(Icons.close, size: 16, color: Colors.grey),
                         onPressed: () => setState(() => _subtasks.removeAt(i)),
                       ),
@@ -948,7 +949,7 @@ class _EventEditorState extends State<_EventEditor> {
                             SnackBar(
                               content: Text('« ${removed.title} » supprimé'),
                               action: SnackBarAction(
-                                label: 'Annuler',
+                                label: T('Annuler'),
                                 onPressed: () => widget.store.undoRemove(),
                               ),
                               duration: const Duration(seconds: 5),

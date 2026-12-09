@@ -11,6 +11,7 @@ import '../store.dart';
 import 'event_editor.dart';
 import 'week_strip.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Vue jour : timeline horaire + tâches, façon carnet.
 /// Zoom du texte : niveaux discrets à grands sauts (A−/A+), pincement à deux
@@ -91,20 +92,20 @@ class _DayViewState extends State<DayView> {
         // (0,8 → 1,0 → 1,3 → 1,7 → 2,2 → 2,5), persisté dans les réglages.
         // Tactile : pincement à deux doigts. PC : Ctrl + molette.
         IconButton(
-          tooltip: 'Zoom arrière (niveau inférieur, texte plus petit)',
+          tooltip: T('Zoom arrière (niveau inférieur, texte plus petit)'),
           icon: const Icon(Icons.text_decrease),
           onPressed: () => _setZoom(dayZoomOut(s.dayZoom)),
         ),
         Text('${(s.dayZoom * 100).round()} %', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         IconButton(
-          tooltip: 'Zoom avant (niveau supérieur, texte bien plus gros)',
+          tooltip: T('Zoom avant (niveau supérieur, texte bien plus gros)'),
           icon: const Icon(Icons.text_increase),
           onPressed: () => _setZoom(dayZoomIn(s.dayZoom)),
         ),
         // réorganiser le reste de la journée (imprévu) : compacte les blocs restants
         if (isToday) ...[
           IconButton(
-            tooltip: 'Réorganiser le reste de la journée (décale les blocs restants)',
+            tooltip: T('Réorganiser le reste de la journée (décale les blocs restants)'),
             icon: const Icon(Icons.auto_fix_high),
             onPressed: () async {
               final moved = await store.reorganizeRestOfDay(day);
@@ -118,7 +119,7 @@ class _DayViewState extends State<DayView> {
           ),
           // planification auto façon Motion : place les tâches du jour dans les trous libres
           IconButton(
-            tooltip: 'Planifier automatiquement les tâches du jour dans les créneaux libres',
+            tooltip: T('Planifier automatiquement les tâches du jour dans les créneaux libres'),
             icon: const Icon(Icons.playlist_add_check),
             onPressed: () async {
               final placed = await store.autoPlanDay(day);
@@ -155,9 +156,9 @@ class _DayViewState extends State<DayView> {
     );
     final navRow = Row(
       children: [
-        IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Jour précédent', onPressed: () => onDayChanged(addDays(day, -1))),
+        IconButton(icon: const Icon(Icons.chevron_left), tooltip: T('Jour précédent'), onPressed: () => onDayChanged(addDays(day, -1))),
         titleBlock,
-        IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Jour suivant', onPressed: () => onDayChanged(addDays(day, 1))),
+        IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Jour suivant'), onPressed: () => onDayChanged(addDays(day, 1))),
       ],
     );
 
@@ -415,7 +416,7 @@ class _DayViewState extends State<DayView> {
         Text('$cap ${DateFormat('d MMM', 'fr').format(day)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: dayColor)),
         const Spacer(),
         IconButton(
-          tooltip: 'Ajouter une activité ce jour',
+          tooltip: T('Ajouter une activité ce jour'),
           icon: const Icon(Icons.add_circle_outline),
           onPressed: () => showEventEditor(context, store, initialDay: day, onOpenDay: (_) {}),
         ),

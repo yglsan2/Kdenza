@@ -8,6 +8,7 @@ import 'event_editor.dart';
 import 'color_picker.dart';
 import '../sounds.dart';
 import 'tasks_extra_tabs.dart';
+import '../i18n.dart';
 
 /// Panneau bas façon Aviniti, **entièrement gratuit** (chez Aviniti, la
 /// récurrence avancée, les objectifs et le partage sont payants) :
@@ -545,7 +546,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               subtitle: Text('série ${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
               secondary: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                tooltip: 'Supprimer cette habitude',
+                tooltip: T('Supprimer cette habitude'),
                 onPressed: () => store.removeHabit(h.id),
               ),
             ),
@@ -726,7 +727,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
                   icon: const Icon(Icons.colorize, size: 14),
                   label: const Text('Pipette…'),
                   onPressed: () async {
-                    final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur de la tâche');
+                    final picked = await showColorPickerDialog(ctx, initial: color, title: T('Couleur de la tâche'));
                     if (picked != null) setState(() => color = picked);
                   },
                 ),
@@ -801,7 +802,7 @@ class _MiscTab extends StatelessWidget {
             ].join(' · ')),
             secondary: IconButton(
               icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-              tooltip: 'Supprimer cet élément',
+              tooltip: T('Supprimer cet élément'),
               onPressed: () => store.removeMisc(m.id),
             ),
           ),

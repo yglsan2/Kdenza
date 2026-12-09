@@ -13,6 +13,7 @@ import '../store.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 import 'widgets.dart' show fmtTime;
+import '../i18n.dart';
 
 /// Panneau « Rappels » (icône cloche), version visuelle : en-tête en dégradé,
 /// rappels groupés par jour avec pastille colorée du jour, cartes arrondies.
@@ -229,7 +230,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
                 ),
               ),
               IconButton(
-                tooltip: 'Écouter un aperçu',
+                tooltip: T('Écouter un aperçu'),
                 icon: const Icon(Icons.play_circle_outline),
                 onPressed: () => SoundService.instance.play(appName),
               ),
@@ -736,7 +737,7 @@ void showNowSheet(BuildContext context) {
                         child: _nowCard(
                           context,
                           icon: Icons.next_plan_outlined,
-                          title: 'Prochain créneau',
+                          title: T('Prochain créneau'),
                           body: next == null
                               ? 'Rien de prévu 🎉'
                               : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24h)}',
@@ -748,7 +749,7 @@ void showNowSheet(BuildContext context) {
                         child: _nowCard(
                           context,
                           icon: Icons.hourglass_empty,
-                          title: 'Temps libre restant',
+                          title: T('Temps libre restant'),
                           body: fmtMin(free),
                           color: const Color(0xFF38BDF8),
                         ),
@@ -768,14 +769,14 @@ void showNowSheet(BuildContext context) {
                       maxResults: 1,
                     ).firstOrNull;
                     return Tooltip(
-                      message: 'Créer un bloc à ce créneau (ouvre l’éditeur)',
+                      message: T('Créer un bloc à ce créneau (ouvre l’éditeur)'),
                       child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: slot == null ? null : () => showEventEditor(context, store, initialDay: slot.day, initialStartMinutes: slot.startMinutes, onOpenDay: (_) {}),
                       child: _nowCard(
                         context,
                         icon: Icons.event_available,
-                        title: 'Prochain créneau libre de 1 h',
+                        title: T('Prochain créneau libre de 1 h'),
                         body: slot == null
                             ? 'Aucun créneau de 1 h sur 7 jours'
                             : '${DateFormat('EEE d MMM', 'fr').format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',

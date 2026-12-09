@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../palettes_gpl.dart';
 import '../pipette.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// Sélecteur de couleur façon logiciel de graphisme (GIMP/Photoshop/Picasa) :
 /// grand carré SV + slider de teinte, champs numériques H/S/L, hex et R/V/B,
@@ -149,7 +150,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    tooltip: 'Pipette : prélève une couleur directement sur l’écran',
+                    tooltip: T('Pipette : prélève une couleur directement sur l’écran'),
                     icon: const Icon(Icons.colorize),
                     onPressed: () async {
                       final c = await pickScreenColor();

@@ -5,6 +5,7 @@ import '../store.dart';
 import 'event_editor.dart';
 import '../models.dart';
 import 'widgets.dart' show fmtTime;
+import '../i18n.dart';
 
 /// Onglet SEMAINES TYPES : enregistrer la semaine actuelle comme modèle,
 /// puis l'appliquer à une autre semaine en un clic.
@@ -63,7 +64,7 @@ class WeekTemplatesTab extends StatelessWidget {
               children: [
                 IconButton(
                   icon: const Icon(Icons.play_circle_outline, color: Colors.green),
-                  tooltip: 'Appliquer à cette semaine',
+                  tooltip: T('Appliquer à cette semaine'),
                   onPressed: () async {
                     final count = await store.applyWeekTemplate(n, weekStart);
                     if (context.mounted) {
@@ -73,7 +74,7 @@ class WeekTemplatesTab extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                  tooltip: 'Supprimer cette semaine type',
+                  tooltip: T('Supprimer cette semaine type'),
                   onPressed: () => store.deleteWeekTemplate(n),
                 ),
               ],

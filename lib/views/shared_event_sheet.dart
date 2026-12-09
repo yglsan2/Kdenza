@@ -13,6 +13,7 @@ import '../models.dart';
 import '../safe.dart';
 import '../store.dart';
 import '../sync/share_service.dart';
+import '../i18n.dart';
 
 /// Ouvre la feuille « événement partagé » + commentaires.
 Future<void> showSharedEventSheet(BuildContext context, String ownerId, PlannerEvent e) {
@@ -148,7 +149,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton.filled(onPressed: _send, icon: const Icon(Icons.send), tooltip: 'Envoyer le commentaire'),
+                IconButton.filled(onPressed: _send, icon: const Icon(Icons.send), tooltip: T('Envoyer le commentaire')),
               ]),
             ],
           ),

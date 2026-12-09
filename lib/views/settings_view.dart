@@ -104,7 +104,7 @@ class SettingsView extends StatelessWidget {
             subtitle: const Text('Thèmes papier, ou couleur libre (hex / pipette / RVB)'),
             trailing: CircleAvatar(radius: 14, backgroundColor: Color(Palette.pageColorFor(s.pageColor, s.darkMode)), child: const Icon(Icons.chevron_right, size: 16)),
             onTap: () async {
-              final c = await showColorPickerDialog(context, initial: s.pageColor, title: 'Couleur de page');
+              final c = await showColorPickerDialog(context, initial: s.pageColor, title: T('Couleur de page'));
               if (c != null) store.updateSettings(s.copyWith(pageColor: c));
             },
           ),
@@ -119,7 +119,7 @@ class SettingsView extends StatelessWidget {
             subtitle: const Text('Presets, ou panneau complet couleur'),
             trailing: CircleAvatar(radius: 14, backgroundColor: Color(s.accentColor)),
             onTap: () async {
-              final c = await showColorPickerDialog(context, initial: s.accentColor, title: 'Couleur d’accent');
+              final c = await showColorPickerDialog(context, initial: s.accentColor, title: T('Couleur d’accent'));
               if (c != null) store.updateSettings(s.copyWith(accentColor: c));
             },
           ),
@@ -382,20 +382,20 @@ class SettingsView extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
                 key: const ValueKey('clock_minus'),
-                tooltip: '−15 min',
+                tooltip: T('−15 min'),
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: s.clockOffsetMinutes - 15)),
               ),
               Text('${s.clockOffsetMinutes} min', style: const TextStyle(fontWeight: FontWeight.w700)),
               IconButton(
                 key: const ValueKey('clock_plus'),
-                tooltip: '+15 min',
+                tooltip: T('+15 min'),
                 icon: const Icon(Icons.add_circle_outline),
                 onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: s.clockOffsetMinutes + 15)),
               ),
               IconButton(
                 key: const ValueKey('clock_reset'),
-                tooltip: 'Remettre à zéro',
+                tooltip: T('Remettre à zéro'),
                 icon: const Icon(Icons.restart_alt),
                 onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: 0)),
               ),
@@ -424,7 +424,7 @@ class SettingsView extends StatelessWidget {
                 subtitle: Text('${(m.minutes ~/ 60).toString().padLeft(2, '0')}:${(m.minutes % 60).toString().padLeft(2, '0')}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: 'Supprimer ce marqueur horaire',
+                  tooltip: T('Supprimer ce marqueur horaire'),
                   onPressed: () => store.updateSettings(s.copyWith(markers: store.settings.markers.where((x) => x != m).toList())),
                 ),
               )),
@@ -437,14 +437,18 @@ class SettingsView extends StatelessWidget {
           // dans `strings` (lib/i18n.dart) + `supportedLocales` — aucune autre modif requise.
           _section(context, 'Langue'),
           ListTile(
-            leading: const Text('🇫🇷', style: TextStyle(fontSize: 22)),
-            title: const Text('Langue de l’app'),
-            subtitle: const Text('Français'),
+            leading: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 22)),
+            title: Text(T('Langue de l’app')),
+            subtitle: Text(s.locale == 'en' ? 'English' : 'Français'),
             trailing: _cap(DropdownButton<String>(
                 isExpanded: true,
               value: s.locale,
               items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value} ${e.key.toUpperCase()}'))).toList(),
-              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(locale: v)) : null,
+              onChanged: (v) {
+                if (v == null) return;
+                store.updateSettings(s.copyWith(locale: v));
+                gLocale = v; // T() lit cette variable globale
+              },
             )),
           ),
           _section(context, 'Bruits de l’interface'),
@@ -600,12 +604,12 @@ class SettingsView extends StatelessWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: 'Modifier cette catégorie',
+                    tooltip: T('Modifier cette catégorie'),
                     onPressed: () => _editCategory(context, c),
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                    tooltip: 'Supprimer cette catégorie',
+                    tooltip: T('Supprimer cette catégorie'),
                     onPressed: () => store.removeCategory(c.id),
                   ),
                 ],
@@ -630,12 +634,12 @@ class SettingsView extends StatelessWidget {
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(
                   icon: const Icon(Icons.shopping_basket_outlined, size: 20),
-                  tooltip: 'Catalogue de produits de ce magasin (ajout de produits perso ⭐)',
+                  tooltip: T('Catalogue de produits de ce magasin (ajout de produits perso ⭐)'),
                   onPressed: () => showProductCatalogDialog(context, store, sh.id),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                  tooltip: 'Supprimer ce magasin',
+                  tooltip: T('Supprimer ce magasin'),
                   onPressed: () => store.removeShop(sh.id),
                 ),
               ]),
@@ -660,7 +664,7 @@ class SettingsView extends StatelessWidget {
               title: Text(p),
               trailing: IconButton(
                 icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
-                tooltip: 'Retirer cette préférence culinaire',
+                tooltip: T('Retirer cette préférence culinaire'),
                 onPressed: () => store.updateSettings(s.copyWith(
                       culinaryPrefs: store.settings.culinaryPrefs.where((x) => x != p).toList(),
                     )),
@@ -714,7 +718,7 @@ class SettingsView extends StatelessWidget {
                   content: TextField(
                     controller: ctrl,
                     decoration: InputDecoration(
-                      labelText: 'Nom du modèle',
+                      labelText: T('Nom du modèle'),
                       hintText: s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite',
                     ),
                   ),
@@ -1197,7 +1201,7 @@ class SettingsView extends StatelessWidget {
                     icon: const Icon(Icons.colorize, size: 16),
                     label: const Text('Pipette / hex…'),
                     onPressed: () async {
-                      final picked = await showColorPickerDialog(ctx, initial: color, title: 'Couleur de la catégorie');
+                      final picked = await showColorPickerDialog(ctx, initial: color, title: T('Couleur de la catégorie'));
                       if (picked != null) setState(() => color = picked);
                     },
                   ),
@@ -1588,7 +1592,7 @@ class _ShareSectionState extends State<_ShareSection> {
               subtitle: Text(c['label']?.toString() ?? ''),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
-                tooltip: 'Révoquer ce code',
+                tooltip: T('Révoquer ce code'),
                 onPressed: () async {
                   await Safe.runAsync('share.revoke', () => ShareService.instance.revokeCode(c['code'].toString()), quiet: true);
                   _refresh();
@@ -1630,7 +1634,7 @@ class _ShareSectionState extends State<_ShareSection> {
               subtitle: Text(o['id'] ?? ''),
               trailing: IconButton(
                 icon: const Icon(Icons.logout, size: 20),
-                tooltip: 'Quitter ce planning partagé',
+                tooltip: T('Quitter ce planning partagé'),
                 onPressed: () async {
                   await Safe.runAsync('share.leave', () => ShareService.instance.leaveShare(o['id']!), quiet: true);
                   store.sharedByOwner.remove(o['id']);

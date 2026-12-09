@@ -9,6 +9,7 @@ import '../sounds.dart';
 import '../store.dart';
 import 'event_editor.dart';
 import 'widgets.dart';
+import '../i18n.dart';
 
 /// Vue mois : deux modes.
 /// - Mode grille (défaut) : cases-blocs colorées façon time-blocking, avec
@@ -85,7 +86,7 @@ class _MonthViewState extends State<MonthView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Mois précédent', onPressed: () => _shiftMonth(-1)),
+              IconButton(icon: const Icon(Icons.chevron_left), tooltip: T('Mois précédent'), onPressed: () => _shiftMonth(-1)),
               Expanded(
                 child: InkWell(
                   onTap: () {
@@ -102,7 +103,7 @@ class _MonthViewState extends State<MonthView> {
                   ),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.chevron_right), tooltip: 'Mois suivant', onPressed: () => _shiftMonth(1)),
+              IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Mois suivant'), onPressed: () => _shiftMonth(1)),
               // bascule grille time-blocking ↔ liste agenda du mois
               IconButton(
                 tooltip: _listMode ? 'Vue grille (blocs horaires)' : 'Vue liste (agenda du mois)',
