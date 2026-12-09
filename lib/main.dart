@@ -595,7 +595,9 @@ class _HomeShellState extends State<HomeShell> {
             tooltip: T('Langue'),
             // bascule FR ↔ EN (d'autres langues s'ajoutent dans lib/i18n.dart)
             onPressed: () {
-              final next = s.locale == 'fr' ? 'en' : 'fr';
+              // cycle dans supportedLocales : fr → en → langue suivante → … → fr
+              final codes = supportedLocales.keys.toList();
+              final next = codes[(codes.indexOf(s.locale) + 1) % codes.length];
               store.updateSettings(s.copyWith(locale: next));
               gLocale = next; // T() lit cette variable globale
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(

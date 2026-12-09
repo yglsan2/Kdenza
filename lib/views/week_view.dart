@@ -161,7 +161,7 @@ class _WeekViewState extends State<WeekView> {
         await store.clearMoiBirthday();
       }
       // anniversaire 🎂 de l'invité (idem)
-      final invName = invite.text.trim().isEmpty ? 'l’invité' : invite.text.trim();
+      final invName = invite.text.trim().isEmpty ? T('l’invité') : invite.text.trim();
       if (parsedInv != null) {
         await store.setInviteBirthday(invName, parsedInv);
       } else {

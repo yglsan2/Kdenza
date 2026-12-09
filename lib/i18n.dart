@@ -1,10 +1,16 @@
 /// ============================================================================
 /// Couche de traduction — AUCUN texte traduit en dur dans le code :
 ///   • t('clé')        → clés nommées (onglets, menus) dans [strings] ;
-///   • T('texte fr')   → littéraux : dictionnaire [enLiterals] (i18n_en*.dart),
-///                       repli sur le français si la clé manque (jamais de crash).
-/// Pour ajouter une langue : ajouter le code dans [supportedLocales], les clés
-/// dans [strings], et un dictionnaire <lang>Literals — c'est tout.
+///   • T('texte fr')     → littéraux FR (source de vérité) traduits via [literalTables]
+///                       (un fichier lib/i18n_<lang>.dart par langue, ex. i18n_en*.dart).
+/// Chaîne de repli : langue active → anglais → français d'origine (jamais de crash) :
+/// une traduction partielle d'une nouvelle langue fonctionne immédiatement.
+///
+/// AJOUT D'UNE LANGUE X (voir tooling/i18n/README.md) :
+///   py tooling/i18n/scaffold_locale.py <code> "<drapeau>"   (ex. py tooling/i18n/scaffold_locale.py de "🇩🇪")
+///   → génère lib/i18n_<code>.dart (template à remplir) et enregistre la langue
+///   py tooling/i18n/cov.py <code>   → liste les clés FR manquantes
+///   3) traduire, puis flutter test (le test de couverture i18n contrôle tout).
 /// ============================================================================
 library;
 
@@ -12,11 +18,14 @@ import 'i18n_en.dart';
 import 'i18n_en2.dart';
 import 'i18n_en3.dart';
 import 'i18n_en4.dart';
+// @@I18N_IMPORT@@
 
 /// Langues supportées : code ISO → drapeau affiché sur le bouton langue.
+/// Le bouton langue CYCLE dans l'ordre de cette map (fr → en → … → fr).
 const supportedLocales = <String, String>{
   'fr': '🇫🇷',
   'en': '🇬🇧',
+    // @@I18N_LOCALE@@
 };
 
 /// Langue active globale (mirror de PlannerSettings.locale, pour T() sans contexte).
@@ -74,16 +83,27 @@ const Map<String, Map<String, String>> strings = {
     'statsTitle': 'Advanced stats',
     'soundLangNote': 'English',
   },
+  // @@STRINGS_LOCALE@@ (scaffold_locale.py colle ici '<code>': {...strings['en'], ...}
 };
 
-/// Traduit [key] pour la langue [locale] (repli français, puis clé brute).
+/// Traduit [key] pour la langue [locale] (repli langue → anglais → français → clé brute).
 String t(String key, [String locale = 'fr']) {
-  return strings[locale]?[key] ?? strings['fr']?[key] ?? key;
+  return strings[locale]?[key] ?? strings['en']?[key] ?? strings['fr']?[key] ?? key;
 }
 
 /// Dictionnaire anglais complet des littéraux (i18n_en*.dart).
 final Map<String, String> enLiterals = {...enLiteralsA, ...enLiteralsB, ...enLiteralsC, ...enLiteralsD};
 
-/// Traduit un texte littéral français selon [gLocale] :
-/// anglais si connu, sinon le texte français d'origine (aucun crash).
-String T(String fr) => gLocale == 'en' ? (enLiterals[fr] ?? fr) : fr;
+/// Registre des dictionnaires de littéraux par langue ('en' = référence complète).
+/// Une nouvelle langue s'enregistre ici (une seule ligne, voir @@I18N_TABLE@@).
+final Map<String, Map<String, String>> literalTables = <String, Map<String, String>>{
+  'en': enLiterals,
+    // @@I18N_TABLE@@
+};
+
+/// Traduit un littéral français selon [gLocale] avec repli langue → anglais → français
+/// (aucune traduction manquante ne fait jamais planter l'app).
+String T(String fr) {
+  if (gLocale == 'fr') return fr;
+  return literalTables[gLocale]?[fr] ?? enLiterals[fr] ?? fr;
+}

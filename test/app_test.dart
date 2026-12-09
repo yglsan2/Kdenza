@@ -320,7 +320,8 @@ void main() {
       expect(t('tabWeek', 'fr'), 'Semaine');
       expect(t('menuStats', 'fr'), 'Statistiques avancées…');
       expect(t('inconnu', 'fr'), 'inconnu');
-      expect(t('tabWeek', 'xx'), 'Semaine');
+      expect(t('tabWeek', 'xx'), 'Week'); // repli langue inconnue → EN (chaîne X → EN → FR)
+      expect(t('inconnu', 'xx'), 'inconnu'); // repli final : clé brute
     });
   });
 

@@ -546,18 +546,24 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
           // le source contient \n (2 caractères) ; la clé du dictionnaire est le
           // vrai retour à la ligne (évalué par Dart) → on normalise avant comparaison
           final key = s.replaceAll('\\n', '\n');
-          if (!enLiterals.containsKey(key)) missing.add(s);
+          // chaque langue enregistrée dans literalTables doit couvrir le littéral
+          for (final e in literalTables.entries) {
+            if (!e.value.containsKey(key)) missing.add('[${e.key}] $s');
+          }
         }
       }
       expect(count, greaterThan(250), reason: 'extraction de littéraux anormalement faible');
       expect(missing, isEmpty, reason: 'littéraux non traduits : $missing');
     });
 
-    test('T() ne plante jamais, même sur entrée inattendue', () {
+    test('T() ne plante jamais : repli langue X → EN → FR', () {
       gLocale = 'en';
       expect(T(''), '');
       expect(T('xyz-inconnu'), 'xyz-inconnu'); // repli FR
-      expect(T('Réglages'), isNot('Réglages')); // traduit
+      expect(T('Réglages'), isNot('Réglages')); // traduit en EN
+      gLocale = 'xx-inconnue';
+      expect(T('Réglages'), isNot('Réglages')); // repli EN
+      expect(T('xyz-inconnu'), 'xyz-inconnu'); // repli FR brut
       gLocale = 'fr';
       expect(T('Réglages'), 'Réglages');
       expect(T('anything'), 'anything');

@@ -166,7 +166,7 @@ class _EventEditorState extends State<_EventEditor> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 2),
-          child: Text(isStart ? 'Début' : 'Fin', style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+          child: Text(isStart ? T('Début') : T('Fin'), style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
         ),
         DropdownButtonFormField<int>(
       value: cur, // value (pas initialValue) : le menu suit toujours l'état courant (_start/_end)
@@ -360,7 +360,7 @@ class _EventEditorState extends State<_EventEditor> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(widget.event == null ? 'Nouvel élément' : 'Modifier', style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(child: Text(widget.event == null ? T('Nouvel élément') : T('Modifier'), style: Theme.of(context).textTheme.titleLarge)),
                 IconButton(icon: const Icon(Icons.close), tooltip: T('Fermer sans enregistrer'), onPressed: () => Navigator.of(context).pop()),
               ],
             ),

@@ -193,10 +193,10 @@ class SyncService {
         final payload = remote['payload'];
         final raw = payload is String ? payload : jsonEncode(payload);
         final ok = importState != null ? await importState(raw) : false;
-        status = ok ? 'Téléchargé depuis un autre appareil ✓' : T('État distant invalide (ignoré)');
+        status = ok ? T('Téléchargé depuis un autre appareil ✓') : T('État distant invalide (ignoré)');
       } else if (winner == 'local' && exportState != null) {
         final up = await _upload(exportState());
-        status = up ? 'Envoyé vers les autres appareils ✓' : T('Échec envoi');
+        status = up ? T('Envoyé vers les autres appareils ✓') : T('Échec envoi');
       } else {
         status = T('Déjà à jour ✓');
       }

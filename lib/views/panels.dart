@@ -817,7 +817,7 @@ void showNowSheet(BuildContext context) {
                           '${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
                           style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null),
                         ),
-                        subtitle: Text(e.date == today ? 'aujourd’hui' : DateFormat('d MMM', gLocale).format(e.date)),
+                        subtitle: Text(e.date == today ? T('aujourd’hui') : DateFormat('d MMM', gLocale).format(e.date)),
                       ),
                 ],
               ),

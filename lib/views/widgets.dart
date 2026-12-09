@@ -1182,7 +1182,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         ListTile(
           dense: true,
           leading: const Icon(Icons.add_circle_outline),
-          title: Text(_shop == null ? 'Ajouter un produit personnalisé…' : '${T('Ajouter un produit perso à « ')}${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(_shop == null ? T('Ajouter un produit personnalisé…') : '${T('Ajouter un produit perso à « ')}${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle:  Text(T('nom + émoji + pastille de couleur + rubrique au choix')),
           onTap: () {
             SoundService.instance.playUi('click');
@@ -1473,7 +1473,7 @@ class _EventDetailSheet extends StatelessWidget {
                           _infoChip(context, Icons.notifications_active, 'Rappel ${formatReminder(e.reminderMinutes)} avant'),
                         if (e.priority > 0)
                           _infoChip(context, e.priority >= 2 ? Icons.star : Icons.star_outline,
-                              e.priority >= 2 ? 'Priorité haute' : T('Priorité basse'),
+                              e.priority >= 2 ? T('Priorité haute') : T('Priorité basse'),
                               color: const Color(0xFFFFB300)),
                         if (shop != null) _infoChip(context, Icons.storefront, shop.name, color: Color(shop.color)),
                         if (recLabel != null) _infoChip(context, Icons.repeat, recLabel),

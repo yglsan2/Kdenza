@@ -138,7 +138,7 @@ class _MenusViewState extends State<MenusView> {
     final text = store.menuOf(day, slot);
     final isEmpty = text.isEmpty;
     return Tooltip(
-      message: isEmpty ? 'Rien à Signaler — appui long pour écrire le menu' : text,
+      message: isEmpty ? T('Rien à Signaler — appui long pour écrire le menu') : text,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: () {

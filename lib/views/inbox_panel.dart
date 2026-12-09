@@ -422,7 +422,7 @@ class _InboxPanelState extends State<InboxPanel> {
             // récurrent hebdo (l'élément revient chaque semaine quand on le traite)
             IconButton(
               icon: Icon(Icons.repeat, size: 14, color: item.recurring ? accent : Colors.grey),
-              tooltip: item.recurring ? 'Récurrent (hebdo) — désactiver' : T('Rendre récurrent chaque semaine'),
+              tooltip: item.recurring ? T('Récurrent (hebdo) — désactiver') : T('Rendre récurrent chaque semaine'),
               visualDensity: VisualDensity.compact,
               onPressed: () => store.toggleInboxRecurring(item.id),
             ),

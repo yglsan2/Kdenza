@@ -215,7 +215,7 @@ class SettingsView extends StatelessWidget {
                 isExpanded: true,
                 items: [
                   for (final span in [7, 5, 3, 2, 1])
-                    DropdownMenuItem(value: span, child: Text(span == 7 ? '7 jours (semaine complète)' : spanLabel(span, s.startOfWeek))),
+                    DropdownMenuItem(value: span, child: Text(span == 7 ? T('7 jours (semaine complète)') : spanLabel(span, s.startOfWeek))),
                 ],
                 onChanged: (v) => v != null ? store.updateSettings(s.copyWith(daySpan: v)) : null,
               ),
@@ -640,7 +640,7 @@ class SettingsView extends StatelessWidget {
           ),
           ListTile(
             leading: const Icon(Icons.add_circle_outline),
-            title:  Text(T('Nouvelle catégorie')),
+            title:  Text(T(T('Nouvelle catégorie'))),
             onTap: () => _editCategory(context, null),
           ),
           _section(context, T('Listes de courses (boîte de réception)')),
@@ -806,7 +806,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.vpn_key_outlined),
             title:  Text(T('Clé API Mistral')),
-            subtitle: Text(s.aiApiKey.isEmpty ? 'non renseignée — 100 % local' : '••••••••${s.aiApiKey.length > 4 ? s.aiApiKey.substring(s.aiApiKey.length - 4) : ''}'),
+            subtitle: Text(s.aiApiKey.isEmpty ? T('non renseignée — 100 % local') : '••••••••${s.aiApiKey.length > 4 ? s.aiApiKey.substring(s.aiApiKey.length - 4) : ''}'),
             onTap: () async {
               final ctrl = TextEditingController(text: s.aiApiKey);
               final ok = await showDialog<bool>(
@@ -893,7 +893,7 @@ class SettingsView extends StatelessWidget {
               log.info('restauration JSON : ${ok ? 'OK' : 'fichier invalide'} ($path)');
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(ok ? 'Sauvegarde restaurée' : T('Fichier invalide — rien n’a été modifié')),
+                  content: Text(ok ? T('Sauvegarde restaurée') : T('Fichier invalide — rien n’a été modifié')),
                 ));
               }
             }, context: context),
@@ -1161,7 +1161,7 @@ class SettingsView extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(isNew ? 'Nouvelle catégorie' : T('Renommer la catégorie')),
+          title: Text(isNew ? T('Nouvelle catégorie') : T('Renommer la catégorie')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

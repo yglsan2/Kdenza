@@ -105,7 +105,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
     } else if (mounted) {
       // rien compris : si l'IA est indisponible, on l'dit clairement (l'app continue en local)
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(aiAvailableNow() ? 'Entrée non comprise' : aiUnavailableMessage()), duration: const Duration(seconds: 3)),
+        SnackBar(content: Text(aiAvailableNow() ? T('Entrée non comprise') : aiUnavailableMessage()), duration: const Duration(seconds: 3)),
       );
     }
   }
