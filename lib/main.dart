@@ -315,9 +315,9 @@ class _HomeShellState extends State<HomeShell> {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('🎂 Joyeux anniversaire !'),
+          title:  Text(T('🎂 Joyeux anniversaire !')),
           content: Text(today.map((m) => m.title.replaceFirst('🎂 ', '')).join('\n')),
-          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Merci ! 🎉'))],
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Merci ! 🎉')))],
         ),
       );
     });
@@ -435,8 +435,7 @@ class _HomeShellState extends State<HomeShell> {
                   // slogan sur deux lignes, assez petit pour loger dans l'encart
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: innerW),
-                    child: const Text(
-                      'Planifier, organiser,\nmaîtriser son temps',
+                    child:  Text(T('Planifier, organiser,\nmaîtriser son temps'),
                       style: TextStyle(fontSize: 6.5, height: 1.15, fontWeight: FontWeight.w500, letterSpacing: 0.2),
                       maxLines: 2,
                       softWrap: true,
@@ -554,10 +553,10 @@ class _HomeShellState extends State<HomeShell> {
                 const PopupMenuDivider(),
                 // --- rubrique 3 : focus (inchangé, regroupé ici)
                 header('FOCUS'),
-                const PopupMenuItem(value: 'focus:now', child: Text('☀️ Maintenant (prochain créneau, charge du jour)')),
+                 PopupMenuItem(value: 'focus:now', child: Text(T('☀️ Maintenant (prochain créneau, charge du jour)'))),
                 PopupMenuItem(value: 'focus:week', child: Text(t('menuFocusWeek', loc))),
                 PopupMenuItem(value: 'focus:month', child: Text(t('menuFocusMonth', loc))),
-                const PopupMenuItem(value: 'focus:timer', child: Text('⏱ Minuteur focus (tâches du jour)')),
+                 PopupMenuItem(value: 'focus:timer', child: Text(T('⏱ Minuteur focus (tâches du jour)'))),
               ];
             },
           ),
@@ -617,12 +616,12 @@ class _HomeShellState extends State<HomeShell> {
                   case 'png':
                     final f = await exportWeekPng(weekBoundaryKey, now);
                     log.info('export PNG: ${f.path}');
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Image exportée ✓')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Image exportée ✓'))));
                     break;
                   case 'pdf':
                     final f = await exportWeekPdf(now);
                     log.info('export PDF: ${f.path}');
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PDF exporté ✓')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('PDF exporté ✓'))));
                     break;
                   case 'search': _goTo(6); break; // vue Recherche (index 6)
                   case 'month': _goTo(3); break; // vue Calendrier/Mois (index 3)
@@ -643,7 +642,7 @@ class _HomeShellState extends State<HomeShell> {
               } catch (e, st) {
                 // détail + stack en console, message générique et non bloquant pour l'utilisateur
                 log.error('menu ⋮ (action « $v »)', e, st);
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Une erreur est survenue — le reste de l’app fonctionne')));
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Une erreur est survenue — le reste de l’app fonctionne'))));
               } finally {
                 // point d'ancrage du pattern 4 blocs : rien à nettoyer ici,
                 // mais le finally garantit qu'un cleanup futur trouve sa place.

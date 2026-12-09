@@ -158,8 +158,8 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                         store.addRecentColor(c);
                         _setHsv(HSVColor.fromColor(Color(c)));
                       } else if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Pipette écran : disponible dans la version web (navigateur récent)'),
+                        ScaffoldMessenger.of(context).showSnackBar( SnackBar(
+                          content: Text(T('Pipette écran : disponible dans la version web (navigateur récent)')),
                         ));
                       }
                     },
@@ -281,7 +281,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 onChanged: _applyHex,
               ),
               const SizedBox(height: 12),
-              Text('Palettes', style: Theme.of(context).textTheme.labelLarge),
+              Text(T('Palettes'), style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 6),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -324,7 +324,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
               ),
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Récentes', style: Theme.of(context).textTheme.labelLarge),
+                Text(T('Récentes'), style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 7,
@@ -343,13 +343,13 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child:  Text(T('Annuler'))),
         FilledButton(
           onPressed: () {
             store.addRecentColor(_argb);
             Navigator.of(context).pop(_argb);
           },
-          child: const Text('Choisir'),
+          child:  Text(T('Choisir')),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'log.dart';
+import 'i18n.dart';
 
 /// ============================================================================
 /// Couche de « gestion douce des erreurs » de Kdenza.
@@ -113,13 +114,12 @@ void installGlobalErrorHandlers() {
   // un bandeau discret au lieu de l'écran d'erreur.
   ErrorWidget.builder = (details) {
     log.error('ErrorWidget', details.exception, details.stack);
-    return const Material(
+    return  Material(
       color: Colors.transparent,
       child: Center(
         child: Padding(
           padding: EdgeInsets.all(16),
-          child: Text(
-            'Cet élément n’a pas pu s’afficher — le reste de l’app fonctionne normalement.',
+          child: Text(T('Cet élément n’a pas pu s’afficher — le reste de l’app fonctionne normalement.'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13),
           ),

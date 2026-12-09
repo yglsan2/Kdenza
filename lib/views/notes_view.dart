@@ -57,7 +57,7 @@ class _NotesViewState extends State<NotesView> {
                     _controller.clear();
                   }
                 },
-                child: const Text('Ajouter'),
+                child:  Text(T('Ajouter')),
               ),
             ],
           ),
@@ -79,7 +79,7 @@ class _NotesViewState extends State<NotesView> {
               if (done.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                  child: Text('FAIT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600, letterSpacing: 1.2)),
+                  child: Text(T('FAIT'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade600, letterSpacing: 1.2)),
                 ),
                 for (final n in done)
                   Dismissible(
@@ -94,9 +94,9 @@ class _NotesViewState extends State<NotesView> {
                   ),
               ],
               if (store.notes.isEmpty)
-                const Padding(
+                 Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: Text('Aucune note. Ajoutez ce qui ne doit pas vous échapper.', style: TextStyle(color: Colors.grey))),
+                  child: Center(child: Text(T('Aucune note. Ajoutez ce qui ne doit pas vous échapper.'), style: TextStyle(color: Colors.grey))),
                 ),
             ],
           ),

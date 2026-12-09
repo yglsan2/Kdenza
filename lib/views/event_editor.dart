@@ -231,14 +231,14 @@ class _EventEditorState extends State<_EventEditor> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+             Padding(
               padding: EdgeInsets.all(12),
-              child: Text('📎 Joindre photo ou fichier', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              child: Text(T('📎 Joindre photo ou fichier'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
             ListTile(
               leading: const Text('📷', style: TextStyle(fontSize: 24)),
-              title: const Text('Prendre une photo', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('appareil photo'),
+              title:  Text(T('Prendre une photo'), style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle:  Text(T('appareil photo')),
               onTap: () async {
                 Navigator.pop(ctx);
                 await Safe.runAsync('pickImage.camera', () async {
@@ -249,9 +249,9 @@ class _EventEditorState extends State<_EventEditor> {
               },
             ),
             ListTile(
-              leading: const Text('🖼️', style: TextStyle(fontSize: 24)),
-              title: const Text('Image de la galerie', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('une ou plusieurs images existantes'),
+              leading:  Text(T('🖼️'), style: TextStyle(fontSize: 24)),
+              title:  Text(T('Image de la galerie'), style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle:  Text(T('une ou plusieurs images existantes')),
               onTap: () async {
                 Navigator.pop(ctx);
                 await Safe.runAsync('pickImage.gallery', () async {
@@ -263,8 +263,8 @@ class _EventEditorState extends State<_EventEditor> {
             ),
             ListTile(
               leading: const Text('📄', style: TextStyle(fontSize: 24)),
-              title: const Text('Fichier local', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('PDF, doc, vidéo, audio…'),
+              title:  Text(T('Fichier local'), style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle:  Text(T('PDF, doc, vidéo, audio…')),
               onTap: () async {
                 Navigator.pop(ctx);
                 await Safe.runAsync('pickFile', () async {
@@ -285,7 +285,7 @@ class _EventEditorState extends State<_EventEditor> {
 
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Indiquez un titre')));
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Indiquez un titre'))));
       return;
     }
     // un emoji en tête du titre est extrait dans le champ dédié (affiché une seule fois)
@@ -399,7 +399,7 @@ class _EventEditorState extends State<_EventEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Emoji', style: TextStyle(fontWeight: FontWeight.w700)),
+                     Text(T('Emoji'), style: TextStyle(fontWeight: FontWeight.w700)),
                     Text(
                       _emoji == null ? 'Aucun — appuyez pour en choisir un' : 'Choisi : $_emoji (appuyez pour changer ou retirer)',
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
@@ -408,7 +408,7 @@ class _EventEditorState extends State<_EventEditor> {
                     // même sur un écran de 320 px
                     TextButton.icon(
                       icon: const Icon(Icons.emoji_emotions_outlined),
-                      label: const Text('Choisir un emoji'),
+                      label:  Text(T('Choisir un emoji')),
                       onPressed: () async {
                         final em = await showEmojiPicker(context, initial: _emoji);
                         if (em == null || !mounted) return;
@@ -488,9 +488,9 @@ class _EventEditorState extends State<_EventEditor> {
             const SizedBox(height: 10),
             // tâche ou horaire
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Tâche'), icon: Icon(Icons.check_box_outlined, size: 18)),
-                ButtonSegment(value: true, label: Text('Horaire'), icon: Icon(Icons.schedule_outlined, size: 18)),
+              segments:  [
+                ButtonSegment(value: false, label: Text(T('Tâche')), icon: Icon(Icons.check_box_outlined, size: 18)),
+                ButtonSegment(value: true, label: Text(T('Horaire')), icon: Icon(Icons.schedule_outlined, size: 18)),
               ],
               selected: {_timed},
               onSelectionChanged: (set) => setState(() => _timed = set.first),
@@ -558,7 +558,7 @@ class _EventEditorState extends State<_EventEditor> {
                   prefixIcon: Icon(Icons.storefront_outlined, size: 18),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Aucun magasin')),
+                   DropdownMenuItem<String?>(value: null, child: Text(T('Aucun magasin'))),
                   for (final sh in widget.store.shops)
                     DropdownMenuItem<String?>(
                       value: sh.id,
@@ -567,7 +567,7 @@ class _EventEditorState extends State<_EventEditor> {
                         Text(sh.name),
                       ]),
                     ),
-                  const DropdownMenuItem<String?>(value: '__new__', child: Text('＋ Nouveau magasin…')),
+                   DropdownMenuItem<String?>(value: '__new__', child: Text(T('＋ Nouveau magasin…'))),
                 ],
                 onChanged: (v) async {
                   if (v == '__new__') {
@@ -595,7 +595,7 @@ class _EventEditorState extends State<_EventEditor> {
             ],
             if (em >= 1) ...[
               // code couleur : catégories
-              Text('Couleur', style: Theme.of(context).textTheme.labelLarge),
+              Text(T('Couleur'), style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -631,11 +631,11 @@ class _EventEditorState extends State<_EventEditor> {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Couleur perso', style: Theme.of(context).textTheme.labelLarge),
+                Text(T('Couleur perso'), style: Theme.of(context).textTheme.labelLarge),
                 GestureDetector(
                   onTap: () => setState(() => _customColor = null),
                   child: Chip(
-                    label: const Text('Celle de la catégorie'),
+                    label:  Text(T('Celle de la catégorie')),
                     backgroundColor: _customColor == null ? currentAccent().withValues(alpha: 0.25) : null,
                   ),
                 ),
@@ -656,7 +656,7 @@ class _EventEditorState extends State<_EventEditor> {
                   ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.colorize, size: 16),
-                  label: const Text('Pipette / hex…'),
+                  label:  Text(T('Pipette / hex…')),
                   onPressed: () async {
                     final picked = await showColorPickerDialog(
                       context,
@@ -682,10 +682,10 @@ class _EventEditorState extends State<_EventEditor> {
               DropdownButtonFormField<int>(
                 initialValue: _priority,
                 decoration:  InputDecoration(labelText: T('Priorité'), border: OutlineInputBorder()),
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('Aucune')),
-                  DropdownMenuItem(value: 1, child: Text('☆ Basse')),
-                  DropdownMenuItem(value: 2, child: Text('★ Haute')),
+                items:  [
+                  DropdownMenuItem(value: 0, child: Text(T('Aucune'))),
+                  DropdownMenuItem(value: 1, child: Text(T('☆ Basse'))),
+                  DropdownMenuItem(value: 2, child: Text(T('★ Haute'))),
                 ],
                 onChanged: (v) => setState(() => _priority = v ?? 0),
               ),
@@ -701,7 +701,7 @@ class _EventEditorState extends State<_EventEditor> {
                     Row(children: [
                       const Icon(Icons.notifications_active_outlined, size: 16),
                       const SizedBox(width: 6),
-                      const Text('Rappel', style: TextStyle(fontWeight: FontWeight.w700)),
+                       Text(T('Rappel'), style: TextStyle(fontWeight: FontWeight.w700)),
                       const Spacer(),
                       Text(
                         _reminder == null ? 'Aucun' : '${formatReminder(_reminder)} avant',
@@ -721,7 +721,7 @@ class _EventEditorState extends State<_EventEditor> {
                           ),
                         ActionChip(
                           avatar: const Icon(Icons.tune, size: 16),
-                          label: const Text('Personnalisé…'),
+                          label:  Text(T('Personnalisé…')),
                           onPressed: () async {
                             final v = await showReminderPicker(context, initial: _reminder);
                             if (v == null || !mounted) return; // annulé
@@ -754,7 +754,7 @@ class _EventEditorState extends State<_EventEditor> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Icon(Icons.videocam_outlined, size: 16),
-                      const Text('Visio', style: TextStyle(fontWeight: FontWeight.w700)),
+                       Text(T('Visio'), style: TextStyle(fontWeight: FontWeight.w700)),
                       for (final v in const ['meet', 'zoom', 'teams'])
                         ActionChip(
                           avatar: const Icon(Icons.add_link, size: 14),
@@ -767,13 +767,13 @@ class _EventEditorState extends State<_EventEditor> {
                       OutlinedButton.icon(
                         key: const ValueKey('link_paste'),
                         icon: const Icon(Icons.content_paste, size: 14),
-                        label: const Text('Coller un lien…', style: TextStyle(fontSize: 11)),
+                        label:  Text(T('Coller un lien…'), style: TextStyle(fontSize: 11)),
                         onPressed: () async {
                           final data = await Clipboard.getData(Clipboard.kTextPlain);
                           final clip = data?.text?.trim() ?? '';
                           final link = clip.isNotEmpty ? detectLink(clip) : null;
                           if (link == null) {
-                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aucun lien dans le presse-papiers')));
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Aucun lien dans le presse-papiers'))));
                             return;
                           }
                           setState(() {
@@ -849,7 +849,7 @@ class _EventEditorState extends State<_EventEditor> {
                   Row(children: [
                     const Icon(Icons.checklist, size: 16),
                     const SizedBox(width: 6),
-                    const Text('Sous-tâches', style: TextStyle(fontWeight: FontWeight.w700)),
+                     Text(T('Sous-tâches'), style: TextStyle(fontWeight: FontWeight.w700)),
                     if (total > 0) ...[
                       const SizedBox(width: 8),
                       Text('☑ $done/$total', style: const TextStyle(fontSize: 11, color: Colors.grey)),
@@ -907,11 +907,11 @@ class _EventEditorState extends State<_EventEditor> {
               child: Row(children: [
                 const Icon(Icons.attach_file, size: 16),
                 const SizedBox(width: 6),
-                const Text('Pièces jointes', style: TextStyle(fontWeight: FontWeight.w700)),
+                 Text(T('Pièces jointes'), style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(width: 8),
                 TextButton.icon(
                   icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                  label: const Text('Joindre photo ou fichier…'),
+                  label:  Text(T('Joindre photo ou fichier…')),
                   onPressed: _pickAttachment,
                 ),
               ]),
@@ -939,7 +939,7 @@ class _EventEditorState extends State<_EventEditor> {
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                      label: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+                      label:  Text(T('Supprimer'), style: TextStyle(color: Colors.redAccent)),
                       onPressed: () async {
                         final removed = widget.event!;
                         await widget.store.removeEvent(removed.id);
@@ -963,7 +963,7 @@ class _EventEditorState extends State<_EventEditor> {
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.move_to_inbox_outlined),
-                      label: const Text('Déplacer…'),
+                      label:  Text(T('Déplacer…')),
                       onPressed: () async {
                         final picked = await showDatePicker(
                           context: context,
@@ -984,7 +984,7 @@ class _EventEditorState extends State<_EventEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.close),
-                    label: const Text('Annuler'),
+                    label:  Text(T('Annuler')),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
@@ -993,7 +993,7 @@ class _EventEditorState extends State<_EventEditor> {
                   flex: 2,
                   child: FilledButton.icon(
                     icon: const Icon(Icons.check),
-                    label: const Text('Enregistrer'),
+                    label:  Text(T('Enregistrer')),
                     onPressed: _save,
                   ),
                 ),
@@ -1031,12 +1031,12 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
           initialValue: value.freq,
           isExpanded: true, // le libellé long (« Toutes les semaines ») tient même à 320 px
           decoration:  InputDecoration(labelText: T('Répétition'), border: OutlineInputBorder()),
-          items: const [
-            DropdownMenuItem(value: RecurrenceFreq.none, child: Text('Jamais')),
-            DropdownMenuItem(value: RecurrenceFreq.daily, child: Text('Tous les jours')),
-            DropdownMenuItem(value: RecurrenceFreq.weekly, child: Text('Toutes les semaines')),
-            DropdownMenuItem(value: RecurrenceFreq.monthly, child: Text('Tous les mois')),
-            DropdownMenuItem(value: RecurrenceFreq.yearly, child: Text('Tous les ans')),
+          items:  [
+            DropdownMenuItem(value: RecurrenceFreq.none, child: Text(T('Jamais'))),
+            DropdownMenuItem(value: RecurrenceFreq.daily, child: Text(T('Tous les jours'))),
+            DropdownMenuItem(value: RecurrenceFreq.weekly, child: Text(T('Toutes les semaines'))),
+            DropdownMenuItem(value: RecurrenceFreq.monthly, child: Text(T('Tous les mois'))),
+            DropdownMenuItem(value: RecurrenceFreq.yearly, child: Text(T('Tous les ans'))),
           ],
           onChanged: (f) => onChanged(value.copyWith(freq: f ?? RecurrenceFreq.none)),
         ),
@@ -1048,10 +1048,10 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _endMode,
                   decoration:  InputDecoration(labelText: T('Fin'), border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'jamais', child: Text('Jamais')),
-                    DropdownMenuItem(value: 'count', child: Text('Après N fois')),
-                    DropdownMenuItem(value: 'date', child: Text('Le…')),
+                  items:  [
+                    DropdownMenuItem(value: 'jamais', child: Text(T('Jamais'))),
+                    DropdownMenuItem(value: 'count', child: Text(T('Après N fois'))),
+                    DropdownMenuItem(value: 'date', child: Text(T('Le…'))),
                   ],
                   onChanged: (m) {
                     if (m == 'jamais') {
@@ -1108,7 +1108,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
             children: [
               // preset « Jours ouvrés (lun–ven) » façon Aviniti, gratuit
               FilterChip(
-                label: const Text('Jours ouvrés (lun–ven)'),
+                label:  Text(T('Jours ouvrés (lun–ven)')),
                 selected: value.weekdays.length == 5 && value.weekdays.every((w) => w <= 5),
                 onSelected: (_) => onChanged(value.copyWith(weekdays: [1, 2, 3, 4, 5])),
               ),
@@ -1137,9 +1137,9 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
           DropdownButtonFormField<MonthlyMode>(
             initialValue: value.monthlyMode,
             decoration:  InputDecoration(labelText: T('Chaque mois le…'), border: OutlineInputBorder()),
-            items: const [
-              DropdownMenuItem(value: MonthlyMode.dayOfMonth, child: Text('Même jour du mois')),
-              DropdownMenuItem(value: MonthlyMode.nthWeekday, child: Text('N-ième jour de semaine (ex. 2e mardi)')),
+            items:  [
+              DropdownMenuItem(value: MonthlyMode.dayOfMonth, child: Text(T('Même jour du mois'))),
+              DropdownMenuItem(value: MonthlyMode.nthWeekday, child: Text(T('N-ième jour de semaine (ex. 2e mardi)'))),
             ],
             onChanged: (m) => onChanged(value.copyWith(monthlyMode: m ?? MonthlyMode.dayOfMonth)),
           ),

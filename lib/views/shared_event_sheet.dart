@@ -102,7 +102,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: Colors.blue.withValues(alpha: 0.5)),
                   ),
-                  child: const Text('partagé · lecture seule', style: TextStyle(fontSize: 10, color: Colors.blue)),
+                  child:  Text(T('partagé · lecture seule'), style: TextStyle(fontSize: 10, color: Colors.blue)),
                 ),
               ]),
               const SizedBox(height: 6),
@@ -115,14 +115,14 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                 Text(e.note, style: const TextStyle(fontSize: 13)),
               ],
               const Divider(height: 20),
-              Text('Commentaires', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+              Text(T('Commentaires'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
               const SizedBox(height: 6),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 180),
                 child: _loading
                     ? const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)))
                     : _comments.isEmpty
-                        ? Text('Aucun commentaire pour l’instant.', style: TextStyle(fontSize: 12, color: dark ? Colors.white38 : Colors.black38))
+                        ? Text(T('Aucun commentaire pour l’instant.'), style: TextStyle(fontSize: 12, color: dark ? Colors.white38 : Colors.black38))
                         : ListView.builder(
                             shrinkWrap: true,
                             itemCount: _comments.length,

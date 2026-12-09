@@ -54,7 +54,7 @@ void showRemindersSheet(BuildContext context) {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Rappels', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                       Text(T('Rappels'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
                       Text('${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : ' — notifications désactivées'}',
                           style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
@@ -64,10 +64,10 @@ void showRemindersSheet(BuildContext context) {
             ),
             Expanded(
               child: days.isEmpty
-                  ? const Center(
+                  ?  Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
-                        child: Text('Aucun rappel actif.\nAjoutez-en un dans la fiche d’un événement (champ « Rappel »).',
+                        child: Text(T('Aucun rappel actif.\nAjoutez-en un dans la fiche d’un événement (champ « Rappel »).'),
                             textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
                       ),
                     )
@@ -197,19 +197,19 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
           Row(children: [
             Icon(Icons.alarm, size: 18, color: widget.accent),
             const SizedBox(width: 8),
-            const Text('Sonnerie d’alarme des rappels', style: TextStyle(fontWeight: FontWeight.w800)),
+             Text(T('Sonnerie d’alarme des rappels'), style: TextStyle(fontWeight: FontWeight.w800)),
           ]),
           RadioListTile<String>(
             value: 'system',
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('📱 Sonnerie d’alarme du téléphone (défaut)'),
+            title:  Text(T('📱 Sonnerie d’alarme du téléphone (défaut)')),
           ),
           RadioListTile<String>(
             value: 'app',
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('🎵 Son de l’app'),
+            title:  Text(T('🎵 Son de l’app')),
           ),
           if (mode == 'app') ...[
             Row(children: [
@@ -240,7 +240,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
             value: 'file',
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('📁 Mon fichier audio (alarme perso)'),
+            title:  Text(T('📁 Mon fichier audio (alarme perso)')),
           ),
           if (mode == 'file')
             Padding(
@@ -337,7 +337,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                   ],
                   _miniTitle('ACTIVITÉS'),
                   if (days.isEmpty)
-                    const Padding(padding: EdgeInsets.all(12), child: Text('Aucune activité sur la période.', style: TextStyle(color: Colors.grey)))
+                     Padding(padding: EdgeInsets.all(12), child: Text(T('Aucune activité sur la période.'), style: TextStyle(color: Colors.grey)))
                   else
                     for (final d in days) ...[
                       Padding(
@@ -420,7 +420,7 @@ void showStatsSheet(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(children: [Icon(Icons.insights), SizedBox(width: 8), Text('Statistiques avancées', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))]),
+             Row(children: [Icon(Icons.insights), SizedBox(width: 8), Text(T('Statistiques avancées'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))]),
             const SizedBox(height: 10),
             Flexible(
               child: ListView(
@@ -429,7 +429,7 @@ void showStatsSheet(BuildContext context) {
                   Text('Ce mois-ci : ${fmtDur(totalMonth)} planifiées · ${monthEvs.length} activités · ${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length} tâches accomplies',
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
-                  const Text('PAR CATÉGORIE (semaine)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                   Text(T('PAR CATÉGORIE (semaine)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                   for (final e in weekTotals.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
                     Builder(builder: (context) {
                       final cat = store.categories.where((c) => c.id == e.key).firstOrNull;
@@ -441,7 +441,7 @@ void showStatsSheet(BuildContext context) {
                       );
                     }),
                   const SizedBox(height: 10),
-                  const Text('PAR JOUR (mois en cours)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                   Text(T('PAR JOUR (mois en cours)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                   for (final d in busiest)
                     ListTile(
                       dense: true,
@@ -464,11 +464,11 @@ Future<void> confirmResetWeek(BuildContext context, DateTime weekStart) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Réinitialiser la semaine ?'),
+      title:  Text(T('Réinitialiser la semaine ?')),
       content: Text('Supprime tous les événements (sans récurrence) de la semaine du ${DateFormat('d MMM', 'fr').format(weekStart)} et ses objectifs. Les notes et réglages sont conservés.'),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Annuler')),
-        FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Réinitialiser')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child:  Text(T('Annuler'))),
+        FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child:  Text(T('Réinitialiser'))),
       ],
     ),
   );
@@ -485,18 +485,18 @@ Future<void> confirmResetAll(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Tout réinitialiser ?'),
-      content: const Text('Supprime tous les événements, notes, objectifs et remet les réglages par défaut. Action irréversible.'),
+      title:  Text(T('Tout réinitialiser ?')),
+      content:  Text(T('Supprime tous les événements, notes, objectifs et remet les réglages par défaut. Action irréversible.')),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Annuler')),
-        FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Tout effacer')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child:  Text(T('Annuler'))),
+        FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child:  Text(T('Tout effacer'))),
       ],
     ),
   );
   if (ok == true) {
     await store.resetAll();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Application réinitialisée')));
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Application réinitialisée'))));
     }
   }
 }
@@ -547,7 +547,7 @@ class _FocusTimerState extends State<_FocusTimer> {
             _running = false;
             _remaining = 0;
           });
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('⏰ Temps écoulé !')));
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('⏰ Temps écoulé !'))));
         } else {
           setState(() => _remaining--);
         }
@@ -583,7 +583,7 @@ class _FocusTimerState extends State<_FocusTimer> {
           children: [
             Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(2))),
             const SizedBox(height: 10),
-            const Text('MINUTEUR FOCUS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+             Text(T('MINUTEUR FOCUS'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
             const SizedBox(height: 12),
             // sélection de la tâche
             Wrap(
@@ -633,7 +633,7 @@ class _FocusTimerState extends State<_FocusTimer> {
               children: [
                 FilledButton.icon(icon: Icon(_running ? Icons.pause : Icons.play_arrow), label: Text(_running ? 'Pause' : 'Démarrer'), onPressed: _startPause),
                 const SizedBox(width: 10),
-                OutlinedButton.icon(icon: const Icon(Icons.restart_alt), label: const Text('Reset'), onPressed: _reset),
+                OutlinedButton.icon(icon: const Icon(Icons.restart_alt), label:  Text(T('Reset')), onPressed: _reset),
               ],
             ),
             const SizedBox(height: 12),
@@ -715,7 +715,7 @@ void showNowSheet(BuildContext context) {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Maintenant', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                         Text(T('Maintenant'), style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
                         Text(
                           DateFormat('EEEE d MMMM', 'fr').format(today),
                           style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -797,12 +797,12 @@ void showNowSheet(BuildContext context) {
                     color: bandColor,
                   ),
                   const SizedBox(height: 14),
-                  Text('À faire maintenant', style: Theme.of(context).textTheme.titleMedium),
+                  Text(T('À faire maintenant'), style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 6),
                   if (tops.isEmpty)
-                    const Padding(
+                     Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Aucune tâche ouverte ✨', style: TextStyle(color: Colors.grey)),
+                      child: Text(T('Aucune tâche ouverte ✨'), style: TextStyle(color: Colors.grey)),
                     )
                   else
                     for (final e in tops)

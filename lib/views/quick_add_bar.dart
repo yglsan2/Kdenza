@@ -48,7 +48,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
       if (!available) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Dictée vocale indisponible sur cet appareil — tapez plutôt : « mardi entretien 14h »')),
+             SnackBar(content: Text(T('Dictée vocale indisponible sur cet appareil — tapez plutôt : « mardi entretien 14h »'))),
           );
         }
         return;
@@ -71,7 +71,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
       if (mounted) {
         setState(() => _listening = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Micro indisponible — saisie texte toujours possible')),
+           SnackBar(content: Text(T('Micro indisponible — saisie texte toujours possible'))),
         );
       }
     }

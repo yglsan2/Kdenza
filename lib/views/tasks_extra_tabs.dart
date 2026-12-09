@@ -21,28 +21,28 @@ class WeekTemplatesTab extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('Semaines types', style: TextStyle(fontWeight: FontWeight.bold)),
+             Text(T('Semaines types'), style: TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
             FilledButton.icon(
               icon: const Icon(Icons.save_outlined, size: 16),
-              label: const Text('Enregistrer cette semaine'),
+              label:  Text(T('Enregistrer cette semaine')),
               onPressed: () async {
                 final ctrl = TextEditingController(text: 'Semaine type');
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Nom de la semaine type'),
+                    title:  Text(T('Nom de la semaine type')),
                     content: TextField(controller: ctrl, autofocus: true),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
+                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child:  Text(T('Enregistrer'))),
                     ],
                   ),
                 );
                 if (ok == true && ctrl.text.trim().isNotEmpty) {
                   await store.saveWeekAsTemplate(ctrl.text.trim(), weekStart);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Semaine type enregistrée ✓')));
+                    ScaffoldMessenger.of(context).showSnackBar( SnackBar(content: Text(T('Semaine type enregistrée ✓'))));
                   }
                 }
               },
@@ -50,9 +50,9 @@ class WeekTemplatesTab extends StatelessWidget {
           ],
         ),
         if (names.isEmpty)
-          const Padding(
+           Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
-            child: Text('Aucune semaine type. Enregistrez votre semaine actuelle pour la réutiliser.', style: TextStyle(color: Colors.grey)),
+            child: Text(T('Aucune semaine type. Enregistrez votre semaine actuelle pour la réutiliser.'), style: TextStyle(color: Colors.grey)),
           ),
         for (final n in names)
           ListTile(
@@ -98,12 +98,12 @@ class RemindersTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
-        const Text('Rappels hors tableau', style: TextStyle(fontWeight: FontWeight.bold)),
+         Text(T('Rappels hors tableau'), style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
         if (reminders.isEmpty)
-          const Padding(
+           Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
-            child: Text('Aucun rappel. Ajoutez-en un dans l’éditeur d’un événement horaire (champ « Rappel »).', style: TextStyle(color: Colors.grey)),
+            child: Text(T('Aucun rappel. Ajoutez-en un dans l’éditeur d’un événement horaire (champ « Rappel »).'), style: TextStyle(color: Colors.grey)),
           ),
         for (final e in reminders)
           ListTile(

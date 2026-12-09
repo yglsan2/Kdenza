@@ -150,9 +150,9 @@ class _RepartitionTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
         if (rows.isEmpty)
-          const Padding(
+           Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('Aucune activité planifiée cette semaine.\nTouchez un créneau de la grille pour en ajouter.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+            child: Text(T('Aucune activité planifiée cette semaine.\nTouchez un créneau de la grille pour en ajouter.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
           ),
         for (final e in rows)
           Builder(builder: (context) {
@@ -237,12 +237,12 @@ class _TasksTab extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('Glisser sur la grille = planifier', style: TextStyle(fontSize: 11, color: Colors.grey)),
+             Text(T('Glisser sur la grille = planifier'), style: TextStyle(fontSize: 11, color: Colors.grey)),
             const Spacer(),
             // gros bouton CRÉER : éditer à la main une tâche personnalisée
             FilledButton.icon(
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('CRÉER'),
+              label:  Text(T('CRÉER')),
               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
               onPressed: () => showEventEditor(context, store, initialDay: weekStart, onOpenDay: onOpenDay),
             ),
@@ -266,7 +266,7 @@ class _TasksTab extends StatelessWidget {
               ),
             ActionChip(
               avatar: const Icon(Icons.add, size: 12),
-              label: const Text('Autre…', style: TextStyle(fontSize: 11)),
+              label:  Text(T('Autre…'), style: TextStyle(fontSize: 11)),
               visualDensity: VisualDensity.compact,
               onPressed: () => showEventEditor(context, store, initialDay: weekStart, onOpenDay: onOpenDay),
             ),
@@ -274,9 +274,9 @@ class _TasksTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (tasks.isEmpty && doneCount == 0)
-          const Padding(
+           Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
-            child: Text('Aucune tâche pour le moment.', style: TextStyle(color: Colors.grey)),
+            child: Text(T('Aucune tâche pour le moment.'), style: TextStyle(color: Colors.grey)),
           ),
         for (final id in orderedIds)
           if (groups[id] != null && groups[id]!.isNotEmpty)
@@ -403,7 +403,7 @@ class _GoalsTabState extends State<_GoalsTab> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('OBJECTIF DU JOUR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+               Text(T('OBJECTIF DU JOUR'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               TextField(
                 controller: TextEditingController(text: dayGoal),
@@ -422,7 +422,7 @@ class _GoalsTabState extends State<_GoalsTab> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('OBJECTIF DU MOIS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+               Text(T('OBJECTIF DU MOIS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               TextField(
                 controller: TextEditingController(text: mg),
@@ -433,7 +433,7 @@ class _GoalsTabState extends State<_GoalsTab> {
             ],
           );
         }),
-        const Text('OBJECTIFS DE LA SEMAINE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+         Text(T('OBJECTIFS DE LA SEMAINE'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         TextField(
           controller: _goal,
@@ -453,7 +453,7 @@ class _GoalsTabState extends State<_GoalsTab> {
         _stat(Icons.event_available, '$planned activité(s) planifiée(s)'),
         _stat(Icons.check_circle_outline, '$done tâche(s) accomplie(s)'),
         const SizedBox(height: 16),
-        const Text('OBJECTIFS CHIFFRÉS PAR CATÉGORIE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+         Text(T('OBJECTIFS CHIFFRÉS PAR CATÉGORIE'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Builder(builder: (context) {
           final totals = categoryMinutesOfWeek(store, widget.weekStart);
@@ -511,11 +511,11 @@ class _GoalsTabState extends State<_GoalsTab> {
         // ---------------- ROUTINES (habitudes) ----------------
         Row(
           children: [
-            const Text('ROUTINES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+             Text(T('ROUTINES'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
             const Spacer(),
             FilledButton.icon(
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Nouvelle routine'),
+              label:  Text(T('Nouvelle routine')),
               onPressed: () => _addRoutineDialog(context),
             ),
           ],
@@ -540,7 +540,7 @@ class _GoalsTabState extends State<_GoalsTab> {
         ),
         const SizedBox(height: 8),
         if (store.habits.isEmpty)
-          const Text('Aucune routine. Choisissez une routine prédéfinie ou créez la vôtre.', style: TextStyle(color: Colors.grey, fontSize: 12))
+           Text(T('Aucune routine. Choisissez une routine prédéfinie ou créez la vôtre.'), style: TextStyle(color: Colors.grey, fontSize: 12))
         else
           for (final h in store.habits)
             CheckboxListTile(
@@ -567,7 +567,7 @@ class _GoalsTabState extends State<_GoalsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Nouvelle routine'),
+          title:  Text(T('Nouvelle routine')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -593,7 +593,7 @@ class _GoalsTabState extends State<_GoalsTab> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () {
                 if (ctrl.text.trim().isNotEmpty) {
@@ -601,7 +601,7 @@ class _GoalsTabState extends State<_GoalsTab> {
                 }
                 Navigator.pop(ctx);
               },
-              child: const Text('Créer'),
+              child:  Text(T('Créer')),
             ),
           ],
         ),
@@ -659,7 +659,7 @@ void showCategoryRing(BuildContext context, String categoryId, DateTime weekStar
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Fermer')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child:  Text(T('Fermer'))),
       ],
     ),
   );
@@ -730,7 +730,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
                   ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.colorize, size: 14),
-                  label: const Text('Pipette…'),
+                  label:  Text(T('Pipette…')),
                   onPressed: () async {
                     final picked = await showColorPickerDialog(ctx, initial: color, title: T('Couleur de la tâche'));
                     if (picked != null) setState(() => color = picked);
@@ -743,7 +743,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
               initialValue: sound.isEmpty ? '' : sound,
               decoration:  InputDecoration(labelText: T('Sonnerie (défaut = celle de l’app)'), isDense: true),
               items: [
-                const DropdownMenuItem(value: '', child: Text('Celle de l’app')),
+                 DropdownMenuItem(value: '', child: Text(T('Celle de l’app'))),
                 for (final s in availableSounds.entries) DropdownMenuItem(value: s.key, child: Text(s.value)),
               ],
               onChanged: (v) => setState(() => sound = v ?? ''),
@@ -753,15 +753,15 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
         actions: [
           TextButton(
             onPressed: () { store.removeCategory(cat.id); Navigator.pop(ctx); },
-            child: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+            child:  Text(T('Supprimer'), style: TextStyle(color: Colors.redAccent)),
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
           FilledButton(
             onPressed: () {
               store.updateCategory(cat.copyWith(name: name.text.trim(), color: color, sound: sound));
               Navigator.pop(ctx);
             },
-            child: const Text('Modifier'),
+            child:  Text(T('Modifier')),
           ),
         ],
       ),
@@ -789,13 +789,13 @@ class _MiscTab extends StatelessWidget {
             const Spacer(),
             FilledButton.icon(
               icon: const Icon(Icons.add, size: 16),
-              label: Text('Ajouter'),
+              label: Text(T('Ajouter')),
               onPressed: () => _addMisc(context, kind),
             ),
           ],
         ),
         if (items.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text('Rien pour le moment.', style: TextStyle(color: Colors.grey))),
+           Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Text(T('Rien pour le moment.'), style: TextStyle(color: Colors.grey))),
         for (final m in items)
           CheckboxListTile(
             value: m.done,
@@ -840,7 +840,7 @@ class _MiscTab extends StatelessWidget {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () {
                 if (title.text.trim().isEmpty) return;
@@ -853,7 +853,7 @@ class _MiscTab extends StatelessWidget {
                 ));
                 Navigator.pop(ctx);
               },
-              child: const Text('Ajouter'),
+              child:  Text(T('Ajouter')),
             ),
           ],
         ),

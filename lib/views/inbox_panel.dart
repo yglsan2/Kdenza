@@ -69,8 +69,8 @@ class _InboxPanelState extends State<InboxPanel> {
                 children: [
                   const Icon(Icons.inbox_outlined, color: Colors.white),
                   const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text('Boîte de réception', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                   Expanded(
+                    child: Text(T('Boîte de réception'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
                   if (store.inbox.isNotEmpty)
                     TextButton(
@@ -78,17 +78,17 @@ class _InboxPanelState extends State<InboxPanel> {
                         final ok = await showDialog<bool>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('Vider la boîte ?'),
+                            title:  Text(T('Vider la boîte ?')),
                             content: Text('${store.inbox.length} élément(s) seront supprimés.'),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Vider', style: TextStyle(color: Colors.redAccent))),
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
+                              TextButton(onPressed: () => Navigator.pop(ctx, true), child:  Text(T('Vider'), style: TextStyle(color: Colors.redAccent))),
                             ],
                           ),
                         );
                         if (ok == true) store.clearInbox();
                       },
-                      child: const Text('Vider', style: TextStyle(color: Colors.white, fontSize: 11)),
+                      child:  Text(T('Vider'), style: TextStyle(color: Colors.white, fontSize: 11)),
                     ),
                   // 💾 mémoriser la liste de courses actuelle comme liste nommée (façon Noublipo)
                   if (store.inbox.isNotEmpty)
@@ -101,11 +101,11 @@ class _InboxPanelState extends State<InboxPanel> {
                         final name = await showDialog<String>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('💾 Mémoriser la liste'),
+                            title:  Text(T('💾 Mémoriser la liste')),
                             content: TextField(controller: ctrl, autofocus: true, decoration:  InputDecoration(labelText: T('Nom de la liste'))),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-                              FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Mémoriser')),
+                              TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
+                              FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child:  Text(T('Mémoriser'))),
                             ],
                           ),
                         );
@@ -132,9 +132,9 @@ class _InboxPanelState extends State<InboxPanel> {
                             builder: (context, _) => Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Padding(
+                                 Padding(
                                   padding: EdgeInsets.all(12),
-                                  child: Text('📂 Listes de courses mémorisées', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                  child: Text(T('📂 Listes de courses mémorisées'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                                 ),
                                 Flexible(
                                   child: ListView.builder(
@@ -223,7 +223,7 @@ class _InboxPanelState extends State<InboxPanel> {
                     initialValue: _newShop,
                     onSelected: (v) => setState(() => _newShop = v),
                     itemBuilder: (_) => [
-                      const PopupMenuItem<String?>(value: null, child: Text('Aucun magasin')),
+                       PopupMenuItem<String?>(value: null, child: Text(T('Aucun magasin'))),
                       for (final sh in store.shops)
                         PopupMenuItem<String?>(
                           value: sh.id,
@@ -269,7 +269,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   child: Row(
                     children: [
                       FilterChip(
-                        label: const Text('Tout', style: TextStyle(fontSize: 11)),
+                        label:  Text(T('Tout'), style: TextStyle(fontSize: 11)),
                         selected: _filterShop == null,
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) => setState(() => _filterShop = null),
@@ -292,8 +292,7 @@ class _InboxPanelState extends State<InboxPanel> {
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                'Ajoutez ici, puis glissez un élément sur l’agenda pour le planifier ⤵',
+              child: Text(T('Ajoutez ici, puis glissez un élément sur l’agenda pour le planifier ⤵'),
                 style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
               ),
             ),
@@ -306,15 +305,15 @@ class _InboxPanelState extends State<InboxPanel> {
                       ? store.inbox
                       : store.inbox.where((x) => x.shopId == _filterShop).toList();
                   if (store.inbox.isEmpty) {
-                    return const Center(
+                    return  Center(
                       child: Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('Boîte vide ✨\nAjoutez une idée ici, glissez-la sur la semaine ensuite.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
+                        child: Text(T('Boîte vide ✨\nAjoutez une idée ici, glissez-la sur la semaine ensuite.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 12)),
                       ),
                     );
                   }
                   if (items.isEmpty) {
-                    return const Center(child: Text('Rien pour ce magasin', style: TextStyle(color: Colors.grey, fontSize: 12)));
+                    return  Center(child: Text(T('Rien pour ce magasin'), style: TextStyle(color: Colors.grey, fontSize: 12)));
                   }
                   return ReorderableListView.builder(
                       itemCount: items.length,
@@ -451,7 +450,7 @@ Future<void> showEditShopDialog(BuildContext context) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: const Text('Nouveau magasin'),
+        title:  Text(T('Nouveau magasin')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -471,7 +470,7 @@ Future<void> showEditShopDialog(BuildContext context) async {
                   ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.colorize, size: 16),
-                  label: const Text('Pipette / hex…'),
+                  label:  Text(T('Pipette / hex…')),
                   onPressed: () async {
                     final picked = await showColorPickerDialog(ctx, initial: color, title: T('Couleur du magasin'));
                     if (picked != null) setState(() => color = picked);
@@ -482,13 +481,13 @@ Future<void> showEditShopDialog(BuildContext context) async {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child:  Text(T('Annuler'))),
           FilledButton(
             onPressed: () {
               if (name.text.trim().isNotEmpty) store.addShop(name.text.trim(), color);
               Navigator.of(ctx).pop();
             },
-            child: const Text('Ajouter'),
+            child:  Text(T('Ajouter')),
           ),
         ],
       ),

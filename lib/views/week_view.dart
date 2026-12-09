@@ -111,7 +111,7 @@ class _WeekViewState extends State<WeekView> {
               tooltip: T('Retour'),
               onPressed: () => Navigator.pop(ctx, false),
             ),
-            title: const Text('Personnaliser « Moi » & « Invité »'),
+            title:  Text(T('Personnaliser « Moi » & « Invité »')),
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -130,9 +130,9 @@ class _WeekViewState extends State<WeekView> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.arrow_back), label: const Text('Retour'), onPressed: () => Navigator.pop(ctx, false))),
+                Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.arrow_back), label:  Text(T('Retour')), onPressed: () => Navigator.pop(ctx, false))),
                 const SizedBox(width: 10),
-                Expanded(child: FilledButton.icon(icon: const Icon(Icons.save_outlined), label: const Text('Enregistrer'), onPressed: () => Navigator.pop(ctx, true))),
+                Expanded(child: FilledButton.icon(icon: const Icon(Icons.save_outlined), label:  Text(T('Enregistrer')), onPressed: () => Navigator.pop(ctx, true))),
               ]),
             ),
           ),
@@ -204,7 +204,7 @@ class _WeekViewState extends State<WeekView> {
                         style: Theme.of(context).textTheme.titleMedium,
                         textAlign: TextAlign.center,
                       ),
-                      Text('toucher pour aujourd’hui', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                      Text(T('toucher pour aujourd’hui'), style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
                     ],
                   ),
                 ),
@@ -257,12 +257,12 @@ class _WeekViewState extends State<WeekView> {
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : 'Vue time-blocking (blocs)')),
                   // le style Calendrier se met DANS les vues, juste sous « Vue colonnes »
-                  const PopupMenuItem(value: 'agenda', child: Text('🗓️ Style Calendrier (vue agenda)')),
+                   PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'w1', child: Text('Semaine prochaine (+7 j)')),
-                  const PopupMenuItem(value: 'w2', child: Text('Dans 2 semaines (+14 j)')),
+                   PopupMenuItem(value: 'w1', child: Text(T('Semaine prochaine (+7 j)'))),
+                   PopupMenuItem(value: 'w2', child: Text(T('Dans 2 semaines (+14 j)'))),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'sheet', child: Text('Répartition · Tâches · Objectifs')),
+                   PopupMenuItem(value: 'sheet', child: Text(T('Répartition · Tâches · Objectifs'))),
                 ],
               ),
             ],
@@ -479,8 +479,7 @@ class CategoryStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         children: [
           if (entries.isEmpty)
-            Text(
-              'Aucune activité cette semaine — touchez un créneau de la grille pour planifier',
+            Text(T('Aucune activité cette semaine — touchez un créneau de la grille pour planifier'),
               style: TextStyle(fontSize: 11, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
             )
           else

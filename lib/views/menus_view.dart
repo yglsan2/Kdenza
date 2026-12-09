@@ -50,7 +50,7 @@ class _MenusViewState extends State<MenusView> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Menus de la semaine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+             Text(T('Menus de la semaine'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             Text(
               isCurrentWeek
                   ? 'cette semaine'
@@ -74,8 +74,7 @@ class _MenusViewState extends State<MenusView> {
           if (noMenus)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                'RAS — rien à signaler pour cette semaine 🍽️',
+              child: Text(T('RAS — rien à signaler pour cette semaine 🍽️'),
                 style: TextStyle(color: Colors.grey.shade600, fontStyle: FontStyle.italic),
               ),
             ),
@@ -236,16 +235,16 @@ class _MenusViewState extends State<MenusView> {
                 store.setMenu(day, slot, ''); // efface = RAS
                 Navigator.pop(ctx);
               },
-              child: const Text('Effacer (RAS)', style: TextStyle(color: Colors.redAccent)),
+              child:  Text(T('Effacer (RAS)'), style: TextStyle(color: Colors.redAccent)),
             ),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () {
                 final joined = ctrls.map((c) => c.text.trim()).where((t) => t.isNotEmpty).join(' · ');
                 store.setMenu(day, slot, joined);
                 Navigator.pop(ctx);
               },
-              child: const Text('Enregistrer'),
+              child:  Text(T('Enregistrer')),
             ),
           ],
         ),
@@ -262,7 +261,7 @@ class _MenusViewState extends State<MenusView> {
           children: [
             const Icon(Icons.favorite, size: 18),
             const SizedBox(width: 6),
-            const Text('Mes recettes favorites', style: TextStyle(fontWeight: FontWeight.bold)),
+             Text(T('Mes recettes favorites'), style: TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
             IconButton(
               icon: const Icon(Icons.add_circle_outline),
@@ -298,14 +297,14 @@ class _MenusViewState extends State<MenusView> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nouvel aliment favori'),
+        title:  Text(T('Nouvel aliment favori')),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           decoration:  InputDecoration(labelText: T('Nom (ex. salade de riz, gâteau au chocolat…)')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
           FilledButton(
             onPressed: () async {
               final ok = await store.addFavFood(ctrl.text); // course deviné automatiquement
@@ -316,7 +315,7 @@ class _MenusViewState extends State<MenusView> {
                 );
               }
             },
-            child: const Text('Ajouter'),
+            child:  Text(T('Ajouter')),
           ),
         ],
       ),

@@ -45,7 +45,7 @@ class _SearchViewState extends State<SearchView> {
         ),
         Expanded(
           child: results.isEmpty
-              ? const Center(child: Text('Aucun résultat', style: TextStyle(color: Colors.grey)))
+              ?  Center(child: Text(T('Aucun résultat'), style: TextStyle(color: Colors.grey)))
               : ListView.builder(
                   itemCount: results.length,
                   itemBuilder: (context, i) {

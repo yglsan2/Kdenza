@@ -112,10 +112,10 @@ Future<bool> maybeSuggestPairing(
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('🛒 Suggestion', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        title:  Text(T('🛒 Suggestion'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         content: Text('« $suggestion » accompagne souvent « $addedProduct » — l’ajouter à la liste ?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non merci')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Non merci'))),
           FilledButton.icon(
             icon: const Icon(Icons.add_shopping_cart),
             label: Text('Ajouter « $suggestion »'),
@@ -136,7 +136,7 @@ Future<bool> maybeSuggestPairing(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: const Text('🛒 Suggestion', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        title:  Text(T('🛒 Suggestion'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +180,7 @@ Future<bool> maybeSuggestPairing(
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non merci')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Non merci'))),
           FilledButton.icon(
             icon: const Icon(Icons.add_shopping_cart),
             label: Text('Ajouter « $suggestion »'),

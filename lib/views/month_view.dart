@@ -343,7 +343,7 @@ class _MonthViewState extends State<MonthView> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Rien de prévu ce mois-ci. Appuyez longuement sur un jour de la grille pour ajouter un bloc.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+          child: Text(T('Rien de prévu ce mois-ci. Appuyez longuement sur un jour de la grille pour ajouter un bloc.'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
         ),
       );
     }

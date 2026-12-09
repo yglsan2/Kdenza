@@ -5,6 +5,7 @@ import 'package:local_auth/local_auth.dart';
 
 import '../log.dart';
 import '../store.dart';
+import '../i18n.dart';
 
 /// Canal natif (Android) pour poser FLAG_SECURE quand l'app est verrouillée :
 /// l'agenda n'apparaît alors ni dans les captures d'écran, ni dans les
@@ -122,7 +123,7 @@ class _LockGateState extends State<LockGate> {
             const SizedBox(height: 10),
             const Icon(Icons.lock_outline, size: 40),
             const SizedBox(height: 12),
-            const Text('Kdenza est verrouillé', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+             Text(T('Kdenza est verrouillé'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -170,7 +171,7 @@ class _LockGateState extends State<LockGate> {
               const SizedBox(height: 10),
               TextButton.icon(
                 icon: const Icon(Icons.fingerprint),
-                label: const Text('Empreinte / Windows Hello'),
+                label:  Text(T('Empreinte / Windows Hello')),
                 onPressed: _tryBiometric,
               ),
             ],
@@ -191,7 +192,7 @@ Future<void> configureLockPin(BuildContext context) async {
     barrierDismissible: false,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: const Text('Verrouillage de l’appli'),
+        title:  Text(T('Verrouillage de l’appli')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -251,7 +252,7 @@ Future<void> configureLockPin(BuildContext context) async {
                                           pin = '';
                                           confirm = '';
                                           confirming = false;
-                                          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('PIN différent, recommencez')));
+                                          ScaffoldMessenger.of(ctx).showSnackBar( SnackBar(content: Text(T('PIN différent, recommencez'))));
                                         }
                                       }
                                     }),
@@ -270,9 +271,9 @@ Future<void> configureLockPin(BuildContext context) async {
               }
               Navigator.of(ctx).pop();
             },
-            child: const Text('Désactiver'),
+            child:  Text(T('Désactiver')),
           ),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child:  Text(T('Annuler'))),
         ],
       ),
     ),

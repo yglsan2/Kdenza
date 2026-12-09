@@ -532,7 +532,8 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     test('chaque littéral du code existe dans le dictionnaire anglais', () {
       // lit les vraies sources lib/ et vérifie la couverture du dictionnaire
       final dir = Directory('lib');
-      final pat = RegExp(r"(?:Text\(|labelText: |hintText: |tooltip: |title: |label: |subtitle: |content: |message: )'((?:[^'\\\$]|\\.)*)'");
+      // le code enveloppe désormais tous les littéraux dans T('...')
+      final pat = RegExp(r"T\(\s*'((?:[^'\\\$]|\\.)*)'");
       final missing = <String>[];
       var count = 0;
       for (final f in dir.listSync(recursive: true).whereType<File>()) {

@@ -403,7 +403,7 @@ class EventTile extends StatelessWidget {
             // découper une grosse tâche en sous-blocs répartis sur la semaine
             ListTile(
               leading: const Icon(Icons.call_split),
-              title: const Text('Découper en sous-blocs…'),
+              title:  Text(T('Découper en sous-blocs…')),
               onTap: () async {
                 Navigator.pop(ctx);
                 final count = TextEditingController(text: '3');
@@ -420,8 +420,8 @@ class EventTile extends StatelessWidget {
                       ],
                     ),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Annuler')),
-                      FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Découper')),
+                      TextButton(onPressed: () => Navigator.pop(dctx, false), child:  Text(T('Annuler'))),
+                      FilledButton(onPressed: () => Navigator.pop(dctx, true), child:  Text(T('Découper'))),
                     ],
                   ),
                 );
@@ -445,13 +445,13 @@ class EventTile extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.skip_next_outlined),
-                title: const Text('Reporter à demain'),
+                title:  Text(T('Reporter à demain')),
                 onTap: () async {
                   Navigator.pop(ctx);
                   await store.deferToTomorrow(event.id);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tâche reportée à demain ↷'), duration: Duration(seconds: 2)),
+                       SnackBar(content: Text(T('Tâche reportée à demain ↷')), duration: Duration(seconds: 2)),
                     );
                   }
                 },
@@ -459,14 +459,14 @@ class EventTile extends StatelessWidget {
             ],
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+              title:  Text(T('Supprimer'), style: TextStyle(color: Colors.redAccent)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await store.removeEvent(event.id);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: const Text('Supprimé'),
+                      content:  Text(T('Supprimé')),
                       duration: const Duration(seconds: 3),
                       action: SnackBarAction(
                         label: T('Annuler'),
@@ -545,7 +545,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
             Row(children: [
               const Icon(Icons.emoji_emotions_outlined, size: 20),
               const SizedBox(width: 8),
-              const Expanded(child: Text('Choisir un emoji', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+               Expanded(child: Text(T('Choisir un emoji'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               IconButton(
                 tooltip: T('Fermer le sélecteur d’emoji'),
                 icon: const Icon(Icons.close),
@@ -597,7 +597,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
             SizedBox(
               height: MediaQuery.of(context).size.height * 0.42,
               child: shown.isEmpty
-                  ? const Center(child: Text('Aucun résultat — essayez un autre mot-clé', style: TextStyle(color: Colors.grey)))
+                  ?  Center(child: Text(T('Aucun résultat — essayez un autre mot-clé'), style: TextStyle(color: Colors.grey)))
                   : GridView.count(
                       crossAxisCount: 8,
                       mainAxisSpacing: 4,
@@ -714,10 +714,10 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Row(children: [
+      title:  Row(children: [
         Icon(Icons.notifications_active_outlined, size: 20),
         SizedBox(width: 8),
-        Text('Rappel avant le début'),
+        Text(T('Rappel avant le début')),
       ]),
       content: SingleChildScrollView(
         child: Column(
@@ -738,7 +738,7 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text('Personnalisé :', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+             Text(T('Personnalisé :'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -777,10 +777,10 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(null), child: const Text('Annuler')),
+        TextButton(onPressed: () => Navigator.of(context).pop(null), child:  Text(T('Annuler'))),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_total), // 0 = « Aucun rappel »
-          child: const Text('OK'),
+          child:  Text(T('OK')),
         ),
       ],
     );
@@ -978,7 +978,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
         if (_selected.isNotEmpty) ...[
           TextButton.icon(
             icon: const Icon(Icons.clear_all),
-            label: const Text('Tout désélectionner'),
+            label:  Text(T('Tout désélectionner')),
             onPressed: () => setState(() => _selected.clear()),
           ),
           const SizedBox(width: 4),
@@ -989,7 +989,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           ),
           const SizedBox(width: 4),
         ],
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fermer')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child:  Text(T('Fermer'))),
       ],
     );
   }
@@ -1060,7 +1060,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             tileColor: accent.withValues(alpha: 0.08),
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             leading: const Text('⭐', style: TextStyle(fontSize: 22)),
-            title: const Text('Mes produits personnalisés', style: TextStyle(fontWeight: FontWeight.w800)),
+            title:  Text(T('Mes produits personnalisés'), style: TextStyle(fontWeight: FontWeight.w800)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               if (persoSelected > 0)
                 Chip(
@@ -1142,7 +1142,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                       ),
                       ListTile(
                         leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                        title: const Text('Supprimer', style: TextStyle(color: Colors.redAccent)),
+                        title:  Text(T('Supprimer'), style: TextStyle(color: Colors.redAccent)),
                         onTap: () async {
                           Navigator.pop(mctx);
                           if (_isShopProduct(p)) {
@@ -1183,16 +1183,16 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
           dense: true,
           leading: const Icon(Icons.add_circle_outline),
           title: Text(_shop == null ? 'Ajouter un produit personnalisé…' : 'Ajouter un produit perso à « ${_shop!.name} »…', style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('nom + émoji + pastille de couleur + rubrique au choix'),
+          subtitle:  Text(T('nom + émoji + pastille de couleur + rubrique au choix')),
           onTap: () {
             SoundService.instance.playUi('click');
             _showCustomProductForm(toShop: _shop != null);
           },
         ),
         if (products.isEmpty)
-          const Padding(
+           Padding(
             padding: EdgeInsets.all(12),
-            child: Text('Aucun produit perso pour l’instant — ajoutez ici vos produits avec leur émoji et leur couleur.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            child: Text(T('Aucun produit perso pour l’instant — ajoutez ici vos produits avec leur émoji et leur couleur.'), style: TextStyle(color: Colors.grey, fontSize: 12)),
           ),
       ],
     );
@@ -1223,7 +1223,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: Text(emoji ?? '😀', style: const TextStyle(fontSize: 18)),
-                    label: const Text('Émoji'),
+                    label:  Text(T('Émoji')),
                     onPressed: () async {
                       final em = await showEmojiPicker(ctx, initial: emoji);
                       if (em != null) setState(() => emoji = em);
@@ -1233,7 +1233,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   icon: Icon(Icons.color_lens, color: color != null ? Color(color!) : null),
-                  label: const Text('Couleur'),
+                  label:  Text(T('Couleur')),
                   onPressed: () async {
                     final c = await showColorPickerDialog(ctx, initial: color ?? 0xFF607D8B);
                     if (c != null) setState(() => color = c);
@@ -1270,7 +1270,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
@@ -1502,7 +1502,7 @@ class _EventDetailSheet extends StatelessWidget {
                     // ---- note ----
                     if (e.note.trim().isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('Note', style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      Text(T('Note'), style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
                       const SizedBox(height: 4),
                       Container(
                         width: double.infinity,
@@ -1556,9 +1556,9 @@ class _EventDetailSheet extends StatelessWidget {
                                 context: context,
                                 builder: (dctx) => Dialog(
                                   child: InteractiveViewer(
-                                    child: Image.file(File(a), errorBuilder: (_, _, _) => const Padding(
+                                    child: Image.file(File(a), errorBuilder: (_, _, _) =>  Padding(
                                       padding: EdgeInsets.all(24),
-                                      child: Text('Image illisible', style: TextStyle(color: Colors.redAccent)),
+                                      child: Text(T('Image illisible'), style: TextStyle(color: Colors.redAccent)),
                                     )),
                                   ),
                                 ),
@@ -1590,7 +1590,7 @@ class _EventDetailSheet extends StatelessWidget {
                           OutlinedButton.icon(
                             key: const ValueKey('detail_duplicate'),
                             icon: const Icon(Icons.content_copy, size: 16),
-                            label: const Text('Dupliquer (semaine prochaine)', style: TextStyle(fontSize: 12)),
+                            label:  Text(T('Dupliquer (semaine prochaine)'), style: TextStyle(fontSize: 12)),
                             onPressed: () async {
                               SoundService.instance.playUi('confirm');
                               // même heure, même durée, même contenu : J+7 (pratique pour
@@ -1622,7 +1622,7 @@ class _EventDetailSheet extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Modifier'),
+                            label:  Text(T('Modifier')),
                             onPressed: () {
                               SoundService.instance.playUi('click');
                               Navigator.of(context).pop();
@@ -1640,10 +1640,10 @@ class _EventDetailSheet extends StatelessWidget {
                               context: context,
                               builder: (dctx) => AlertDialog(
                                 title: Text('Supprimer « ${e.title} » ?'),
-                                content: const Text('Le bloc sera retiré du planning (récurrence comprise).'),
+                                content:  Text(T('Le bloc sera retiré du planning (récurrence comprise).')),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Annuler')),
-                                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Supprimer')),
+                                  TextButton(onPressed: () => Navigator.pop(dctx, false), child:  Text(T('Annuler'))),
+                                  FilledButton(onPressed: () => Navigator.pop(dctx, true), child:  Text(T('Supprimer'))),
                                 ],
                               ),
                             );
@@ -1653,7 +1653,7 @@ class _EventDetailSheet extends StatelessWidget {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: const Text('Supprimé'),
+                                    content:  Text(T('Supprimé')),
                                     duration: const Duration(seconds: 3),
                                     action: SnackBarAction(label: T('Annuler'), onPressed: () => store.undoRemove()),
                                   ),
@@ -1665,7 +1665,7 @@ class _EventDetailSheet extends StatelessWidget {
                         const SizedBox(width: 4),
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Fermer'),
+                          child:  Text(T('Fermer')),
                         ),
                       ],
                     ),
@@ -1725,7 +1725,7 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
   return showDialog<SlotChoice>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('🕒 Créneau déjà occupé'),
+      title:  Text(T('🕒 Créneau déjà occupé')),
       content: Text(
         '« $label » occupe déjà ce créneau (${fmtTime(ctx, st, s.use24h)}–${fmtTime(ctx, en, s.use24h)}).\n\n'
         'Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?',
@@ -1737,9 +1737,9 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
         ),
         FilledButton.tonal(
           onPressed: () => Navigator.pop(ctx, SlotChoice.createNew),
-          child: const Text('NON — créer une nouvelle activité ici'),
+          child:  Text(T('NON — créer une nouvelle activité ici')),
         ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ANNULER')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('ANNULER'))),
       ],
     ),
   );
@@ -1791,7 +1791,7 @@ class StyleSwitch extends StatelessWidget {
           Icon(Icons.view_week, size: 14, color: on ? Colors.grey : accent)
         else
           Flexible(
-            child: Text('Time Blocking', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w500 : FontWeight.w800, color: on ? Colors.grey : accent)),
+            child: Text(T('Time Blocking'), overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w500 : FontWeight.w800, color: on ? Colors.grey : accent)),
           ),
         Switch(
           value: on,
@@ -1804,7 +1804,7 @@ class StyleSwitch extends StatelessWidget {
           Icon(Icons.calendar_month, size: 14, color: on ? accent : Colors.grey)
         else
           Flexible(
-            child: Text('Calendrier', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? accent : Colors.grey)),
+            child: Text(T('Calendrier'), overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? accent : Colors.grey)),
           ),
       ]),
     );
@@ -1830,7 +1830,7 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
           final today = DateTime(now.year, now.month, now.day);
           final weekEnd = addDays(currentWeekStart, 7);
           return AlertDialog(
-            title: const Text('⏭ Aller à une semaine'),
+            title:  Text(T('⏭ Aller à une semaine')),
             content: SizedBox(
               width: 340,
               child: SingleChildScrollView(
@@ -1899,7 +1899,7 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
                 ),
               ),
             ),
-            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Fermer')))],
           );
         },
       );

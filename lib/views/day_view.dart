@@ -149,7 +149,7 @@ class _DayViewState extends State<DayView> {
             if (s.showWeekNumber)
               Text('Semaine ${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
             if (isToday)
-              Text('Aujourd’hui', style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
+              Text(T('Aujourd’hui'), style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -274,9 +274,9 @@ class _DayViewState extends State<DayView> {
               if (s.acalendarMode) ...[
                 _calDayHeader(context, day, s),
                 if (events.isEmpty)
-                  const Padding(
+                   Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('Rien de prévu ce jour — touchez + pour ajouter une activité.', style: TextStyle(color: Colors.grey)),
+                    child: Text(T('Rien de prévu ce jour — touchez + pour ajouter une activité.'), style: TextStyle(color: Colors.grey)),
                   ),
                 for (final e in [...timed, ...tasks]) _calEventRow(context, day, e, s),
               ],
