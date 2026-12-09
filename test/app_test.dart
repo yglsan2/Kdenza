@@ -1,3 +1,4 @@
+import 'package:agenda_libre/sync/sync_service.dart';
 import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/views/color_picker.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
@@ -3019,6 +3020,33 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(store2.habits.single.name, 'Méditation');
       expect(store2.habitDoneOn('h1', day), isTrue);
     });
+  });
+});
+group('SyncService.chooseWinner (last-write-wins pur)', () {
+  test('aucun des deux côtés → none', () {
+    expect(SyncService.chooseWinner(null, null), 'none');
+  });
+  test('seulement local → local (upload)', () {
+    expect(SyncService.chooseWinner(DateTime(2026, 1, 1), null), 'local');
+  });
+  test('seulement distant → remote (download)', () {
+    expect(SyncService.chooseWinner(null, DateTime(2026, 1, 1)), 'remote');
+  });
+  test('distant plus récent → remote', () {
+    expect(
+      SyncService.chooseWinner(DateTime(2026, 1, 1), DateTime(2026, 1, 2)),
+      'remote',
+    );
+  });
+  test('local plus récent → local', () {
+    expect(
+      SyncService.chooseWinner(DateTime(2026, 1, 2), DateTime(2026, 1, 1)),
+      'local',
+    );
+  });
+  test('égaux → none', () {
+    final t = DateTime(2026, 1, 1, 12);
+    expect(SyncService.chooseWinner(t, t), 'none');
   });
 });
 }

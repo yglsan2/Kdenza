@@ -22,6 +22,7 @@ import 'lock_view.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
 import '../assistant/ai_client.dart';
 import '../store.dart';
+import '../sync/sync_service.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
 /// planners propriétaires) : thèmes de page, couleur d'accent, début de
@@ -377,6 +378,8 @@ class SettingsView extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _pickTimeZone(context, s),
           ),
+          _section(context, 'Synchronisation multi-appareils'),
+          const _SyncSection(),
           _section(context, 'Marqueurs temporels (grille)'),
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
@@ -1313,5 +1316,124 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
   );
   if (picked != null && context.mounted) {
     store.updateSettings(store.settings.copyWith(timeZoneName: picked));
+  }
+}
+
+/// ============================================================================
+/// Section « Synchronisation multi-appareils » (Supabase, UE, gratuit).
+/// Optionnelle et désactivée par défaut : sans compte, AUCUNE donnée ne sort
+/// du téléphone. Mot de passe jamais logué ni persisté (token en mémoire).
+/// ============================================================================
+class _SyncSection extends StatefulWidget {
+  const _SyncSection();
+
+  @override
+  State<_SyncSection> createState() => _SyncSectionState();
+}
+
+class _SyncSectionState extends State<_SyncSection> {
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  String _status = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _email.text = SyncService.instance.email ?? '';
+    _status = SyncService.instance.status;
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(String what, Future<void> Function() fn) async {
+    setState(() => _status = '…');
+    await Safe.runAsync(what, () async {
+      await fn();
+      setState(() => _status = SyncService.instance.status);
+    }, quiet: true);
+    if (mounted) setState(() => _status = SyncService.instance.status);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = SyncService.instance;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!svc.configured)
+            const Text(
+              'Non configurée côté développeur (clés Supabase dans lib/sync/sync_key_local.dart). Sans compte, tout reste 100 % local.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          if (svc.configured) ...[
+            TextField(
+              key: const ValueKey('sync_email'),
+              controller: _email,
+              decoration: const InputDecoration(labelText: 'E-mail du compte', isDense: true),
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              key: const ValueKey('sync_pass'),
+              controller: _pass,
+              decoration: const InputDecoration(labelText: 'Mot de passe', isDense: true),
+              obscureText: true,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('sync_signup'),
+                  icon: const Icon(Icons.person_add_outlined, size: 16),
+                  label: const Text('Créer un compte'),
+                  onPressed: () => _run('sync.signUp', () => svc.signUp(_email.text.trim(), _pass.text)),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('sync_signin'),
+                  icon: const Icon(Icons.login, size: 16),
+                  label: const Text('Se connecter'),
+                  onPressed: () => _run('sync.signIn', () => svc.signIn(_email.text.trim(), _pass.text)),
+                ),
+                FilledButton.icon(
+                  key: const ValueKey('sync_now'),
+                  icon: const Icon(Icons.sync, size: 16),
+                  label: const Text('Synchroniser maintenant'),
+                  onPressed: () => _run('sync.now', () => svc.syncNow(
+                        exportState: () => store.exportBackup(),
+                        importState: (raw) => store.importBackup(raw),
+                      )),
+                ),
+                if (svc.enabled)
+                  OutlinedButton.icon(
+                    key: const ValueKey('sync_signout'),
+                    icon: const Icon(Icons.logout, size: 16),
+                    label: const Text('Se déconnecter'),
+                    onPressed: () {
+                      svc.signOut();
+                      setState(() => _status = svc.status);
+                    },
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            svc.enabled
+                ? 'Activée pour ${svc.email ?? ''} — dernier échange : ${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', 'fr').format(svc.lastSyncAt!) : 'jamais'}. $_status'
+                : 'Désactivée — l’app reste 100 % locale. $_status',
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -44,3 +44,4 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 lib/ai_key_local.dart
+lib/sync/sync_key_local.dart

@@ -10,6 +10,7 @@ import 'i18n.dart';
 import 'models.dart';
 import 'palette.dart';
 import 'store.dart';
+import 'sync/sync_service.dart';
 import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
@@ -47,6 +48,10 @@ void main() async {
   await store.ready; // chargement initial terminé avant toute interaction
   // Les notifications sont un plus, pas un requis : un échec ne bloque pas le démarrage.
   await Safe.runAsync('initNotifications', () => store.initNotifications());
+  // Sync multi-appareils (optionnelle, désactivée par défaut) : état local chargé,
+  // puis chaque modification du store est notée pour une auto-sync différée.
+  await Safe.runAsync('sync.load', () => SyncService.instance.load());
+  store.addListener(() => SyncService.instance.noteLocalChange());
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
   // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
   SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);
