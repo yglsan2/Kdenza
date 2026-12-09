@@ -547,6 +547,9 @@ class PlannerSettings {
     this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
     this.appTheme = 'purple_neon', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
     this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
+    this.editorMode = 1, // 0 = minimal, 1 = standard (défaut), 2 = complet (+ magasin)
+    this.clockOffsetMinutes = 0, // décalage manuel de l'horloge de l'app
+    this.timeZoneName = '', // '' = fuseau local du téléphone
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
     this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
     this.aiEnabled = false, // assistant IA optionnel — désactivé par défaut, 100 % local sinon
@@ -615,6 +618,12 @@ class PlannerSettings {
   final String profile;
   final String appTheme;
   final bool swipeGestures;
+  /// Mode de la fenêtre d'édition : 0 = minimal, 1 = standard (défaut), 2 = complet (+ magasin).
+  final int editorMode;
+  /// Décalage manuel de l'horloge de l'app en minutes (si l'heure du téléphone est fausse).
+  final int clockOffsetMinutes;
+  /// Fuseau horaire IANA choisi ('' = fuseau local du téléphone).
+  final String timeZoneName;
   final bool aiEnabled;
   final String aiProvider; // 'gemini' | 'mistral'
   final String aiModel; // vide = défaut du fournisseur
@@ -712,6 +721,9 @@ class PlannerSettings {
     bool? swipeGestures,
     bool? widgetEnabled,
     List<String>? culinaryPrefs,
+    int? editorMode,
+    int? clockOffsetMinutes,
+    String? timeZoneName,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -784,6 +796,9 @@ class PlannerSettings {
         profile: profile ?? this.profile,
         appTheme: appTheme ?? this.appTheme,
         swipeGestures: swipeGestures ?? this.swipeGestures,
+        editorMode: editorMode?.clamp(0, 2) ?? this.editorMode,
+        clockOffsetMinutes: clockOffsetMinutes?.clamp(-720, 720) ?? this.clockOffsetMinutes,
+        timeZoneName: timeZoneName ?? this.timeZoneName,
         widgetEnabled: widgetEnabled ?? this.widgetEnabled,
         culinaryPrefs: culinaryPrefs ?? this.culinaryPrefs,
       );
@@ -855,7 +870,10 @@ class PlannerSettings {
         'swipeGestures': swipeGestures,
         'widgetEnabled': widgetEnabled,
         'culinaryPrefs': culinaryPrefs,
-        'settingsVersion': 19,
+        'editorMode': editorMode,
+        'clockOffsetMinutes': clockOffsetMinutes,
+        'timeZoneName': timeZoneName,
+        'settingsVersion': 20,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -939,6 +957,9 @@ class PlannerSettings {
         swipeGestures: j['swipeGestures'] as bool? ?? true,
         widgetEnabled: j['widgetEnabled'] as bool? ?? true,
         culinaryPrefs: ((j['culinaryPrefs'] as List?) ?? const []).map((e) => e as String).toList(),
+        editorMode: (j['editorMode'] is num) ? (j['editorMode'] as num).toInt().clamp(0, 2) : 1,
+        clockOffsetMinutes: (j['clockOffsetMinutes'] is num) ? (j['clockOffsetMinutes'] as num).toInt().clamp(-720, 720) : 0,
+        timeZoneName: (j['timeZoneName'] is String) ? j['timeZoneName'] as String : '',
       );
   }
 }

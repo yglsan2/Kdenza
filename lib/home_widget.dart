@@ -16,7 +16,7 @@ const String kAndroidWidgetName = 'AgendaWidgetProvider';
 Future<void> updateHomeWidget() async {
   if (kIsWeb || !(Platform.isAndroid)) return;
   try {
-    final now = DateTime.now();
+    final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     final evs = store.eventsOn(today);
     final title = 'Kdenza — ${DateFormat('EEEE d MMM', 'fr').format(today)}';

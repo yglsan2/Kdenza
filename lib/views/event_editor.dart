@@ -82,9 +82,9 @@ class _EventEditorState extends State<_EventEditor> {
     _title = TextEditingController(text: e?.title ?? '');
     _note = TextEditingController(text: e?.note ?? '');
     _day = DateTime(
-      (e?.date ?? widget.initialDay ?? DateTime.now()).year,
-      (e?.date ?? widget.initialDay ?? DateTime.now()).month,
-      (e?.date ?? widget.initialDay ?? DateTime.now()).day,
+      (e?.date ?? widget.initialDay ?? appNow()).year,
+      (e?.date ?? widget.initialDay ?? appNow()).month,
+      (e?.date ?? widget.initialDay ?? appNow()).day,
     );
     // un créneau tapé sur la grille ouvre directement en mode « Horaire »
     _timed = e?.startMinutes != null || widget.initialStartMinutes != null;
@@ -176,7 +176,7 @@ class _EventEditorState extends State<_EventEditor> {
     final t = _subtaskCtrl.text.trim();
     if (t.isEmpty) return;
     setState(() {
-      _subtasks = [..._subtasks, SubTask(id: DateTime.now().millisecondsSinceEpoch.toString(), text: t)];
+      _subtasks = [..._subtasks, SubTask(id: appNow().millisecondsSinceEpoch.toString(), text: t)];
       _subtaskCtrl.clear();
     });
   }
@@ -271,7 +271,7 @@ class _EventEditorState extends State<_EventEditor> {
       title = rest;
     }
     final e = PlannerEvent(
-      id: widget.event?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.event?.id ?? appNow().millisecondsSinceEpoch.toString(),
       title: title,
       date: _day,
       startMinutes: _timed ? _start : null,
@@ -301,6 +301,9 @@ class _EventEditorState extends State<_EventEditor> {
   @override
   Widget build(BuildContext context) {
     final s = widget.store.settings;
+    // mode d'affichage de la fenêtre d'édition (réglage « Fenêtre d'édition ») :
+    // 0 = minimal, 1 = standard (défaut), 2 = complet (avec magasin/courses)
+    final em = s.editorMode;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -467,64 +470,70 @@ class _EventEditorState extends State<_EventEditor> {
               ),
             ],
             const SizedBox(height: 12),
-            // planning propriétaire : les deux noms sont personnalisables dans la vue Semaine
-            DropdownButtonFormField<String>(
-              initialValue: _owner,
-              decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
-              items: [
-                DropdownMenuItem(value: 'moi', child: Text(profileMoiLabel(s))), // jamais « Toi »
-                DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
-              ],
-              onChanged: (v) => setState(() => _owner = v ?? 'moi'),
-            ),
-            const SizedBox(height: 12),
-            // magasin (listes de courses) — directement dans la fenêtre contextuelle
-            DropdownButtonFormField<String?>(
-              initialValue: _shopId,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Magasin (courses)',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.storefront_outlined, size: 18),
+            // --- à partir d'ici, sections selon le mode d'édition (em) ---
+            if (em >= 1) ...[
+              // planning propriétaire : les deux noms sont personnalisables dans la vue Semaine
+              DropdownButtonFormField<String>(
+                initialValue: _owner,
+                decoration: const InputDecoration(labelText: 'Planning', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline, size: 18)),
+                items: [
+                  DropdownMenuItem(value: 'moi', child: Text(profileMoiLabel(s))), // jamais « Toi »
+                  DropdownMenuItem(value: 'invite', child: Text(s.profileNameInvite)),
+                ],
+                onChanged: (v) => setState(() => _owner = v ?? 'moi'),
               ),
-              items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Aucun magasin')),
-                for (final sh in widget.store.shops)
-                  DropdownMenuItem<String?>(
-                    value: sh.id,
-                    child: Row(children: [
-                      Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
-                      Text(sh.name),
-                    ]),
-                  ),
-                const DropdownMenuItem<String?>(value: '__new__', child: Text('＋ Nouveau magasin…')),
-              ],
-              onChanged: (v) async {
-                if (v == '__new__') {
-                  await showEditShopDialog(context);
-                  if (mounted) setState(() {}); // rafraîchit la liste des magasins
-                  return;
-                }
-                setState(() => _shopId = v);
-              },
-            ),
-            // catalogue de produits habituels : TOUJOURS accessible, même sans magasin choisi
-            // (sans magasin → les produits partent dans l’inbox sans shopId, zéro friction)
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionChip(
-                avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
-                label: Text(_shopId != null
-                    ? 'Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…'
-                    : 'Produits habituels (sans magasin)…'),
-                onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
+              const SizedBox(height: 12),
+            ],
+            if (em >= 2) ...[
+              // magasin (listes de courses) — directement dans la fenêtre contextuelle (mode « complet » uniquement)
+              DropdownButtonFormField<String?>(
+                initialValue: _shopId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Magasin (courses)',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.storefront_outlined, size: 18),
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Aucun magasin')),
+                  for (final sh in widget.store.shops)
+                    DropdownMenuItem<String?>(
+                      value: sh.id,
+                      child: Row(children: [
+                        Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
+                        Text(sh.name),
+                      ]),
+                    ),
+                  const DropdownMenuItem<String?>(value: '__new__', child: Text('＋ Nouveau magasin…')),
+                ],
+                onChanged: (v) async {
+                  if (v == '__new__') {
+                    await showEditShopDialog(context);
+                    if (mounted) setState(() {}); // rafraîchit la liste des magasins
+                    return;
+                  }
+                  setState(() => _shopId = v);
+                },
               ),
-            ),
-            const SizedBox(height: 12),
-            // code couleur : catégories
-            Text('Couleur', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
+              // catalogue de produits habituels : accessible même sans magasin choisi
+              // (sans magasin → les produits partent dans l’inbox sans shopId, zéro friction)
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
+                  label: Text(_shopId != null
+                      ? 'Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…'
+                      : 'Produits habituels (sans magasin)…'),
+                  onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (em >= 1) ...[
+              // code couleur : catégories
+              Text('Couleur', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -596,26 +605,29 @@ class _EventEditorState extends State<_EventEditor> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            // récurrence
-            _RecurrencePicker(
-              value: _rec,
-              onChanged: (r) => setState(() => _rec = r),
-              use24h: s.use24h,
-            ),
-            const SizedBox(height: 12),
-            // priorité façon TickTick (étoile)
-            DropdownButtonFormField<int>(
-              initialValue: _priority,
-              decoration: const InputDecoration(labelText: 'Priorité', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('Aucune')),
-                DropdownMenuItem(value: 1, child: Text('☆ Basse')),
-                DropdownMenuItem(value: 2, child: Text('★ Haute')),
-              ],
-              onChanged: (v) => setState(() => _priority = v ?? 0),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ], // fin de la section Couleur (em >= 1)
+            if (em >= 1) ...[
+              // récurrence
+              _RecurrencePicker(
+                value: _rec,
+                onChanged: (r) => setState(() => _rec = r),
+                use24h: s.use24h,
+              ),
+              const SizedBox(height: 12),
+              // priorité façon TickTick (étoile)
+              DropdownButtonFormField<int>(
+                initialValue: _priority,
+                decoration: const InputDecoration(labelText: 'Priorité', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('Aucune')),
+                  DropdownMenuItem(value: 1, child: Text('☆ Basse')),
+                  DropdownMenuItem(value: 2, child: Text('★ Haute')),
+                ],
+                onChanged: (v) => setState(() => _priority = v ?? 0),
+              ),
+              const SizedBox(height: 12),
+            ],
             // rappel : préréglages rapides + délai précis J/H/Min personnalisable
             if (_timed)
               Builder(builder: (context) {
@@ -885,7 +897,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                     } else if (m == 'count') {
                       onChanged(value.copyWith(endDate: null, count: value.count ?? 10));
                     } else {
-                      onChanged(value.copyWith(count: null, endDate: value.endDate ?? DateTime.now().add(const Duration(days: 365))));
+                      onChanged(value.copyWith(count: null, endDate: value.endDate ?? appNow().add(const Duration(days: 365))));
                     }
                   },
                 ),
@@ -914,7 +926,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                     onPressed: () async {
                       final picked = await showDatePicker(
                         context: context,
-                        initialDate: value.endDate ?? DateTime.now(),
+                        initialDate: value.endDate ?? appNow(),
                         firstDate: DateTime(2000),
                         lastDate: DateTime(2100),
                         locale: const Locale('fr'),

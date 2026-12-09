@@ -1743,3 +1743,99 @@ class StyleSwitch extends StatelessWidget {
     );
   }
 }
+
+/// ============================================================================
+/// Saut rapide à une semaine éloignée (avant/après aujourd'hui), façon
+/// concurrents mais avec raccourcis : chips « Aujourd’hui / +7 j / ±1 mois /
+/// ±1 an » + mini-calendrier du mois (42 cellules, navigation mois ET année).
+/// [onJump] reçoit le lundi (startOfWeek) de la semaine choisie.
+/// ============================================================================
+Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart, void Function(DateTime weekStart) onJump) async {
+  final startOfWeek = store.settings.startOfWeek;
+  final now = appNow();
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      var month = DateTime(now.year, now.month, 1);
+      return StatefulBuilder(
+        builder: (ctx, setSt) {
+          final grid = fullMonthGrid(month, startOfWeek);
+          final today = DateTime(now.year, now.month, now.day);
+          final weekEnd = addDays(currentWeekStart, 7);
+          return AlertDialog(
+            title: const Text('⏭ Aller à une semaine'),
+            content: SizedBox(
+              width: 340,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final c in [
+                          ('Aujourd’hui', now),
+                          ('+7 j', addDays(now, 7)),
+                          ('+1 mois', DateTime(now.year, now.month + 1, now.day)),
+                          ('+1 an', DateTime(now.year + 1, now.month, now.day)),
+                          ('−1 mois', DateTime(now.year, now.month - 1, now.day)),
+                          ('−1 an', DateTime(now.year - 1, now.month, now.day)),
+                        ])
+                          ActionChip(
+                            key: ValueKey('jump_${c.$1}'),
+                            label: Text(c.$1),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              onJump(startOfWeekFor(c.$2, startOfWeek));
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      IconButton(tooltip: 'Année précédente', icon: const Icon(Icons.fast_rewind), onPressed: () => setSt(() => month = DateTime(month.year - 1, month.month, 1))),
+                      IconButton(tooltip: 'Mois précédent', icon: const Icon(Icons.chevron_left), onPressed: () => setSt(() => month = DateTime(month.year, month.month - 1, 1))),
+                      Expanded(child: Text(DateFormat('MMMM yyyy', 'fr').format(month), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+                      IconButton(tooltip: 'Mois suivant', icon: const Icon(Icons.chevron_right), onPressed: () => setSt(() => month = DateTime(month.year, month.month + 1, 1))),
+                      IconButton(tooltip: 'Année suivante', icon: const Icon(Icons.fast_forward), onPressed: () => setSt(() => month = DateTime(month.year + 1, month.month, 1))),
+                    ]),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, mainAxisSpacing: 2, crossAxisSpacing: 2),
+                      itemCount: grid.length,
+                      itemBuilder: (_, i) {
+                        final d = grid[i];
+                        final inMonth = d.month == month.month;
+                        final isToday = d == today;
+                        final inCurrentWeek = !d.isBefore(currentWeekStart) && d.isBefore(weekEnd);
+                        return InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onJump(startOfWeekFor(d, startOfWeek));
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: inCurrentWeek ? currentAccent().withValues(alpha: 0.30) : (isToday ? currentAccent().withValues(alpha: 0.12) : null),
+                              borderRadius: BorderRadius.circular(6),
+                              border: isToday ? Border.all(color: currentAccent()) : null,
+                            ),
+                            child: Center(
+                              child: Text('${d.day}', style: TextStyle(fontSize: 11, color: inMonth ? null : Colors.grey, fontWeight: isToday ? FontWeight.w900 : FontWeight.normal)),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+          );
+        },
+      );
+    },
+  );
+}

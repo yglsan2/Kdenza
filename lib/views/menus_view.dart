@@ -27,7 +27,7 @@ class _MenusViewState extends State<MenusView> {
   @override
   void initState() {
     super.initState();
-    _weekStart = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+    _weekStart = startOfWeekFor(appNow(), store.settings.startOfWeek);
   }
 
   DateTime get _shownWeek => addDays(_weekStart, -7 * _weekOffset);
@@ -92,7 +92,7 @@ class _MenusViewState extends State<MenusView> {
     final dayColor = Color(s.weekdayColor(day.weekday));
     const slots = ['matin', 'midi', 'soir'];
     const slotLabels = ['Matin', 'Midi', 'Soir'];
-    final today = DateTime.now();
+    final today = appNow();
     final isToday = day.year == today.year && day.month == today.month && day.day == today.day;
 
     return Padding(

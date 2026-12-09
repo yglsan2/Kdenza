@@ -162,7 +162,7 @@ class SoundService {
       return;
     }
     // anti-double : un appui déclenche parfois deux appels (listener global + widget)
-    final now = DateTime.now();
+    final now = appNow();
     if (_lastUiName == name && _lastUiAt != null && now.difference(_lastUiAt!).inMilliseconds < 90) return;
     _lastUiName = name;
     _lastUiAt = now;

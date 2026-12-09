@@ -188,8 +188,8 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  DateTime _focusedDay = DateTime.now();
-  DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _focusedDay = appNow();
+  DateTime _focusedMonth = DateTime(appNow().year, appNow().month, 1);
   DateTime? _agendaMonth; // mois ciblé dans la vue Agenda classique (clic mini-calendrier de l'année)
   bool _inboxOpen = false; // panneau latéral « boîte de réception »
   /// Fil d'Ariane : historique des vues visitées (max 6) — permet de savoir
@@ -562,7 +562,7 @@ class _HomeShellState extends State<HomeShell> {
             tooltip: 'Plus d’options (export, statistiques, verrouillage, réglages)',
             icon: const Icon(Icons.more_vert),
             onSelected: (v) async {
-              final now = DateTime.now();
+              final now = appNow();
               try {
                 switch (v) {
                   case 'png':

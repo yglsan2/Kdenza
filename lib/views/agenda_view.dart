@@ -40,7 +40,7 @@ class _AgendaViewState extends State<AgendaView> {
       // page de la semaine contenant le milieu du mois ciblé
       final mid = DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 15);
       final ws = startOfWeekFor(DateTime(mid.year, mid.month, mid.day), store.settings.startOfWeek);
-      final todayWs = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      final todayWs = startOfWeekFor(appNow(), store.settings.startOfWeek);
       final weeks = (ws.difference(todayWs).inDays / 7).round();
       _initialPage = _basePage + weeks;
     } else {
@@ -63,7 +63,7 @@ class _AgendaViewState extends State<AgendaView> {
     if (widget.initialMonth != null && widget.initialMonth != oldWidget.initialMonth) {
       final mid = DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 15);
       final ws = startOfWeekFor(DateTime(mid.year, mid.month, mid.day), store.settings.startOfWeek);
-      final todayWs = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+      final todayWs = startOfWeekFor(appNow(), store.settings.startOfWeek);
       final weeks = (ws.difference(todayWs).inDays / 7).round();
       _page = _basePage + weeks;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -73,7 +73,7 @@ class _AgendaViewState extends State<AgendaView> {
   }
 
   DateTime _weekStart(int page) {
-    final today = DateTime.now();
+    final today = appNow();
     final ws = startOfWeekFor(DateTime(today.year, today.month, today.day), store.settings.startOfWeek);
     return addDays(ws, 7 * (page - _basePage));
   }
@@ -123,7 +123,7 @@ class _AgendaViewState extends State<AgendaView> {
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () {
                 SoundService.instance.playUi('click');
-                final now = DateTime.now();
+                final now = appNow();
                 showEventEditor(context, store, initialDay: DateTime(now.year, now.month, now.day), onOpenDay: widget.onOpenDay);
               },
             ),
@@ -170,7 +170,7 @@ class _AgendaViewState extends State<AgendaView> {
 
   /// Grande case d'un jour : nom du jour + date en haut, tous les RDV listés dessous.
   Widget _dayCell(DateTime day, PlannerSettings s) {
-    final isToday = isSameDay(day, DateTime.now());
+    final isToday = isSameDay(day, appNow());
     final dayColor = Color(s.weekdayColor(day.weekday));
     final evts = store.eventsOn(day)..sort((a, b) => (a.startMinutes ?? 1440).compareTo(b.startMinutes ?? 1440));
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -280,7 +280,7 @@ class _AgendaViewState extends State<AgendaView> {
     // mois contenant le milieu de la semaine affichée
     final mid = addDays(weekStart, 3);
     final month = DateTime(mid.year, mid.month, 1);
-    final today = DateTime.now();
+    final today = appNow();
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(

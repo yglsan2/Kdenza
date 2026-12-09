@@ -261,7 +261,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
 void showFocusSheet(BuildContext context, {required bool month}) {
   final s = store.settings;
   final accent = currentAccent();
-  final now = DateTime.now();
+  final now = appNow();
   final weekStart = startOfWeekFor(now, s.startOfWeek);
   final range = month
       ? [DateTime(now.year, now.month, 1), DateTime(now.year, now.month + 1, 1)]
@@ -396,7 +396,7 @@ Widget _miniTitle(String label) => Padding(
 
 /// Statistiques avancées : répartition par catégorie et par jour.
 void showStatsSheet(BuildContext context) {
-  final now = DateTime.now();
+  final now = appNow();
   final weekStart = startOfWeekFor(now, store.settings.startOfWeek);
   final monthStart = DateTime(now.year, now.month, 1);
   final monthEnd = DateTime(now.year, now.month + 1, 1);
@@ -566,7 +566,7 @@ class _FocusTimerState extends State<_FocusTimer> {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
+    final today = appNow();
     final day = DateTime(today.year, today.month, today.day);
     final evs = store.eventsOn(day).where((e) => !e.done).toList();
     final tasks = evs.where((e) => e.isTask).toList();
@@ -668,7 +668,7 @@ class _FocusTimerState extends State<_FocusTimer> {
 void showNowSheet(BuildContext context) {
   final s = store.settings;
   final accent = currentAccent();
-  final now = DateTime.now();
+  final now = appNow();
   final today = DateTime(now.year, now.month, now.day);
   final todayEvents = store.eventsOn(today);
   final next = nextTimedEventAfter(now, store.visibleEvents);

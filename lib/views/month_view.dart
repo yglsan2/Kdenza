@@ -33,7 +33,7 @@ class _MonthViewState extends State<MonthView> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = appNow();
     _month = widget.initialMonth != null ? DateTime(widget.initialMonth!.year, widget.initialMonth!.month, 1) : DateTime(now.year, now.month, 1);
   }
 
@@ -60,7 +60,7 @@ class _MonthViewState extends State<MonthView> {
     final first = _month;
     final daysInMonth = DateTime(first.year, first.month + 1, 0).day;
     // NB : la colonne du 1er jour est calculée dans fullMonthGrid (grille 42 jours)
-    final now = DateTime.now();
+    final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     final monthStart = first;
     final monthEnd = DateTime(first.year, first.month + 1, 1); // exclusif
@@ -89,7 +89,7 @@ class _MonthViewState extends State<MonthView> {
               Expanded(
                 child: InkWell(
                   onTap: () {
-                    final n = DateTime.now();
+                    final n = appNow();
                     setState(() {
                       _month = DateTime(n.year, n.month, 1);
                       widget.onMonthChanged?.call(_month);
@@ -346,7 +346,7 @@ class _MonthViewState extends State<MonthView> {
         ),
       );
     }
-    final today = DateTime.now();
+    final today = appNow();
     bool isToday(DateTime d) => d == DateTime(today.year, today.month, today.day);
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 8),

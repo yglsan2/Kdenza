@@ -37,7 +37,7 @@ class _WeekViewState extends State<WeekView> {
   int _page = _basePage;
 
   DateTime _weekStartOf(int page) {
-    final ws = startOfWeekFor(DateTime.now(), store.settings.startOfWeek);
+    final ws = startOfWeekFor(appNow(), store.settings.startOfWeek);
     return addDays(ws, 7 * (page - _basePage));
   }
 
@@ -172,7 +172,7 @@ class _WeekViewState extends State<WeekView> {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final now = DateTime.now();
+    final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     final days = visibleDaysFor(_weekStart, s.daySpan.clamp(1, 7), s.startOfWeek);
     final weekNum = isoWeekNumber(addDays(_weekStart, 3));
@@ -188,6 +188,12 @@ class _WeekViewState extends State<WeekView> {
               Expanded(
                 child: InkWell(
                   onTap: () => _controller.animateToPage(_basePage, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic), // retour à aujourd’hui
+                  // appui long = saut rapide à une semaine éloignée (raccourcis + mini-calendrier)
+                  onLongPress: () => showWeekJumpDialog(context, _weekStart, (ws) {
+                    final baseWs = startOfWeekFor(appNow(), s.startOfWeek);
+                    final target = (_basePage + (ws.difference(baseWs).inDays / 7).round()).clamp(0, 2 * _basePage);
+                    _controller.animateToPage(target, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+                  }),
                   child: Column(
                     children: [
                       Text(

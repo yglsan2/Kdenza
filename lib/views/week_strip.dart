@@ -25,7 +25,7 @@ class WeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final today = DateTime.now();
+    final today = appNow();
     final todayDay = DateTime(today.year, today.month, today.day);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final days = List.generate(7, (i) => addDays(startOfWeekFor(weekStart, s.startOfWeek), i));

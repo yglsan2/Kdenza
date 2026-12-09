@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../models.dart';
 import 'package:intl/intl.dart';
@@ -283,6 +286,69 @@ class SettingsView extends StatelessWidget {
             subtitle: const Text('données locales uniquement, aucun envoi réseau'),
             value: s.widgetEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(widgetEnabled: v)),
+          ),
+          _section(context, 'Fenêtre d’édition des tâches'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: SegmentedButton<int>(
+              key: const ValueKey('editor_mode'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Minimal'), icon: Icon(Icons.minimize_outlined, size: 16), tooltip: 'Peu d’options : titre, emoji, horaires complets, rappels personnalisés, sous-tâches, pièces jointes — sans pipette de couleur ni magasin'),
+                ButtonSegment(value: 1, label: Text('Standard'), icon: Icon(Icons.view_agenda_outlined, size: 16), tooltip: 'Toutes les options sauf le magasin/courses (défaut)'),
+                ButtonSegment(value: 2, label: Text('Complet'), icon: Icon(Icons.dashboard_customize_outlined, size: 16), tooltip: 'Fenêtre entière, magasin et produits de courses inclus'),
+              ],
+              selected: {s.editorMode},
+              onSelectionChanged: (sel) => store.updateSettings(s.copyWith(editorMode: sel.first)),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Minimal = présets simples uniquement (titre, emoji, horaires, rappels, sous-tâches, pièces jointes). Standard = + couleur, catégorie, priorité, répétition, planning. Complet = + magasin et produits.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ),
+          _section(context, 'Horloge & fuseau horaire'),
+          ListTile(
+            leading: const Icon(Icons.schedule),
+            title: const Text('Heure actuelle de l’app'),
+            subtitle: const Text('synchronisée sur l’horloge réglée ci-dessous'),
+            trailing: const _AppClock(),
+          ),
+          ListTile(
+            leading: const Icon(Icons.timer_outlined),
+            title: const Text('Décalage de l’horloge (minutes)'),
+            subtitle: Text('utile si l’heure du téléphone est fausse — actuel : ${s.clockOffsetMinutes} min'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                key: const ValueKey('clock_minus'),
+                tooltip: '−15 min',
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: s.clockOffsetMinutes - 15)),
+              ),
+              Text('${s.clockOffsetMinutes} min', style: const TextStyle(fontWeight: FontWeight.w700)),
+              IconButton(
+                key: const ValueKey('clock_plus'),
+                tooltip: '+15 min',
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: s.clockOffsetMinutes + 15)),
+              ),
+              IconButton(
+                key: const ValueKey('clock_reset'),
+                tooltip: 'Remettre à zéro',
+                icon: const Icon(Icons.restart_alt),
+                onPressed: () => store.updateSettings(s.copyWith(clockOffsetMinutes: 0)),
+              ),
+            ]),
+          ),
+          ListTile(
+            key: const ValueKey('tz_tile'),
+            leading: const Icon(Icons.public),
+            title: const Text('Fuseau horaire'),
+            subtitle: Text(s.timeZoneName.isEmpty ? 'Fuseau local du téléphone (${localTzName()})' : s.timeZoneName),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _pickTimeZone(context, s),
           ),
           _section(context, 'Marqueurs temporels (grille)'),
           ...store.settings.markers.map((m) => ListTile(
@@ -1067,7 +1133,7 @@ class SettingsView extends StatelessWidget {
               onPressed: () {
                 if (name.text.trim().isEmpty) return;
                 final c = Category(
-                  id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+                  id: existing?.id ?? appNow().millisecondsSinceEpoch.toString(),
                   name: name.text.trim(),
                   color: color,
                 );
@@ -1116,4 +1182,98 @@ Future<void> _editCulinaryPref(BuildContext context, PlannerSettings s) async {
       ],
     ),
   );
+}
+
+/// ============================================================================
+/// Horloge de l'app vivante (section « Horloge & fuseau horaire ») :
+/// affiche [appNow] (heure téléphone + décalage + fuseau choisi), rafraîchie
+/// chaque seconde. Un Timer est toujours annulé dans dispose().
+/// ============================================================================
+class _AppClock extends StatefulWidget {
+  const _AppClock();
+
+  @override
+  State<_AppClock> createState() => _AppClockState();
+}
+
+class _AppClockState extends State<_AppClock> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      DateFormat('HH:mm:ss · EEE d MMM yyyy', 'fr').format(appNow()),
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+    );
+  }
+}
+
+/// Sélecteur de fuseau horaire avec recherche (base IANA complète + « local »).
+/// Robuste : en cas de base non initialisée, on l'initialise ; en cas d'échec,
+/// on garde le réglage actuel (aucun crash, aucun changement involontaire).
+Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
+  try {
+    tz_data.initializeTimeZones();
+  } catch (e) {
+    log.warn('tz database déjà initialisée (ignoré)', e);
+  }
+  final zones = <String>['', ...tz.timeZoneDatabase.locations.keys]..sort();
+  final picked = await showDialog<String>(
+    context: context,
+    builder: (ctx) {
+      var query = '';
+      return StatefulBuilder(
+        builder: (ctx, setSt) {
+          final filtered = zones.where((z) => z.isEmpty || z.toLowerCase().contains(query.toLowerCase())).toList();
+          return AlertDialog(
+            title: const Text('🌍 Fuseau horaire'),
+            content: SizedBox(
+              width: 340,
+              height: 420,
+              child: Column(children: [
+                TextField(
+                  decoration: const InputDecoration(labelText: 'Rechercher un fuseau…', prefixIcon: Icon(Icons.search), isDense: true),
+                  onChanged: (v) => setSt(() => query = v),
+                ),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) {
+                      final z = filtered[i];
+                      final label = z.isEmpty ? 'Fuseau local du téléphone (${localTzName()})' : z;
+                      return ListTile(
+                        dense: true,
+                        title: Text(label),
+                        trailing: (z == s.timeZoneName || (z.isEmpty && s.timeZoneName.isEmpty)) ? const Icon(Icons.check, size: 18) : null,
+                        onTap: () => Navigator.pop(ctx, z),
+                      );
+                    },
+                  ),
+                ),
+              ]),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler'))],
+          );
+        },
+      );
+    },
+  );
+  if (picked != null && context.mounted) {
+    store.updateSettings(store.settings.copyWith(timeZoneName: picked));
+  }
 }

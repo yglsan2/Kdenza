@@ -96,7 +96,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       tooltip: 'Mémoriser cette liste de courses…',
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
-                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', 'fr').format(DateTime.now())}');
+                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', 'fr').format(appNow())}');
                         final name = await showDialog<String>(
                           context: context,
                           builder: (ctx) => AlertDialog(
@@ -333,7 +333,7 @@ class _InboxPanelState extends State<InboxPanel> {
                         final ghost = PlannerEvent(
                           id: 'ghost_${item.id}',
                           title: item.text,
-                          date: DateTime.now(),
+                          date: appNow(),
                           owner: s.profile,
                         );
                         return LongPressDraggable<DragPayload>(

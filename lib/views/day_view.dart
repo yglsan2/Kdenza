@@ -76,7 +76,7 @@ class _DayViewState extends State<DayView> {
     final s = store.settings;
     // jour de la page courante du PageView (swipe animé droite→gauche = jour suivant)
     final day = _dayOf(_page);
-    final now = DateTime.now();
+    final now = appNow();
     final isToday = day == DateTime(now.year, now.month, now.day);
     final events = store.eventsOn(day);
     final timed = events.where((e) => !e.isTask).toList();
@@ -261,7 +261,7 @@ class _DayViewState extends State<DayView> {
   /// timeline horaire (mode time-blocking). [day] = jour de la page.
   Widget _dayBody(BuildContext context, DateTime day) {
     final s = store.settings;
-    final now = DateTime.now();
+    final now = appNow();
     final isToday = day == DateTime(now.year, now.month, now.day);
     final events = store.eventsOn(day);
     final timed = events.where((e) => !e.isTask).toList();

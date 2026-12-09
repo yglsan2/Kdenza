@@ -28,7 +28,7 @@ class BlockWeekGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final today = DateTime.now();
+    final today = appNow();
     final todayDay = DateTime(today.year, today.month, today.day);
     final days = visibleDaysFor(weekStart, s.daySpan, s.startOfWeek);
     final startH = s.gridStartHour.clamp(0, 23);
@@ -316,7 +316,7 @@ class _BlockColumnState extends State<_BlockColumn> {
                 // ligne « maintenant »
                 if (widget.isToday)
                   Positioned(
-                    top: (DateTime.now().hour * 60 + DateTime.now().minute - widget.startHour * 60) / 60 * widget.hourH,
+                    top: (appNow().hour * 60 + appNow().minute - widget.startHour * 60) / 60 * widget.hourH,
                     left: 0,
                     right: 0,
                     child: Row(

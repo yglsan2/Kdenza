@@ -391,7 +391,7 @@ class _GoalsTabState extends State<_GoalsTab> {
       children: [
         // objectif du jour
         Builder(builder: (context) {
-          final today = DateTime.now();
+          final today = appNow();
           final dk = '${today.year}-${today.month}-${today.day}';
           final dayGoal = store.monthGoals['day:$dk'] ?? '';
           return Column(
@@ -410,7 +410,7 @@ class _GoalsTabState extends State<_GoalsTab> {
         }),
         // objectif du mois
         Builder(builder: (context) {
-          final now = DateTime.now();
+          final now = appNow();
           final mk = '${now.year}-${now.month.toString().padLeft(2, '0')}';
           final mg = store.monthGoals[mk] ?? '';
           return Column(
@@ -591,7 +591,7 @@ class _GoalsTabState extends State<_GoalsTab> {
             FilledButton(
               onPressed: () {
                 if (ctrl.text.trim().isNotEmpty) {
-                  store.addHabit(Habit(id: 'h_${DateTime.now().microsecondsSinceEpoch}', name: ctrl.text.trim(), emoji: emoji));
+                  store.addHabit(Habit(id: 'h_${appNow().microsecondsSinceEpoch}', name: ctrl.text.trim(), emoji: emoji));
                 }
                 Navigator.pop(ctx);
               },
@@ -827,7 +827,7 @@ class _MiscTab extends StatelessWidget {
                 icon: const Icon(Icons.calendar_today, size: 16),
                 label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', 'fr').format(date!)),
                 onPressed: () async {
-                  final p = await showDatePicker(context: ctx, initialDate: date ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
+                  final p = await showDatePicker(context: ctx, initialDate: date ?? appNow(), firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
                   if (p != null) setState(() => date = p);
                 },
               ),
@@ -839,7 +839,7 @@ class _MiscTab extends StatelessWidget {
               onPressed: () {
                 if (title.text.trim().isEmpty) return;
                 store.addMisc(MiscItem(
-                  id: 'm_${DateTime.now().microsecondsSinceEpoch}',
+                  id: 'm_${appNow().microsecondsSinceEpoch}',
                   title: title.text.trim(),
                   kind: kind,
                   amount: kind == 'facture' ? double.tryParse(amount.text.replaceAll(',', '.')) : null,

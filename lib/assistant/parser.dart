@@ -38,7 +38,7 @@ PlannerEvent? parseLocal(String input) {
   try {
     var text = input.trim();
     if (text.isEmpty) return null;
-    final now = DateTime.now();
+    final now = appNow();
 
     var date = DateTime(now.year, now.month, now.day);
     final lower = normText(text);
@@ -180,7 +180,7 @@ PlannerEvent? parseLocal(String input) {
       text = text.replaceAll(RegExp(r'cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*', caseSensitive: false), ' ');
       final slots = findFreeSlots(
         events: store.visibleEvents,
-        from: DateTime.now(),
+        from: appNow(),
         durationMinutes: slotDur.clamp(15, 8 * 60),
         daysAhead: 7,
         startHour: store.settings.gridStartHour,
@@ -191,7 +191,7 @@ PlannerEvent? parseLocal(String input) {
         final s0 = slots.first;
         final title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
         final ev = PlannerEvent(
-          id: 'e_${DateTime.now().microsecondsSinceEpoch}_slot',
+          id: 'e_${appNow().microsecondsSinceEpoch}_slot',
           title: title.isEmpty ? 'Nouveau bloc' : title,
           date: s0.day,
           startMinutes: s0.startMinutes,
@@ -241,7 +241,7 @@ PlannerEvent? parseLocal(String input) {
     }
 
     final ev = PlannerEvent(
-      id: 'e_${DateTime.now().microsecondsSinceEpoch}_${text.hashCode.abs()}',
+      id: 'e_${appNow().microsecondsSinceEpoch}_${text.hashCode.abs()}',
       title: text,
       emoji: emoji,
       date: date,

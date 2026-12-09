@@ -17,6 +17,47 @@ const String kStorageKey = 'agenda_libre_v1';
 /// Store global de l'app (initialisé dans main.dart).
 late PlannerStore store; // réassignable dans les tests
 
+/// ============================================================================
+/// Horloge de l'app : [appNow] = heure du téléphone + décalage manuel
+/// (clockOffsetMinutes) + fuseau horaire choisi (timeZoneName) dans les
+/// réglages (« Horloge & fuseau horaire »). Toute l'app utilise appNowFor(settings)
+/// à la place de appNowFor(settings) pour rester cohérente avec l'horloge réglée.
+/// En cas de fuseau inconnu → repli robuste sur l'heure locale du téléphone.
+/// ============================================================================
+DateTime appNowFor(PlannerSettings s) {
+  try {
+    tz_data.initializeTimeZones(); // idempotent : sûr même si déjà fait
+    final loc = s.timeZoneName.isEmpty ? tz.local : tz.getLocation(s.timeZoneName);
+    var n = tz.TZDateTime.now(loc);
+    if (s.clockOffsetMinutes != 0) n = n.add(Duration(minutes: s.clockOffsetMinutes));
+    return DateTime(n.year, n.month, n.day, n.hour, n.minute, n.second, n.millisecond);
+  } catch (e) {
+    log.warn('appNow : fuseau « ${s.timeZoneName} » illisible, repli heure locale', e);
+    return DateTime.now().add(Duration(minutes: s.clockOffsetMinutes)); // repli brut (évite la récursion)
+  }
+}
+
+/// Horloge de l'app (voir doc au-dessus) : version globale qui lit les réglages
+/// du store global, avec repli robuste si le global n'est pas encore initialisé
+/// (tests unitaires avec un store local, démarrage très précoce).
+DateTime appNow() {
+  try {
+    return appNowFor(store.settings);
+  } catch (_) {
+    return appNowFor(const PlannerSettings());
+  }
+}
+
+/// Nom du fuseau **local** du téléphone, sans jamais planter si la base de
+/// données tz n'est pas encore initialisée (tests, démarrage très précoce).
+String localTzName() {
+  try {
+    return tz.local.name;
+  } catch (_) {
+    return 'local';
+  }
+}
+
 /// Catégories par défaut, façon code couleur papier.
 List<Category> defaultCategories() => const [
       Category(id: 'perso', name: 'Perso', color: 0xFF1E40AF),
@@ -183,7 +224,7 @@ class PlannerStore extends ChangeNotifier {
     // post-chargement (hors try : ne doit jamais empêcher le démarrage)
     try {
       // tâches non cochées des jours passés → aujourd'hui (« reporté »)
-      if (settings.carryOverTasks) await carryOverTo(DateTime.now());
+      if (settings.carryOverTasks) await carryOverTo(appNowFor(settings));
       await scheduleStandingNotifications();
     } catch (e, st) {
       log.error('load: post-traitement (report tâches / rappels)', e, st);
@@ -205,7 +246,7 @@ class PlannerStore extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    final sinceLast = _lastWrite == null ? null : DateTime.now().difference(_lastWrite!);
+    final sinceLast = _lastWrite == null ? null : appNowFor(settings).difference(_lastWrite!);
     if (sinceLast != null && sinceLast.inMilliseconds < 400) {
       // une écriture récente existe : on laisse le timer faire le travail
       _saveTimer?.cancel();
@@ -246,7 +287,7 @@ class PlannerStore extends ChangeNotifier {
         }),
       );
       log.debug('save: ${events.length} événements écrits');
-      _lastWrite = DateTime.now();
+      _lastWrite = appNowFor(settings);
     } on Exception catch (e, st) {
       // plugin SharedPreferences indisponible, disque plein… : log + on garde l'état en mémoire
       log.error('_save: échec d’écriture (state conservé en mémoire)', e, st);
@@ -366,9 +407,9 @@ class PlannerStore extends ChangeNotifier {
     final t = text.trim();
     if (t.isEmpty) return;
     inbox.insert(0, InboxItem(
-      id: 'in_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'in_${appNowFor(settings).microsecondsSinceEpoch}',
       text: t,
-      createdAt: DateTime.now(),
+      createdAt: appNowFor(settings),
       shopId: shopId,
       recurring: recurring,
       emoji: emoji,
@@ -385,7 +426,7 @@ class PlannerStore extends ChangeNotifier {
     final i = shops.indexWhere((s) => s.id == shopId);
     if (i < 0) return;
     final shop = shops[i];
-    final p = CustomProduct(id: 'cp_${DateTime.now().microsecondsSinceEpoch}', name: n, emoji: emoji, color: color);
+    final p = CustomProduct(id: 'cp_${appNowFor(settings).microsecondsSinceEpoch}', name: n, emoji: emoji, color: color);
     shops[i] = shop.copyWith(customProducts: [...shop.customProducts, p]);
     await _save();
     notifyListeners();
@@ -424,7 +465,7 @@ class PlannerStore extends ChangeNotifier {
     if (n.isEmpty) return;
     if (userProducts.any((p) => p.name.toLowerCase() == n.toLowerCase())) return; // déjà mémorisé
     userProducts.add(CustomProduct(
-      id: 'up_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'up_${appNowFor(settings).microsecondsSinceEpoch}',
       name: n,
       emoji: emoji,
       color: color,
@@ -454,9 +495,9 @@ class PlannerStore extends ChangeNotifier {
     final n = name.trim();
     if (n.isEmpty || inbox.isEmpty) return;
     listTemplates.insert(0, ListTemplate(
-      id: 'lt_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'lt_${appNowFor(settings).microsecondsSinceEpoch}',
       name: n,
-      createdAt: DateTime.now(),
+      createdAt: appNowFor(settings),
       items: [for (final i in inbox) InboxItem(id: i.id, text: i.text, createdAt: i.createdAt, shopId: i.shopId, recurring: i.recurring, emoji: i.emoji, color: i.color)],
     ));
     await _save();
@@ -472,9 +513,9 @@ class PlannerStore extends ChangeNotifier {
       final exists = inbox.any((x) => x.text.toLowerCase() == item.text.toLowerCase() && x.shopId == item.shopId);
       if (!exists) {
         inbox.insert(0, InboxItem(
-          id: 'in_${DateTime.now().microsecondsSinceEpoch}_$added',
+          id: 'in_${appNowFor(settings).microsecondsSinceEpoch}_$added',
           text: item.text,
-          createdAt: DateTime.now(),
+          createdAt: appNowFor(settings),
           shopId: item.shopId,
           recurring: item.recurring,
           emoji: item.emoji,
@@ -502,9 +543,9 @@ class PlannerStore extends ChangeNotifier {
     inbox.removeAt(i);
     if (item.recurring) {
       inbox.add(InboxItem(
-        id: 'in_${DateTime.now().microsecondsSinceEpoch}_r',
+        id: 'in_${appNowFor(settings).microsecondsSinceEpoch}_r',
         text: item.text,
-        createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
+        createdAt: (item.createdAt ?? appNowFor(settings)).add(const Duration(days: 7)),
         shopId: item.shopId,
         recurring: true,
         emoji: item.emoji,
@@ -542,7 +583,7 @@ class PlannerStore extends ChangeNotifier {
   Future<void> addShop(String name, int color) async {
     final n = name.trim();
     if (n.isEmpty) return;
-    shops.add(ShopStore(id: 'shop_${DateTime.now().microsecondsSinceEpoch}', name: n, color: color));
+    shops.add(ShopStore(id: 'shop_${appNowFor(settings).microsecondsSinceEpoch}', name: n, color: color));
     await _save();
     notifyListeners();
   }
@@ -597,7 +638,7 @@ class PlannerStore extends ChangeNotifier {
         }
       }
       final ev = PlannerEvent(
-        id: 'e_${DateTime.now().microsecondsSinceEpoch}',
+        id: 'e_${appNowFor(settings).microsecondsSinceEpoch}',
         title: title,
         emoji: emoji,
         customColor: item.color, // pastille couleur du produit perso reprise sur le bloc
@@ -611,9 +652,9 @@ class PlannerStore extends ChangeNotifier {
       // élément récurrent hebdo : il revient dans l'inbox la semaine prochaine (émoji/couleur conservés)
       if (item.recurring) {
         inbox.add(InboxItem(
-          id: 'in_${DateTime.now().microsecondsSinceEpoch}_r',
+          id: 'in_${appNowFor(settings).microsecondsSinceEpoch}_r',
           text: item.text,
-          createdAt: (item.createdAt ?? DateTime.now()).add(const Duration(days: 7)),
+          createdAt: (item.createdAt ?? appNowFor(settings)).add(const Duration(days: 7)),
           shopId: item.shopId,
           recurring: true,
           emoji: item.emoji,
@@ -634,7 +675,7 @@ class PlannerStore extends ChangeNotifier {
   Future<List<PlannerEvent>> splitTaskIntoBlocks(String title, int count, int blockMinutes, {DateTime? from}) async {
     final created = <PlannerEvent>[];
     try {
-      final now = DateTime.now();
+      final now = appNowFor(settings);
       final first = DateTime((from ?? now).year, (from ?? now).month, (from ?? now).day);
       for (var i = 0; i < count; i++) {
         var day = addDays(first, i);
@@ -646,7 +687,7 @@ class PlannerStore extends ChangeNotifier {
           start += 30;
         }
         final ev = PlannerEvent(
-          id: 'e_${DateTime.now().microsecondsSinceEpoch}_$i',
+          id: 'e_${appNowFor(settings).microsecondsSinceEpoch}_$i',
           title: '$title (${i + 1}/$count)',
           date: day,
           startMinutes: start,
@@ -667,7 +708,7 @@ class PlannerStore extends ChangeNotifier {
   /// (arrondi au quart d'heure suivant), durées conservées. Retourne le nombre de blocs déplacés.
   Future<int> reorganizeRestOfDay(DateTime day) async {
     try {
-      final now = DateTime.now();
+      final now = appNowFor(settings);
       final d = DateTime(day.year, day.month, day.day);
       final nowMin = d == DateTime(now.year, now.month, now.day) ? now.hour * 60 + now.minute : 0;
       final upcoming = eventsOn(d)
@@ -698,7 +739,7 @@ class PlannerStore extends ChangeNotifier {
   /// Retourne le nombre de tâches planifiées.
   Future<int> autoPlanDay(DateTime day) async {
     try {
-      final now = DateTime.now();
+      final now = appNowFor(settings);
       final d = DateTime(day.year, day.month, day.day);
       final isToday = d == DateTime(now.year, now.month, now.day);
       final tasks = eventsOn(d).where((e) => e.isTask && !e.done).toList();
@@ -742,7 +783,7 @@ class PlannerStore extends ChangeNotifier {
       if (i < 0) return;
       final e = events[i];
       if (!e.isTask) return;
-      final now = DateTime.now();
+      final now = appNowFor(settings);
       final tomorrow = addDays(DateTime(now.year, now.month, now.day), 1);
       events[i] = e.copyWith(date: tomorrow, carried: true);
       await _save();
@@ -876,7 +917,7 @@ class PlannerStore extends ChangeNotifier {
   Future<void> addNote(String text) async {
     notes.insert(
       0,
-      NoteItem(id: DateTime.now().millisecondsSinceEpoch.toString(), text: text, createdAt: DateTime.now()),
+      NoteItem(id: appNowFor(settings).millisecondsSinceEpoch.toString(), text: text, createdAt: appNowFor(settings)),
     );
     await _save();
     notifyListeners();
@@ -958,7 +999,7 @@ class PlannerStore extends ChangeNotifier {
     try {
       final day = DateTime(e.date.year, e.date.month, e.date.day);
       final trigger = day.add(Duration(minutes: e.startMinutes! - e.reminderMinutes!));
-      if (trigger.isBefore(DateTime.now())) return;
+      if (trigger.isBefore(appNowFor(settings))) return;
       await plugin.zonedSchedule(
         _notifId(e.id),
         'Rappel : ${e.title}',
@@ -1092,7 +1133,7 @@ class PlannerStore extends ChangeNotifier {
       }
       await plugin.cancel(_morningId);
       if (settings.notificationsEnabled && settings.morningReminder) {
-        final tomorrow = DateTime.now().add(const Duration(days: 1));
+        final tomorrow = appNowFor(settings).add(const Duration(days: 1));
         final tasks = eventsOn(tomorrow).where((e) => e.isTask && !e.done).length;
         final planned = eventsOn(tomorrow).where((e) => !e.isTask).length;
         await plugin.zonedSchedule(
@@ -1123,16 +1164,16 @@ class PlannerStore extends ChangeNotifier {
   }
 
   tz.TZDateTime _nextWeekly(int weekday, int hour) {
-    var d = DateTime.now();
+    var d = appNowFor(settings);
     var add = (weekday - d.weekday) % 7;
     if (add == 0 && (d.hour > hour || (d.hour == hour && d.minute >= 0))) add = 7;
     d = DateTime(d.year, d.month, d.day + add, hour, 0);
-    return _tzDateTime(addDays(d, 7).isBefore(DateTime.now()) ? addDays(d, 7) : d);
+    return _tzDateTime(addDays(d, 7).isBefore(appNowFor(settings)) ? addDays(d, 7) : d);
   }
 
   tz.TZDateTime _nextDaily(int hour) {
-    var d = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, hour, 0);
-    if (d.isBefore(DateTime.now())) d = addDays(d, 1);
+    var d = DateTime(appNowFor(settings).year, appNowFor(settings).month, appNowFor(settings).day, hour, 0);
+    if (d.isBefore(appNowFor(settings))) d = addDays(d, 1);
     return _tzDateTime(d);
   }
 
@@ -1147,7 +1188,7 @@ class PlannerStore extends ChangeNotifier {
         await plugin.cancel(_ongoingId);
         return;
       }
-      final now = DateTime.now();
+      final now = appNowFor(settings);
       final today = DateTime(now.year, now.month, now.day);
       final evs = eventsOn(today).where((e) => !e.isTask && !e.done && e.startMinutes != null).toList()
         ..sort((a, b) => a.startMinutes!.compareTo(b.startMinutes!));
@@ -1250,10 +1291,10 @@ class PlannerStore extends ChangeNotifier {
   bool habitDoneOn(String id, DateTime day) =>
       (habitDone[id] ?? const []).contains(_dayKey(DateTime(day.year, day.month, day.day)));
 
-  bool habitDoneToday(String id) => habitDoneOn(id, DateTime.now());
+  bool habitDoneToday(String id) => habitDoneOn(id, appNowFor(settings));
 
   Future<void> toggleHabitToday(String id) async {
-    final key = _dayKey(DateTime.now());
+    final key = _dayKey(appNowFor(settings));
     final list = List<String>.from(habitDone[id] ?? const []);
     if (list.contains(key)) {
       list.remove(key);
@@ -1270,7 +1311,7 @@ class PlannerStore extends ChangeNotifier {
   int habitStreak(String id) {
     final done = (habitDone[id] ?? const []).toSet();
     var streak = 0;
-    var d = DateTime.now();
+    var d = appNowFor(settings);
     if (!done.contains(_dayKey(d))) d = addDays(d, -1); // aujourd'hui pas encore cochée
     while (done.contains(_dayKey(d))) {
       streak++;
@@ -1331,7 +1372,7 @@ class PlannerStore extends ChangeNotifier {
     return const JsonEncoder.withIndent('  ').convert({
       'app': 'agenda_libre',
       'version': 1,
-      'exportedAt': DateTime.now().toIso8601String(),
+      'exportedAt': appNowFor(settings).toIso8601String(),
       'settings': settings.toJson(),
       'categories': categories.map((c) => c.toJson()).toList(),
       'events': events.map((e) => e.toJson()).toList(),
@@ -1635,7 +1676,7 @@ List<String> splitMenuCourses(String text) {
 
   /// Anniversaires du jour (mois/jour == aujourd'hui) → pour le message « Joyeux anniversaire ».
   List<MiscItem> birthdaysToday() {
-    final now = DateTime.now();
+    final now = appNowFor(settings);
     return [
       for (final m in misc)
         if (m.kind == 'anniversaire' && m.date != null && m.date!.month == now.month && m.date!.day == now.day) m,
@@ -1666,7 +1707,7 @@ List<String> splitMenuCourses(String text) {
         final e = PlannerEvent.fromJson(j);
         final offset = e.date.difference(weekStart).inDays; // position relative dans la semaine modèle
         final target = addDays(weekStart, offset.clamp(0, 6));
-        await addEvent(e.copyWith(id: 'e_${DateTime.now().microsecondsSinceEpoch}_$n', date: target));
+        await addEvent(e.copyWith(id: 'e_${appNowFor(settings).microsecondsSinceEpoch}_$n', date: target));
         n++;
       } catch (_) {}
     }

@@ -65,7 +65,7 @@ bool aiAvailableNow() {
   if (key.isEmpty) return false;
   if (aiCallsLeftToday() <= 0) return false;
   final until = DateTime.tryParse(s.aiRetryAfterUntil);
-  if (until != null && until.isAfter(DateTime.now())) return false;
+  if (until != null && until.isAfter(appNow())) return false;
   return true;
 }
 
@@ -73,7 +73,7 @@ bool aiAvailableNow() {
 String aiUnavailableMessage() {
   final s = store.settings;
   final until = DateTime.tryParse(s.aiRetryAfterUntil);
-  if (until != null && until.isAfter(DateTime.now())) {
+  if (until != null && until.isAfter(appNow())) {
     final h = until.hour.toString().padLeft(2, '0');
     final m = until.minute.toString().padLeft(2, '0');
     return 'Assistant IA temporairement indisponible (quota gratuit atteint) — de nouveau dispo à $h:$m. Kdenza reste 100 % fonctionnel en local.';
@@ -85,7 +85,7 @@ String aiUnavailableMessage() {
 }
 
 String _todayKey() {
-  final n = DateTime.now();
+  final n = appNow();
   return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
 }
 
@@ -172,7 +172,7 @@ Future<List<PlannerEvent>> aiParse(String input) async {
     }
     if (!aiAvailableNow()) return const [];
     // rate-limit : appels trop rapprochés → on ignore silencieusement
-    final now = DateTime.now();
+    final now = appNow();
     if (_lastCallAt != null && now.difference(_lastCallAt!).inMilliseconds < kAiMinIntervalMs) {
       return const [];
     }
@@ -240,10 +240,10 @@ Réponds UNIQUEMENT un JSON strict :
         DateTime until;
         final secs = int.tryParse(retry ?? '');
         if (secs != null) {
-          until = DateTime.now().add(Duration(seconds: secs));
+          until = appNow().add(Duration(seconds: secs));
         } else {
           final dateH = resp.headers.value(HttpHeaders.dateHeader);
-          until = DateTime.now().add(const Duration(hours: 1));
+          until = appNow().add(const Duration(hours: 1));
           log.warn('assistant IA : 429, retry-after absent (date=$dateH)');
         }
         _blockUntil(until);
@@ -281,7 +281,7 @@ Réponds UNIQUEMENT un JSON strict :
             }
           }
           final ev = PlannerEvent(
-            id: 'e_${DateTime.now().microsecondsSinceEpoch}_ai_${out.length}',
+            id: 'e_${appNow().microsecondsSinceEpoch}_ai_${out.length}',
             title: title,
             date: date,
             startMinutes: start,

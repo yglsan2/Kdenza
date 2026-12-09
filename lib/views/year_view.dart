@@ -29,12 +29,12 @@ class _YearViewState extends State<YearView> {
   @override
   void initState() {
     super.initState();
-    _year = DateTime.now().year;
+    _year = appNow().year;
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
+    final today = appNow();
     final todayDay = DateTime(today.year, today.month, today.day);
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -47,7 +47,7 @@ class _YearViewState extends State<YearView> {
               IconButton(icon: const Icon(Icons.chevron_left), tooltip: 'Année précédente', onPressed: () => setState(() => _year--)),
               Expanded(
                 child: InkWell(
-                  onTap: () => setState(() => _year = DateTime.now().year),
+                  onTap: () => setState(() => _year = appNow().year),
                   child: Text('$_year', style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
                 ),
               ),

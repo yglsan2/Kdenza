@@ -1688,6 +1688,164 @@ group('thèmes nommés', () {
     });
   });
 
+  group('options : éditeur 3 modes + horloge/fuseau + saut de semaine', () {
+    test('PlannerSettings : editorMode / clockOffsetMinutes / timeZoneName persistés et clampés', () {
+      const s = PlannerSettings();
+      expect(s.editorMode, 1); // standard par défaut
+      expect(s.clockOffsetMinutes, 0);
+      expect(s.timeZoneName, '');
+      final s2 = s.copyWith(editorMode: 99, clockOffsetMinutes: -9999, timeZoneName: 'Europe/Paris');
+      expect(s2.editorMode, 2);
+      expect(s2.clockOffsetMinutes, -720);
+      expect(s2.timeZoneName, 'Europe/Paris');
+      final back = PlannerSettings.fromJson(s2.toJson());
+      expect(back.editorMode, 2);
+      expect(back.clockOffsetMinutes, -720);
+      expect(back.timeZoneName, 'Europe/Paris');
+      // JSON corrompu → défauts sûrs, aucun crash
+      final bad = PlannerSettings.fromJson({'editorMode': 'x', 'clockOffsetMinutes': null, 'timeZoneName': 42});
+      expect(bad.editorMode, 1);
+      expect(bad.clockOffsetMinutes, 0);
+      expect(bad.timeZoneName, '');
+    });
+
+    test('appNow : décalage +60 min = exactement +1 h (vs appNow à offset 0) ; fuseaux OK ou repli sans crash', () async {
+      SharedPreferences.setMockInitialValues({});
+      store = PlannerStore(notifications: null);
+      await store.load();
+      // NB : on compare appNow à LUI-MÊME (tz.local de l'environnement de test peut
+      // différer de l'heure système, mais le décalage manuel doit être exact)
+      await store.updateSettings(store.settings.copyWith(clockOffsetMinutes: 0));
+      final a0 = appNow();
+      await store.updateSettings(store.settings.copyWith(clockOffsetMinutes: 60));
+      final a60 = appNow();
+      expect((a60.difference(a0).inMinutes - 60).abs(), lessThanOrEqualTo(1)); // ±1 min de dérive d'horloge
+      await store.updateSettings(store.settings.copyWith(clockOffsetMinutes: -30));
+      expect((appNow().difference(a0).inMinutes + 30).abs(), lessThanOrEqualTo(1));
+      // fuseau inconnu → repli robuste, aucun crash
+      await store.updateSettings(store.settings.copyWith(timeZoneName: 'Inconnu/Zone', clockOffsetMinutes: 0));
+      expect(() => appNow(), returnsNormally);
+      // fuseau valide
+      await store.updateSettings(store.settings.copyWith(timeZoneName: 'Europe/Paris', clockOffsetMinutes: 0));
+      expect(() => appNow(), returnsNormally);
+    });
+
+    testWidgets('éditeur mode Minimal (0) : titre/emoji/horaires/rappels/sous-tâches OK, sans pipette/magasin/priorité/planning', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await store.updateSettings(store.settings.copyWith(editorMode: 0));
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      await tester.tapAt(tester.getCenter(find.byType(BlockWeekGrid)) + const Offset(24, 100));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.text('Nouvel élément'), findsOneWidget);
+      // toujours présents en minimal :
+      expect(find.text('Titre'), findsWidgets); // labelText du champ titre
+      expect(find.text('Choisir un emoji'), findsWidgets);
+      expect(find.text('Début'), findsWidgets);
+      expect(find.text('Fin'), findsWidgets);
+      expect(find.text('Sous-tâches'), findsWidgets);
+      await tester.tap(find.text('Horaire')); // force le mode horaire → section Rappel
+      await tester.pumpAndSettle();
+      expect(find.text('Rappel'), findsWidgets);
+      // masqués en minimal :
+      expect(find.text('Pipette / hex…'), findsNothing);
+      expect(find.text('Magasin (courses)'), findsNothing);
+      expect(find.text('Priorité'), findsNothing);
+      expect(find.text('Planning'), findsNothing);
+      expect(find.text('Répétition'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('éditeur mode Complet (2) : pipette + magasin + priorité présents', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      await store.updateSettings(store.settings.copyWith(editorMode: 2));
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      await tester.tapAt(tester.getCenter(find.byType(BlockWeekGrid)) + const Offset(24, 100));
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      expect(find.text('Pipette / hex…'), findsWidgets);
+      expect(find.text('Magasin (courses)'), findsWidgets);
+      expect(find.text('Priorité'), findsWidgets);
+      expect(find.text('Planning'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('saut de semaine : appui long sur le titre → dialogue ⏭, chip « +1 an » → semaine à ~1 an', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(const AgendaLibreApp());
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+      await tester.longPress(find.textContaining(RegExp(r'Semaine \d+')).first);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.text('⏭ Aller à une semaine'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('jump_+1 an')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 900));
+      final target = startOfWeekFor(DateTime(appNow().year + 1, appNow().month, appNow().day), store.settings.startOfWeek);
+      expect(
+        find.textContaining('${DateFormat('d MMM', 'fr').format(target)} – ${DateFormat('d MMM', 'fr').format(addDays(target, 6))}'),
+        findsWidgets,
+        reason: 'le saut « +1 an » doit amener à la semaine contenant la date à +1 an',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('réglages : segmented éditeur (Minimal/Complet), horloge ±15 min + reset, fuseau Europe/Paris', (tester) async {
+      await initializeDateFormatting('fr', null);
+      store = PlannerStore(notifications: null);
+      // viewport large et très haut : toute la liste des réglages est rendue d'un coup (pas de lazy scroll)
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.reset());
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+      await tester.pumpAndSettle();
+      // --- segmented éditeur ---
+      expect(find.byKey(const ValueKey('editor_mode')), findsOneWidget);
+      expect(store.settings.editorMode, 1);
+      await tester.tap(find.text('Minimal'));
+      await tester.pumpAndSettle();
+      expect(store.settings.editorMode, 0);
+      await tester.tap(find.text('Complet'));
+      await tester.pumpAndSettle();
+      expect(store.settings.editorMode, 2);
+      // --- horloge ---
+      await tester.tap(find.byKey(const ValueKey('clock_plus')));
+      await tester.pumpAndSettle();
+      expect(store.settings.clockOffsetMinutes, 15);
+      await tester.tap(find.byKey(const ValueKey('clock_minus')));
+      await tester.pumpAndSettle();
+      expect(store.settings.clockOffsetMinutes, 0);
+      await tester.tap(find.byKey(const ValueKey('clock_plus')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('clock_plus')));
+      await tester.pumpAndSettle();
+      expect(store.settings.clockOffsetMinutes, 30);
+      await tester.tap(find.byKey(const ValueKey('clock_reset')));
+      await tester.pumpAndSettle();
+      expect(store.settings.clockOffsetMinutes, 0);
+      // --- fuseau ---
+      await tester.tap(find.byKey(const ValueKey('tz_tile')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.text('🌍 Fuseau horaire'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'Paris');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Europe/Paris'));
+      await tester.pumpAndSettle();
+      expect(store.settings.timeZoneName, 'Europe/Paris');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('mentions légales / licence / conformité', () {
     test('la licence MIT embarquée est lisible et créditée à DesertYGL', () async {
       final txt = await rootBundle.loadString('assets/legal/LICENSE.txt');
