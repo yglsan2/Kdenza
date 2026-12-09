@@ -11,6 +11,7 @@ import 'models.dart';
 import 'palette.dart';
 import 'store.dart';
 import 'sync/sync_service.dart';
+import 'sync/realtime.dart';
 import 'views/day_view.dart';
 import 'views/month_view.dart';
 import 'views/notes_view.dart';
@@ -52,6 +53,12 @@ void main() async {
   // puis chaque modification du store est notée pour une auto-sync différée.
   await Safe.runAsync('sync.load', () => SyncService.instance.load());
   store.addListener(() => SyncService.instance.noteLocalChange());
+  // Sync LIVE : un changement poussé par un autre appareil retélécharge l'état
+  // (debounced dans RealtimeService ; syncNow fait le last-write-wins).
+  RealtimeService.instance.onRemoteChange = () => Safe.runAsync('sync.live', () => SyncService.instance.syncNow(
+        exportState: () => store.exportBackup(),
+        importState: (raw) => store.importBackup(raw),
+      ));
   // Callback « son en échec » : on logue seulement, aucun message intrusif —
   // un son qui ne joue pas ne doit jamais bloquer ni inquiéter l'utilisateur.
   SoundService.instance.onError = (name, e) => log.warn('son "$name" non joué', e);

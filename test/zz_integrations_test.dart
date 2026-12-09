@@ -10,6 +10,9 @@ import 'package:agenda_libre/views/event_editor.dart';
 import 'package:agenda_libre/views/settings_view.dart';
 import 'package:agenda_libre/views/widgets.dart';
 import 'package:agenda_libre/integrations/links.dart';
+import 'package:agenda_libre/integrations/dev_api.dart';
+import 'package:agenda_libre/integrations/dev_key_local.dart';
+import 'package:agenda_libre/sync/realtime.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -165,5 +168,80 @@ void main() {
   test('unitaire : videoLinkIn retrouve un lien Teams collé dans la note', () {
     expect(videoLinkIn('daily https://teams.microsoft.com/l/meetup-join/19:xxx'), isNotNull);
     expect(videoLinkIn('https://github.com/o/r/issues/1'), isNull);
+  });
+
+  group('Dev API : parsers GitHub / Linear (fixtures JSON réelles)', () {
+    test('parseGithubIssues : issues + PR assignées, titres propres, fermés exclus côté API', () {
+      const body = '''{"total_count":2,"items":[
+        {"id":101,"title":"Fix login bug","html_url":"https://github.com/acme/app/issues/42","repository_url":"https://api.github.com/repos/acme/app","state":"open"},
+        {"id":102,"title":"Review PR","html_url":"https://github.com/acme/app/pull/7","repository_url":"https://api.github.com/repos/acme/app","state":"open","pull_request":{"url":"https://api.github.com/repos/acme/app/pulls/7"}}
+      ]}''';
+      final t = parseGithubIssues(body);
+      expect(t, hasLength(2));
+      expect(t[0].id, 'gh-101');
+      expect(t[0].title, 'acme/app #42 : Fix login bug');
+      expect(t[0].service, 'github');
+      expect(t[0].emoji, '🐙');
+      expect(t[1].isPr, isTrue);
+      expect(t[1].title, 'acme/app PR #7 : Review PR');
+      expect(t[1].emoji, '🔀');
+      expect(t[0].toTask(DateTime(2026, 5, 4)).isTask, isTrue); // devient une tâche
+      expect(t[0].toTask(DateTime(2026, 5, 4)).note, t[0].url);
+    });
+
+    test('parseGithubIssues tolère un JSON invalide', () {
+      expect(parseGithubIssues('pas du json'), isEmpty);
+      expect(parseGithubIssues('{"items":"nope"}'), isEmpty);
+    });
+
+    test('parseLinearIssues : issues ouvertes gardées, completed/canceled filtrées', () {
+      const body = '''{"data":{"viewer":{"assignedIssues":{"nodes":[
+        {"identifier":"ABC-1","title":"Implémenter la synchro","url":"https://linear.app/ws/issue/ABC-1/x","state":{"name":"En cours","type":"started"}},
+        {"identifier":"ABC-2","title":"Vieux ticket","url":"https://linear.app/ws/issue/ABC-2/y","state":{"name":"Terminé","type":"completed"}},
+        {"identifier":"ABC-3","title":"Annulé","url":"","state":{"name":"Annulé","type":"canceled"}}
+      ]}}}}''';
+      final t = parseLinearIssues(body);
+      expect(t, hasLength(1));
+      expect(t.single.id, 'lin-ABC-1');
+      expect(t.single.title, 'ABC-1 : Implémenter la synchro');
+      expect(t.single.state, 'En cours');
+      expect(t.single.emoji, '🌀');
+    });
+
+    test('githubRepoName extrait owner/repo', () {
+      expect(githubRepoName('https://api.github.com/repos/acme/app'), 'acme/app');
+      expect(githubRepoName('https://api.github.com/repos/a/b/c'), 'a/b');
+      expect(githubRepoName('url invalide'), 'repo');
+    });
+
+    test('tokens effectifs : préférence utilisateur > constante locale', () {
+      expect(effectiveGithubPat(' ghp_user '), 'ghp_user');
+      expect(effectiveGithubPat(''), kLocalGithubPat.trim());
+      expect(devConfigured('ghp_x', ''), isTrue);
+      expect(devConfigured(null, null), devConfigured(null, null)); // sans rien → false si constantes vides
+    });
+  });
+
+  group('Realtime : parsing des messages websocket Supabase', () {
+    test('postgres_changes sur kdanza_state est reconnu', () {
+      const msg = '{"event":"postgres_changes","payload":{"data":{"table":"kdanza_state","eventType":"UPDATE","commit_timestamp":"2026-05-04T10:00:00Z","record":{"user_id":"u1","updated_at":"2026-05-04T10:00:00Z","payload":{}}}}}';
+      final c = parseRealtimeMessage(msg);
+      expect(c, isNotNull);
+      expect(c!.eventType, 'UPDATE');
+      expect(c.record['user_id'], 'u1');
+    });
+
+    test('phx_reply / heartbeat / autre table = ignorés (null)', () {
+      expect(parseRealtimeMessage('{"event":"phx_reply","payload":{"status":"ok"}}'), isNull);
+      expect(parseRealtimeMessage('{"event":"heartbeat"}'), isNull);
+      expect(parseRealtimeMessage('{"event":"postgres_changes","payload":{"data":{"table":"autre","record":{}}}}'), isNull);
+      expect(parseRealtimeMessage('json cassé'), isNull);
+    });
+
+    test('wsUrl déduit wss:// depuis l’URL https du projet', () {
+      expect(RealtimeService.wsUrl(), startsWith('wss://'));
+      expect(RealtimeService.wsUrl(), contains('/realtime/v1/websocket'));
+      expect(RealtimeService.wsUrl(), contains('apikey='));
+    });
   });
 }

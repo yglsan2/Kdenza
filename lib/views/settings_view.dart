@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
@@ -26,6 +27,7 @@ import '../store.dart';
 import '../sync/sync_service.dart';
 import '../ics/ics.dart';
 import '../sync/share_service.dart';
+import '../integrations/dev_api.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
 /// planners propriétaires) : thèmes de page, couleur d'accent, début de
@@ -387,6 +389,8 @@ class SettingsView extends StatelessWidget {
           const _ShareSection(),
           _section(context, 'Calendriers externes (Google, Outlook, Apple… via .ics)'),
           const _IcsSection(),
+          _section(context, 'Outils de dev (GitHub / Linear)'),
+          const _DevToolsSection(),
           _section(context, 'Marqueurs temporels (grille)'),
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
@@ -1713,6 +1717,173 @@ class _IcsSection extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// ============================================================================
+/// Section « Outils de dev (GitHub / Linear) » : token perso (PAT) saisi par
+/// l'utilisateur (stocké localement dans les préférences, jamais logué) puis
+/// import des tickets/issue ASSIGNÉS avec le vrai titre via l'API.
+/// Les tickets importés deviennent des tâches dédoublonnées (id gh-…/lin-…).
+/// ============================================================================
+class _DevToolsSection extends StatefulWidget {
+  const _DevToolsSection();
+
+  @override
+  State<_DevToolsSection> createState() => _DevToolsSectionState();
+}
+
+class _DevToolsSectionState extends State<_DevToolsSection> {
+  static const _kGh = 'kdanza_github_pat';
+  static const _kLin = 'kdanza_linear_key';
+  final _gh = TextEditingController();
+  final _lin = TextEditingController();
+  String _status = '';
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      try {
+        final p = await SharedPreferences.getInstance();
+        _gh.text = p.getString(_kGh) ?? effectiveGithubPat(null);
+        _lin.text = p.getString(_kLin) ?? effectiveLinearKey(null);
+      } catch (_) {}
+      if (mounted) setState(() {});
+    }();
+  }
+
+  @override
+  void dispose() {
+    _gh.dispose();
+    _lin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveTokens() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_kGh, _gh.text.trim());
+      await p.setString(_kLin, _lin.text.trim());
+      setState(() => _status = 'Tokens enregistrés localement ✓');
+    } catch (e) {
+      log.warn('dev.saveTokens', e);
+      setState(() => _status = 'Erreur d’enregistrement');
+    }
+  }
+
+  Future<void> _importTickets() async {
+    await Safe.runAsync('dev.import', () async {
+      final gh = await fetchGithubAssigned(effectiveGithubPat(_gh.text));
+      final lin = await fetchLinearAssigned(effectiveLinearKey(_lin.text));
+      final tickets = [...gh, ...lin];
+      if (!mounted) return;
+      if (tickets.isEmpty) {
+        setState(() => _status = 'Aucun ticket assigné ouvert trouvé (ou tokens invalides)');
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Aucun ticket assigné ouvert trouvé')));
+        return;
+      }
+      final selected = tickets.toSet();
+      final ok = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setModal) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${tickets.length} ticket(s) assigné(s) — choisir à importer :', style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: tickets.length,
+                  itemBuilder: (ctx, i) {
+                    final t = tickets[i];
+                    return CheckboxListTile(
+                      dense: true,
+                      value: selected.contains(t),
+                      onChanged: (v) => setModal(() {
+                        if (v == true) {
+                          selected.add(t);
+                        } else {
+                          selected.remove(t);
+                        }
+                      }),
+                      title: Text('${t.emoji} ${t.title}', style: const TextStyle(fontSize: 13)),
+                      subtitle: Text('${t.service == 'github' ? 'GitHub' : 'Linear'} · ${t.state}'),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                const Spacer(),
+                FilledButton.icon(
+                  icon: const Icon(Icons.file_download, size: 16),
+                  label: Text('Importer ${selected.length} ticket(s)'),
+                  onPressed: () => Navigator.pop(ctx, true),
+                ),
+              ]),
+            ]),
+          );
+        }),
+      );
+      if (ok == true && selected.isNotEmpty) {
+        final today = DateTime(appNow().year, appNow().month, appNow().day);
+        final added = await store.importIcsEvents([for (final t in selected) t.toTask(today)]);
+        setState(() => _status = '$added tâche(s) ajoutée(s) (${selected.length - added} déjà présentes)');
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$added ticket(s) importé(s) dans les tâches ✓')));
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text(
+          'Importez vos tickets assignés (GitHub Issues/PR, Linear) directement en tâches, avec le vrai titre. Token stocké uniquement sur cet appareil.',
+          style: TextStyle(fontSize: 11, color: Colors.grey),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_github_pat'),
+          controller: _gh,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Token GitHub (PAT, scopes repo)', isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_linear_key'),
+          controller: _lin,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Clé API Linear (lin_api_…)', isDense: true),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+            key: const ValueKey('dev_save'),
+            icon: const Icon(Icons.save, size: 16),
+            label: const Text('Enregistrer les tokens'),
+            onPressed: _saveTokens,
+          ),
+          FilledButton.icon(
+            key: const ValueKey('dev_import'),
+            icon: const Icon(Icons.download, size: 16),
+            label: const Text('Importer mes tickets assignés'),
+            onPressed: devConfigured(_gh.text, _lin.text) ? _importTickets : null,
+          ),
+        ]),
+        if (_status.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(_status, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        ],
+      ]),
     );
   }
 }

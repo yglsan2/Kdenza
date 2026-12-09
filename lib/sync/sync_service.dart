@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../log.dart';
 import '../store.dart';
+import 'realtime.dart';
 import 'sync_key_local.dart';
 
 /// ============================================================================
@@ -108,6 +109,7 @@ class SyncService {
       enabled = true;
       status = 'Compte créé ✓';
       await _save();
+      RealtimeService.instance.start(); // écoute live
     }
     return ok;
   }
@@ -123,11 +125,13 @@ class SyncService {
       enabled = true;
       status = 'Connecté ✓';
       await _save();
+      RealtimeService.instance.start(); // écoute live
     }
     return ok;
   }
 
   void signOut() {
+    RealtimeService.instance.stop(); // fin de l'écoute live
     _token = null;
     userId = null;
     enabled = false;
