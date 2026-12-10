@@ -234,14 +234,18 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-String fmtTime(BuildContext context, int minutes, bool use24h) {
-  final h = minutes ~/ 60;
+/// Formatage d'une heure en minutes, testable sans contexte.
+/// 12 h : minuit (0 h / 24 h) -> 12:00 AM, midi -> 12:00 PM.
+String fmtMinutes(int minutes, bool use24h) {
+  final h = (minutes ~/ 60) % 24; // h=24 (minuit) -> 0, sinon "12:00 PM" affiché à minuit
   final m = minutes % 60;
-  if (use24h) return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  if (use24h) return '${(minutes ~/ 60).toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   final h12 = ((h + 11) % 12) + 1;
   final suffix = h < 12 ? 'AM' : 'PM';
   return '$h12:${m.toString().padLeft(2, '0')} $suffix';
 }
+
+String fmtTime(BuildContext context, int minutes, bool use24h) => fmtMinutes(minutes, use24h);
 
 /// Pastille d'événement colorée par catégorie, avec case à cocher si tâche.
 class EventTile extends StatelessWidget {
@@ -1639,7 +1643,7 @@ class _EventDetailSheet extends StatelessWidget {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (dctx) => AlertDialog(
-                                title: Text('Supprimer « ${e.title} » ?'),
+                                title: Text('${T('Supprimer « ')}${e.title} » ?'),
                                 content:  Text(T('Le bloc sera retiré du planning (récurrence comprise).')),
                                 actions: [
                                   TextButton(onPressed: () => Navigator.pop(dctx, false), child:  Text(T('Annuler'))),

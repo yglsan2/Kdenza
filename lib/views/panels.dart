@@ -426,7 +426,7 @@ void showStatsSheet(BuildContext context) {
               child: ListView(
                 shrinkWrap: true,
                 children: [
-                  Text('Ce mois-ci : ${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length}${T(' tâches accomplies')}',
+                  Text('${T('Ce mois-ci : ')}${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length}${T(' tâches accomplies')}',
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                    Text(T('PAR CATÉGORIE (semaine)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),

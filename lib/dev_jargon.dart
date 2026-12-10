@@ -69,8 +69,8 @@ const adminsysJargon = <Jargon>[
   Jargon('✅', 'Système nominal'),
 ];
 
-/// Pack MUSICIENS & ARTISTES (concerts, spectacles, expos, cachets…).
-const artistJargon = <Jargon>[
+/// Pack MUSICIENS & ARTISTES, organisé en sous-catégories.
+const artistLive = <Jargon>[
   Jargon('🎵', 'Concert'),
   Jargon('🎭', 'Spectacle'),
   Jargon('🖼️', 'Expo / exposition'),
@@ -78,44 +78,87 @@ const artistJargon = <Jargon>[
   Jargon('🎤', 'Performance'),
   Jargon('🤝', 'Meeting / entretien'),
   Jargon('💰', 'Négocier le cachet'),
-  Jargon('🎸', 'Répét / répétition'),
   Jargon('🎫', 'Vendre les tickets'),
   Jargon('🚪', 'Entrée (guichet)'),
   Jargon('🥂', 'Première partie / showcase'),
   Jargon('🎺', 'Boeuf (jam session)'),
-  Jargon('📚', 'Cours / lesson'),
-  Jargon('🎟️', 'Guso (feuilles de route)'),
   Jargon('🎹', 'Balance / check son'),
   Jargon('✅', 'Contrat signé'),
 ];
+const artistRepet = <Jargon>[
+  Jargon('🎸', 'Répét / répétition'),
+  Jargon('📚', 'Cours / lesson'),
+];
+const artistAdmin = <Jargon>[
+  Jargon('🎟️', 'Guso (feuilles de route)'),
+];
+/// Liste plate historique (compatibilité).
+const artistJargon = <Jargon>[...artistLive, ...artistRepet, ...artistAdmin];
 
-/// Pack actif : 0 = désactivé, 1 = Dev, 2 = DevOps, 3 = AdminSys, 4 = tous, 5 = Musiciens & Artistes.
-int clampInfoPack(int v) => v.clamp(0, 5);
+/// Sous-catégorie de jargon : libellé + expressions.
+class JargonGroup {
+  const JargonGroup(this.label, this.jargons);
+  final String label;
+  final List<Jargon> jargons;
+}
 
-/// Expressions du pack demandé (vide si désactivé).
-List<Jargon> jargonForPack(int pack) {
+/// Rubrique de niveau 1 : emoji + libellé + sous-catégories.
+class JargonCategory {
+  const JargonCategory(this.emoji, this.label, this.groups);
+  final String emoji;
+  final String label;
+  final List<JargonGroup> groups;
+}
+
+/// Arborescence des packs info : 2 rubriques (Informatique, Musique & artistes).
+const infoCategories = <JargonCategory>[
+  JargonCategory('💻', 'Informatique', <JargonGroup>[
+    JargonGroup('Dev', devJargon),
+    JargonGroup('DevOps', devopsJargon),
+    JargonGroup('AdminSys', adminsysJargon),
+  ]),
+  JargonCategory('🎵', 'Musique & artistes', <JargonGroup>[
+    JargonGroup('Concerts & scène', artistLive),
+    JargonGroup('Répétitions & cours', artistRepet),
+    JargonGroup('Feuilles de route', artistAdmin),
+  ]),
+];
+
+/// Pack actif : 0 = désactivé, 1 = Informatique, 2 = Musique & artistes, 3 = Tous.
+/// (migration : anciennes valeurs 1/2/3 -> 1, 4 -> 3, 5 -> 2, voir models.dart)
+int clampInfoPack(int v) => v.clamp(0, 3);
+
+/// Rubriques affichées pour le pack demandé (vide si désactivé).
+List<JargonCategory> categoriesForPack(int pack) {
   switch (clampInfoPack(pack)) {
     case 1:
-      return devJargon;
+      return [infoCategories[0]];
     case 2:
-      return devopsJargon;
+      return [infoCategories[1]];
     case 3:
-      return adminsysJargon;
-    case 5:
-      return artistJargon;
-    case 4:
-      return [...devJargon, ...devopsJargon, ...adminsysJargon, ...artistJargon];
+      return infoCategories;
     default:
       return const [];
   }
 }
 
+/// Expressions du pack demandé, à plat (vide si désactivé) — compatibilité.
+List<Jargon> jargonForPack(int pack) {
+  final cats = categoriesForPack(pack);
+  if (cats.isEmpty) return const [];
+  final out = <Jargon>[];
+  for (final c in cats) {
+    for (final g in c.groups) {
+      out.addAll(g.jargons);
+    }
+  }
+  return out;
+}
+
 /// Libellé du pack pour l'UI des réglages.
 String infoPackLabel(int pack) => switch (clampInfoPack(pack)) {
-      1 => 'Dev',
-      2 => 'DevOps',
-      3 => 'AdminSys',
-      5 => 'Musiciens',
-      4 => 'Tous',
-      _ => 'Désactivé',
+      1 => 'Informatique',
+      2 => 'Musique & artistes',
+      3 => 'Tous',
+      _ => 'Off',
     };

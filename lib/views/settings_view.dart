@@ -176,7 +176,7 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => store.updateSettings(s.copyWith(fontScale: v)),
             ),
           ),
-          _section(context, 'Semaine'),
+          _section(context, T('Semaine')),
           // ⭐ Semaines types mises en avant : modèles de semaine réutilisables
           ListTile(
             key: const ValueKey('week_templates_tile'),
@@ -375,11 +375,9 @@ class SettingsView extends StatelessWidget {
               showSelectedIcon: false,
               segments:  [
                 ButtonSegment(value: 0, label: Text(T('Off'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.code_off, size: 14)),
-                ButtonSegment(value: 1, label: Text(T('Dev'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.code, size: 14)),
-                ButtonSegment(value: 2, label: Text(T('DevOps'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.cloud_sync, size: 14)),
-                ButtonSegment(value: 3, label: Text(T('AdminSys'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.dns, size: 14)),
-                ButtonSegment(value: 5, label: Text(T('Musiciens'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.theater_comedy, size: 14), tooltip: T('Concert, spectacle, expo, vernissage, cachet, répét, boeuf, cours, Guso, ticket, entrée…')),
-                ButtonSegment(value: 4, label: Text(T('Tous'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.all_inclusive, size: 14)),
+                ButtonSegment(value: 1, label: Text(T('Informatique'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.computer, size: 14)),
+                ButtonSegment(value: 2, label: Text(T('Musique & artistes'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.theater_comedy, size: 14)),
+                ButtonSegment(value: 3, label: Text(T('Tous'), style: TextStyle(fontSize: 11)), icon: Icon(Icons.all_inclusive, size: 14)),
               ],
               selected: {s.infoPack},
               onSelectionChanged: (sel) => store.updateSettings(s.copyWith(infoPack: sel.first)),
@@ -387,7 +385,7 @@ class SettingsView extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(T('Pack info : ajoute des puces de jargon (🐛 bug, 🚀 ship, 🐳 docker, ☸️ k8s, 🖥️ poste, 🎵 concert, 💰 cachet…) dans la fenêtre d’édition des tâches, selon le métier choisi. « Tous » = Dev + DevOps + AdminSys + Musiciens & Artistes. En mode « Complet », toutes les puces du pack actif sont proposées.'),
+            child: Text(T('Pack info : ajoute des rubriques de jargon (💻 Informatique → Dev / DevOps / AdminSys, 🎵 Musique & artistes → concerts, répétitions…) dans la fenêtre d’édition des tâches, rangées par sous-catégories.'),
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ),
@@ -455,7 +453,7 @@ class SettingsView extends StatelessWidget {
           ...store.settings.markers.map((m) => ListTile(
                 leading: Icon(Icons.watch_later_outlined, color: Color(m.color)),
                 title: Text(m.label),
-                subtitle: Text('${(m.minutes ~/ 60).toString().padLeft(2, '0')}:${(m.minutes % 60).toString().padLeft(2, '0')}'),
+                subtitle: Text(fmtTime(context, m.minutes, s.use24hEffective)),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
                   tooltip: T('Supprimer ce marqueur horaire'),

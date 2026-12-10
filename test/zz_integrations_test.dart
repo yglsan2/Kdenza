@@ -348,14 +348,17 @@ group('Saisie rapide : lien collé = tâche auto (sans IA)', () {
 });
 
 group('Pack info (jargon Dev/DevOps/AdminSys)', () {
-  test('jargonForPack : off → vide, chaque pack → son lot, tous → la somme', () {
+  test('jargonForPack : off → vide, 1 = Informatique, 2 = Musique, 3 = tous', () {
     expect(jargonForPack(0), isEmpty);
-    expect(jargonForPack(1), devJargon);
-    expect(jargonForPack(2), devopsJargon);
-    expect(jargonForPack(3), adminsysJargon);
-    expect(jargonForPack(5), artistJargon);
-    expect(jargonForPack(4).length, devJargon.length + devopsJargon.length + adminsysJargon.length + artistJargon.length);
-    expect(jargonForPack(99), artistJargon); // clampé à 5
+    expect(jargonForPack(1).length, devJargon.length + devopsJargon.length + adminsysJargon.length);
+    expect(jargonForPack(2), artistJargon);
+    expect(jargonForPack(3).length, devJargon.length + devopsJargon.length + adminsysJargon.length + artistJargon.length);
+    expect(jargonForPack(99).length, jargonForPack(3).length); // clampé à 3
+    // arborescence : 2 rubriques, Informatique = 3 sous-catégories
+    expect(infoCategories.length, 2);
+    expect(infoCategories[0].groups.length, 3);
+    expect(categoriesForPack(1).single.label, 'Informatique');
+    expect(categoriesForPack(2).single.label, 'Musique & artistes');
   });
 
   test('pack Musiciens & Artistes : les mots-clés demandés sont présents', () {
@@ -372,14 +375,18 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     }
   });
 
-  test('infoPack persiste dans les réglages (JSON round-trip, clamp 0..4)', () {
+  test('infoPack persiste dans les réglages (JSON round-trip, clamp 0..3 + migration)', () {
     final s = PlannerSettings().copyWith(infoPack: 3);
     expect(PlannerSettings.fromJson(s.toJson()).infoPack, 3);
-    expect(PlannerSettings.fromJson({'infoPack': 42}).infoPack, 5);
+    expect(PlannerSettings.fromJson({'infoPack': 42}).infoPack, 3); // clamp
     expect(PlannerSettings.fromJson({}).infoPack, 0); // défaut = off
+    // migration anciennes valeurs : 1/2/3 -> 1 (Informatique), 4 -> 3 (Tous), 5 -> 2 (Musique)
+    expect(PlannerSettings.fromJson({'infoPack': 2}).infoPack, 1);
+    expect(PlannerSettings.fromJson({'infoPack': 4}).infoPack, 3);
+    expect(PlannerSettings.fromJson({'infoPack': 5}).infoPack, 2);
   });
 
-  testWidgets('réglages : le sélecteur de pack info (Off/Dev/DevOps/AdminSys/Tous) est présent', (tester) async {
+  testWidgets('réglages : le sélecteur de pack info (Off/Informatique/Musique & artistes/Tous) est présent', (tester) async {
     await initializeDateFormatting('fr', null);
     SharedPreferences.setMockInitialValues({});
     store = PlannerStore(notifications: null);
@@ -395,12 +402,40 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     }
     expect(find.byKey(const ValueKey('editor_mode')), findsOneWidget);
     expect(find.byKey(const ValueKey('info_pack')), findsOneWidget);
-    expect(find.text('DevOps'), findsOneWidget);
-    expect(find.text('AdminSys'), findsOneWidget);
-    expect(find.text('Musiciens'), findsOneWidget);
+    expect(find.text('Informatique'), findsOneWidget);
+    expect(find.text('Musique & artistes'), findsOneWidget);
   });
 
-  testWidgets('éditeur : pack Dev activé → puces de jargon visibles, tap remplit le titre', (tester) async {
+  testWidgets('éditeur : pack info hiérarchique (rubrique -> sous-catégorie -> puces)', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    store.updateSettings(store.settings.copyWith(infoPack: 3)); // Tous
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    // ouvre l'éditeur
+    final grid = find.byType(BlockWeekGrid);
+    await tester.tapAt(tester.getCenter(grid) + const Offset(24, 100));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    // niveau 1 : les 2 rubriques
+    expect(find.byKey(const ValueKey('jcat_Informatique')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jcat_Musique & artistes')), findsOneWidget);
+    // niveau 2 : sous-catégories informatique
+    await tester.tap(find.byKey(const ValueKey('jcat_Informatique')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('jgroup_Dev')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jgroup_DevOps')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jgroup_AdminSys')), findsOneWidget);
+    // niveau 3 : puces de la sous-catégorie Dev
+    await tester.tap(find.byKey(const ValueKey('jgroup_Dev')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('éditeur : pack Informatique activé → navigation rubrique → sous-catégorie → puce remplit le titre', (tester) async {
     await initializeDateFormatting('fr', null);
     SharedPreferences.setMockInitialValues({});
     store = PlannerStore(notifications: null);
@@ -413,12 +448,20 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     ))));
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
+    // niveau 1 : rubrique Informatique (pas de puces à plat)
+    expect(find.byKey(const ValueKey('jcat_Informatique')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsNothing);
+    // niveau 2 : sous-catégories
+    await tester.tap(find.byKey(const ValueKey('jcat_Informatique')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jgroup_Dev')));
+    await tester.pumpAndSettle();
+    // niveau 3 : puces, tap remplit le titre
     expect(find.byKey(const ValueKey('jargon_Chasser le bug')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('jargon_Ship it !')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('jargon_Ship it !')), warnIfMissed: false);
     await tester.pumpAndSettle();
-    // titre rempli : le TextField contient « 🚀 Ship it ! » (la puce affiche aussi ce texte)
     expect(find.widgetWithText(TextField, '🚀 Ship it !'), findsOneWidget);
   });
 

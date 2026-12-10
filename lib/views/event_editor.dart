@@ -69,6 +69,9 @@ class _EventEditorState extends State<_EventEditor> {
   String? _categoryId;
   int? _customColor;
   String? _emoji;
+  // navigation hiérarchique du pack info : rubrique puis sous-catégorie choisies
+  String? _jCat;
+  String? _jGroup;
   // l'emoji se choisit via le sélecteur dédié (showEmojiPicker, bottom sheet)
   Recurrence _rec = const Recurrence();
   int? _reminder;
@@ -466,22 +469,59 @@ class _EventEditorState extends State<_EventEditor> {
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _title.text = rt),
                     ),
-                  // pack « expressions d'informaticien » activé dans les réglages :
-                  // puces de jargon Dev / DevOps / AdminSys (selon le pack choisi)
-                  if (s.infoPack != 0)
-                    // mode « Complet » (em == 2) = toutes les puces du pack, sinon 12
-                    for (final j in jargonForPack(s.infoPack).take(em == 2 ? 999 : 12))
+                  // pack info hiérarchique : rubrique -> sous-catégorie -> puces (2 niveaux, inline)
+                  if (s.infoPack != 0) ...[
+                    if (_jCat == null)
+                      for (final c in categoriesForPack(s.infoPack))
+                        ActionChip(
+                          key: ValueKey('jcat_${c.label}'),
+                          label: Text('${c.emoji} ${T(c.label)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => setState(() { _jCat = c.label; _jGroup = null; }),
+                        ),
+                    if (_jCat != null) ...[
                       ActionChip(
-                        key: ValueKey('jargon_${j.label}'),
-                        label: Text('${j.emoji} ${T(j.label)}', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
+                        key: const ValueKey('jargon_back_cat'),
+                        label: Text('‹ ${T('Retour')}', style: const TextStyle(fontSize: 11)),
                         visualDensity: VisualDensity.compact,
-                        tooltip: '${T('Remplit le titre « ')}${j.label} » ${j.emoji}',
-                        onPressed: () => setState(() {
-                          _title.text = '${j.emoji} ${j.label}';
-                          _title.selection = TextSelection.collapsed(offset: _title.text.length);
-                          if (_emoji == null) _emoji = j.emoji;
-                        }),
+                        onPressed: () => setState(() => _jCat = null),
                       ),
+                      if (_jGroup == null)
+                        for (final c in categoriesForPack(s.infoPack))
+                          if (c.label == _jCat)
+                            for (final g in c.groups)
+                              ActionChip(
+                                key: ValueKey('jgroup_${g.label}'),
+                                label: Text(T(g.label), style: const TextStyle(fontSize: 11)),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() => _jGroup = g.label),
+                              ),
+                      if (_jGroup != null) ...[
+                        ActionChip(
+                          key: const ValueKey('jargon_back_group'),
+                          label: Text('‹ ${T('Retour')}', style: const TextStyle(fontSize: 11)),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => setState(() => _jGroup = null),
+                        ),
+                        for (final c in categoriesForPack(s.infoPack))
+                          if (c.label == _jCat)
+                            for (final g in c.groups)
+                              if (g.label == _jGroup)
+                                for (final j in g.jargons)
+                                  ActionChip(
+                                    key: ValueKey('jargon_${j.label}'),
+                                    label: Text('${j.emoji} ${T(j.label)}', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: '${T('Remplit le titre « ')}${j.label} » ${j.emoji}',
+                                    onPressed: () => setState(() {
+                                      _title.text = '${j.emoji} ${j.label}';
+                                      _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                                      if (_emoji == null) _emoji = j.emoji;
+                                    }),
+                                  ),
+                      ],
+                    ],
+                  ],
                 ],
               ),
             ],

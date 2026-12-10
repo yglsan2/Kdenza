@@ -505,6 +505,10 @@ class DragPayload {
 }
 
 /// Réglages de l'app — tout est gratuit, rien n'est verrouillé.
+/// Migration pack info : anciennes valeurs (1=Dev,2=DevOps,3=AdminSys,4=Tous,5=Musiciens)
+/// -> nouvelles (1=Informatique, 2=Musique & artistes, 3=Tous).
+int clampInfoPackMigrated(int v) => switch (v) { 1 || 2 || 3 => 1, 4 => 3, 5 => 2, _ => v.clamp(0, 3) };
+
 class PlannerSettings {
   const PlannerSettings({
     this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
@@ -566,7 +570,7 @@ class PlannerSettings {
     this.clockOffsetMinutes = 0, // décalage manuel de l'horloge de l'app
     this.timeZoneName = '', // '' = fuseau local du téléphone
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
-    this.infoPack = 0, // pack jargon : 0 = off, 1 = Dev, 2 = DevOps, 3 = AdminSys, 4 = tous, 5 = Musiciens
+    this.infoPack = 0, // pack jargon : 0 = off, 1 = Informatique, 2 = Musique & artistes, 3 = Tous
     this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
     this.aiEnabled = false, // assistant IA optionnel — désactivé par défaut, 100 % local sinon
     this.aiProvider = 'gemini', // fournisseur IA : 'gemini' (Google, tier gratuit) ou 'mistral' (Paris, UE)
@@ -825,7 +829,7 @@ class PlannerSettings {
         clockOffsetMinutes: clockOffsetMinutes?.clamp(-720, 720) ?? this.clockOffsetMinutes,
         timeZoneName: timeZoneName ?? this.timeZoneName,
         widgetEnabled: widgetEnabled ?? this.widgetEnabled,
-        infoPack: infoPack?.clamp(0, 5) ?? this.infoPack,
+        infoPack: (infoPack ?? this.infoPack).clamp(0, 3),
         culinaryPrefs: culinaryPrefs ?? this.culinaryPrefs,
       );
 
@@ -901,7 +905,7 @@ class PlannerSettings {
         'editorMode': editorMode,
         'clockOffsetMinutes': clockOffsetMinutes,
         'timeZoneName': timeZoneName,
-        'settingsVersion': 20,
+        'settingsVersion': 21,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -985,7 +989,10 @@ class PlannerSettings {
           return v ?? ((j['darkMode'] as bool? ?? true) ? 'purple_neon' : 'jour');
         })(),
         swipeGestures: j['swipeGestures'] as bool? ?? true,
-        infoPack: (j['infoPack'] is num) ? (j['infoPack'] as num).toInt().clamp(0, 5) : 0,
+        // migration v21 : anciens packs (1=Dev,2=DevOps,3=AdminSys,4=Tous,5=Musiciens) -> 1=Informatique,2=Musique,3=Tous
+        infoPack: ((j['settingsVersion'] as int? ?? 1) < 21)
+            ? clampInfoPackMigrated(j['infoPack'] is num ? (j['infoPack'] as num).toInt() : 0)
+            : (j['infoPack'] is num ? (j['infoPack'] as num).toInt() : 0).clamp(0, 3),
         widgetEnabled: j['widgetEnabled'] as bool? ?? true,
         culinaryPrefs: ((j['culinaryPrefs'] as List?) ?? const []).map((e) => e as String).toList(),
         editorMode: (j['editorMode'] is num) ? (j['editorMode'] as num).toInt().clamp(0, 2) : 1,

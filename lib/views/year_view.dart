@@ -103,7 +103,7 @@ class _YearViewState extends State<YearView> {
                 spacing: 6,
                 runSpacing: 2,
                 children: [
-                  chip(Icons.event, '$blocks bloc(s)'),
+                  chip(Icons.event, '$blocks${T(' bloc(s)')}'),
                   if (tasks.isNotEmpty) chip(Icons.check_circle_outline, '${T('tâches ')}$done/${tasks.length}'),
                   if (busiest != null && best > 0) chip(Icons.whatshot, '${T('mois le plus chargé : ')}$busiest ($best)'),
                 ],
