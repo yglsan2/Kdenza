@@ -77,7 +77,7 @@ final uiSoundThemes = <String, String>{
   'pixel': T('Pixel 8-bit (JDSherbert)'),
   'scifi': T('Sci-Fi (JDSherbert)'),
   'bois': T('Bois / organique (JDSherbert)'),
-  'silence': '🔇 Silence (aucun son)',
+  'silence': T('🔇 Silence (aucun son)'),
 };
 
 class SoundService {

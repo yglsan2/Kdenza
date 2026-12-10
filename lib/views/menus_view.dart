@@ -53,7 +53,7 @@ class _MenusViewState extends State<MenusView> {
              Text(T('Menus de la semaine'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             Text(
               isCurrentWeek
-                  ? 'cette semaine'
+                  ? T('cette semaine')
                   : _weekOffset == 1
                       ? T('semaine dernière')
                       : 'il y a $_weekOffset semaines',
@@ -90,8 +90,8 @@ class _MenusViewState extends State<MenusView> {
   Widget _dayRow(BuildContext context, DateTime day, Color accent) {
     final s = store.settings;
     final dayColor = Color(s.weekdayColor(day.weekday));
-    const slots = ['matin', 'midi', 'soir'];
-    const slotLabels = ['Matin', 'Midi', 'Soir'];
+    final slots = [T('matin'), T('midi'), T('soir')];
+    final slotLabels = [T('Matin'), T('Midi'), T('Soir')];
     final today = appNow();
     final isToday = day.year == today.year && day.month == today.month && day.day == today.day;
 

@@ -246,7 +246,7 @@ class _AlarmSoundSectionState extends State<_AlarmSoundSection> {
             Padding(
               padding: const EdgeInsets.only(left: 16),
               child: Text(
-                s.alarmFilePath.isEmpty ? 'Aucun fichier choisi' : '🎶 ${s.alarmFilePath.split(RegExp(r'[\\/]')).last}',
+                s.alarmFilePath.isEmpty ? T('Aucun fichier choisi') : '🎶 ${s.alarmFilePath.split(RegExp(r'[\\/]')).last}',
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ),
@@ -301,7 +301,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                     const CircleAvatar(radius: 20, backgroundColor: Colors.white24, child: Icon(Icons.schedule, color: Colors.white)),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(month ? 'Focus mois — ${DateFormat('MMMM yyyy', gLocale).format(now)}' : 'Focus semaine — ${DateFormat('d MMM', gLocale).format(weekStart)}',
+                      child: Text(month ? '${T('Focus mois — ')}${DateFormat('MMMM yyyy', gLocale).format(now)}' : '${T('Focus semaine — ')}${DateFormat('d MMM', gLocale).format(weekStart)}',
                           style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                     ),
                   ]),
@@ -790,7 +790,7 @@ void showNowSheet(BuildContext context) {
                   _nowCard(
                     context,
                     icon: Icons.bolt,
-                    title: 'Charge du jour — $bandLabel',
+                    title: '${T('Charge du jour — ')}$bandLabel',
                     body: '${load.eventCount}${T(' créneau(x) · ')}${fmtMin(load.fixedMinutes)}${T(' planifié · ')}'
                         'plus grand creux ${fmtMin(load.largestGapMinutes)}'
                         '${load.isFragmented ? T(' · journée fragmentée') : ''} · ${load.openTaskCount}${T(' tâche(s) ouverte(s)')}',

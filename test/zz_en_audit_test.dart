@@ -40,6 +40,11 @@ void main() {
     expect(gLocale, 'en');
     expect(frRestants(tester), isEmpty,
         reason: 'accueil: textes FR non traduits: ${frRestants(tester)}');
+    // gouttière d'heures en AM/PM en anglais (format auto), pas en 24 h
+    final all = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').toList();
+    final ampm = all.where((s) => RegExp(r'^\d{1,2}:\d{2} (AM|PM)$').hasMatch(s)).toList();
+    debugPrint('Heures AM/PM rendues: $ampm');
+    expect(ampm, isNotEmpty, reason: 'gouttière 24 h en mode EN (devrait être AM/PM)');
 
     // ouvre l'éditeur (tap sur une case de la grille)
     final grid = find.byType(BlockWeekGrid);

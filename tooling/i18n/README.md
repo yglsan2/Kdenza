@@ -46,6 +46,18 @@ py tooling/i18n/cov.py         # toutes les langues
 - **Donnée stockée affichée** (nom de catégorie, produit, profil, région, thème, son, jargon) → garder la valeur FR stockée, traduire **à l'affichage** avec `T(variable)` — ainsi les anciennes sauvegardes restent compatibles ;
 - ne **jamais** traduire une clé de stockage (id, `'moi'`/`'invite'`, `'entree'`/`'plat'`/`'dessert'`, ids de zones IANA, patterns intl `'EEEE d MMM'`…).
 
+## Traduire via une IA / DeepL (méthode « un seul JSON »)
+
+On ne fait jamais lire le code à l'IA : on échange UN fichier JSON, puis on vérifie la parité des clés :
+
+```bat
+py tooling/i18n/export_json.py de        # -> tooling/i18n/out/fr.json (source) + de.json (à traduire, valeurs vides)
+# traduire out/de.json avec une IA ou DeepL (mêmes clés, valeurs traduites)...
+py tooling/i18n/import_json.py de tooling/i18n/out/de.json   # -> régénère lib/i18n_de.dart (parité des clés contrôlée)
+py tooling/i18n/cov.py de                 # 0 manquantes = OK (valeurs vides = repli EN/FR)
+flutter test --no-pub                    # le test de couverture i18n valide automatiquement
+```
+
 ## Fichiers
 
 ```
@@ -55,4 +67,6 @@ lib/i18n_<code>.dart         une langue X (template puis traductions)
 tooling/i18n/i18n_lib.py     extraction des clés FR depuis lib/
 tooling/i18n/scaffold_locale.py  py tooling/i18n/scaffold_locale.py <code> "<drapeau>"
 tooling/i18n/cov.py          py tooling/i18n/cov.py [code] → clés manquantes
+tooling/i18n/export_json.py  py tooling/i18n/export_json.py [code] → out/fr.json + out/<code>.json
+tooling/i18n/import_json.py  py tooling/i18n/import_json.py <code> <json> → lib/i18n_<code>.dart
 ```

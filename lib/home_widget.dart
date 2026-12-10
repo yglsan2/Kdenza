@@ -25,7 +25,7 @@ Future<void> updateHomeWidget() async {
     // « 3 prochains blocs » : les 3 prochains créneaux horaires à venir
     final upcoming = nextTimedEventsAfter(now, store.visibleEvents, 3);
     if (upcoming.isNotEmpty) {
-      buf.writeln('⏭ Prochains blocs :');
+      buf.writeln(T('⏭ Prochains blocs :'));
       for (final e in upcoming) {
         final start = e.startMinutes!;
         final end = e.endMinutes;

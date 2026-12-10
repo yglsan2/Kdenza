@@ -131,7 +131,7 @@ class _QuickAddBarState extends State<QuickAddBar> {
                     : const Icon(Icons.bolt, size: 16),
                 hintText: store.settings.aiEnabled
                     ? T('Ajout rapide (IA activée) : « réviser le dossier demain matin pendant 2h »…')
-                    : 'Ajout rapide : « dentiste jeu 14h »…',
+                    : T('Ajout rapide : « dentiste jeu 14h »…'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 enabledBorder: OutlineInputBorder(

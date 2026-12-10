@@ -110,7 +110,7 @@ class _TasksSheetState extends State<_TasksSheet> with SingleTickerProviderState
                   Tab(text: T('FACTURES')),
                   Tab(text: T('ANNIVERSAIRES')),
                   Tab(text: T('SEMAINES TYPES')),
-                  Tab(text: 'RAPPELS'),
+                  Tab(text: T('RAPPELS')),
                 ],
               ),
               Expanded(
@@ -249,7 +249,7 @@ class _TasksTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // tâches habituelles prédéfinies (sélectionnables, personnalisables au appui long)
+        // tâches habituelles prédéfinies (sélectionnables, personnalisables${T(' au ')}appui long)
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -426,7 +426,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               const SizedBox(height: 4),
               TextField(
                 controller: TextEditingController(text: mg),
-                decoration: InputDecoration(hintText: 'Mon objectif de ${DateFormat('MMMM', gLocale).format(now)}…', border: const OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(hintText: '${T('Mon objectif de ')}${DateFormat('MMMM', gLocale).format(now)}…', border: const OutlineInputBorder(), isDense: true),
                 onChanged: (v) => store.setMonthGoal(mk, v),
               ),
               const SizedBox(height: 12),
@@ -446,7 +446,7 @@ class _GoalsTabState extends State<_GoalsTab> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Semaine du ${DateFormat('d MMM', gLocale).format(widget.weekStart)} au ${DateFormat('d MMM', gLocale).format(weekEnd)}',
+          '${T('Semaine du ')}${DateFormat('d MMM', gLocale).format(widget.weekStart)}${T(' au ')}${DateFormat('d MMM', gLocale).format(weekEnd)}',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
@@ -482,7 +482,7 @@ class _GoalsTabState extends State<_GoalsTab> {
                               value: target,
                               underline: const SizedBox.shrink(),
                               items: [0, 60, 120, 180, 240, 300, 360, 480, 600, 720]
-                                  .map((m) => DropdownMenuItem(value: m, child: Text(m == 0 ? 'sans cible' : fmtDur(m))))
+                                  .map((m) => DropdownMenuItem(value: m, child: Text(m == 0 ? T('sans cible') : fmtDur(m))))
                                   .toList(),
                               onChanged: (v) => v != null ? store.setWeekCatGoal(widget.weekStart, c.id, v) : null,
                             ),
@@ -559,7 +559,7 @@ class _GoalsTabState extends State<_GoalsTab> {
     );
   }
 
-  /// Boîte de dialogue « Nouvelle routine » (nom + emoji au choix).
+  /// Boîte de dialogue « Nouvelle routine » (nom + emoji${T(' au ')}choix).
   Future<void> _addRoutineDialog(BuildContext context) async {
     final ctrl = TextEditingController();
     var emoji = '✅';
@@ -668,7 +668,7 @@ void showCategoryRing(BuildContext context, String categoryId, DateTime weekStar
 // -------------------------------------------------- tâches prédéfinies (chips)
 
 /// Tâches habituelles prédéfinies, sélectionnables, personnalisables (couleur,
-/// sonnerie) au appui long, supprimables.
+/// sonnerie)${T(' au ')}appui long, supprimables.
 class TaskChip {
   const TaskChip(this.name, this.emoji, this.color);
   final String name;
@@ -823,11 +823,11 @@ class _MiscTab extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(kind == 'facture' ? 'Nouvelle facture' : T('Nouvel anniversaire')),
+          title: Text(kind == 'facture' ? T('Nouvelle facture') : T('Nouvel anniversaire')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? 'Nom (ex. Électricité)' : T('Prénom + nom'))),
+              TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: kind == 'facture' ? T('Nom (ex. Électricité)') : T('Prénom + nom'))),
               if (kind == 'facture') TextField(controller: amount, decoration:  InputDecoration(labelText: T('Montant (€)')), keyboardType: TextInputType.number),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today, size: 16),

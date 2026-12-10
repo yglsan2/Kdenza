@@ -29,7 +29,7 @@ Future<File> exportWeekPdf(DateTime weekStart) async {
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
           pw.Text(
-            'Semaine $weekNum — ${DateFormat('d MMMM yyyy', gLocale).format(days.first)} au ${DateFormat('d MMMM yyyy', gLocale).format(days.last)}',
+            '${T('Semaine ')}$weekNum — ${DateFormat('d MMMM yyyy', gLocale).format(days.first)} au ${DateFormat('d MMMM yyyy', gLocale).format(days.last)}',
             style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 10),

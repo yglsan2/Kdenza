@@ -196,7 +196,7 @@ Future<void> configureLockPin(BuildContext context) async {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(confirming ? 'Confirmez le PIN' : T('Choisissez un PIN à 4 chiffres')),
+            Text(confirming ? T('Confirmez le PIN') : T('Choisissez un PIN à 4 chiffres')),
             const SizedBox(height: 12),
             Row(
               mainAxisSize: MainAxisSize.min,

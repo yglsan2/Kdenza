@@ -106,7 +106,7 @@ class _MonthViewState extends State<MonthView> {
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Mois suivant'), onPressed: () => _shiftMonth(1)),
               // bascule grille time-blocking ↔ liste agenda du mois
               IconButton(
-                tooltip: _listMode ? 'Vue grille (blocs horaires)' : T('Vue liste (agenda du mois)'),
+                tooltip: _listMode ? T('Vue grille (blocs horaires)') : T('Vue liste (agenda du mois)'),
                 icon: Icon(_listMode ? Icons.grid_view : Icons.view_agenda),
                 onPressed: () {
                   HapticFeedback.selectionClick();
@@ -124,7 +124,7 @@ class _MonthViewState extends State<MonthView> {
             spacing: 6,
             runSpacing: 2,
             children: [
-              _statChip(context, Icons.event, '${monthEvents.where((e) => !e.isTask).length} bloc(s)'),
+              _statChip(context, Icons.event, '${monthEvents.where((e) => !e.isTask).length} ${T('bloc(s)')}'),
               if (monthTasks.isNotEmpty) _statChip(context, Icons.check_circle_outline, '${T('tâches ')}$doneTasks/${monthTasks.length}'),
               if (busiestLabel != null && busiestCount > 0) _statChip(context, Icons.whatshot, '${T('jour le plus chargé : ')}$busiestLabel'),
             ],
@@ -382,7 +382,7 @@ class _MonthViewState extends State<MonthView> {
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12 * s.fontScale, color: dayColor),
                   ),
                   const Spacer(),
-                  Text('${evts.length} bloc(s)', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                  Text('${evts.length} ${T('bloc(s)')}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
                 ]),
                 const SizedBox(height: 4),
                 for (final e in evts) EventTile(event: e, store: store, onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, initialDay: day, onOpenDay: widget.onOpenDay))),

@@ -440,7 +440,7 @@ class EventTile extends StatelessWidget {
             if (event.isTask) ...[
               ListTile(
                 leading: Icon(event.done ? Icons.check_box_outline_blank : Icons.check_box_outlined),
-                title: Text(event.done ? 'Marquer non fait' : T('Marquer fait')),
+                title: Text(event.done ? T('Marquer non fait') : T('Marquer fait')),
                 onTap: () { Navigator.pop(ctx); store.toggleDone(event.id); },
               ),
               ListTile(
@@ -731,7 +731,7 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
               children: [
                 for (final p in presets)
                   ChoiceChip(
-                    label: Text(p == null ? 'Aucun' : formatReminder(p)),
+                    label: Text(p == null ? T('Aucun') : formatReminder(p)),
                     selected: (p == null && _total == 0) || p == _total,
                     onSelected: (_) => _set(p == null ? 0 : p ~/ 1440, p == null ? 0 : (p % 1440) ~/ 60, p == null ? 0 : p % 60),
                   ),
@@ -743,9 +743,9 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _stepper('Jours', _j, (v) => _set(v, _h, _m)),
-                _stepper('Heures', _h, (v) => _set(_j, v, _m)),
-                _stepper('Minutes', _m, (v) => _set(_j, _h, v)),
+                _stepper(T('Jours'), _j, (v) => _set(v, _h, _m)),
+                _stepper(T('Heures'), _h, (v) => _set(_j, v, _m)),
+                _stepper(T('Minutes'), _m, (v) => _set(_j, _h, v)),
               ],
             ),
             const SizedBox(height: 8),
@@ -769,7 +769,7 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
             const SizedBox(height: 10),
             Center(
               child: Text(
-                _total == 0 ? 'Aucun rappel' : 'Rappel ${formatReminder(_total)} avant',
+                _total == 0 ? T('Aucun rappel') : 'Rappel ${formatReminder(_total)} avant',
                 style: TextStyle(fontWeight: FontWeight.w800, color: currentAccent()),
               ),
             ),
@@ -950,7 +950,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             _showPerso
                 ? '⭐ Mes produits — ${_shop?.name ?? ''}'
                 : _open == null
-                    ? (_shop == null ? 'Produits habituels (sans magasin)' : 'Produits habituels — ${_shop!.name}')
+                    ? (_shop == null ? T('Produits habituels (sans magasin)') : 'Produits habituels — ${_shop!.name}')
                     : '${_open!.emoji} ${_open!.name}',
             style: const TextStyle(fontSize: 16),
           ),
@@ -1209,7 +1209,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(existing == null ? 'Nouveau produit perso' : 'Modifier « ${existing.name} »', style: const TextStyle(fontSize: 16)),
+          title: Text(existing == null ? T('Nouveau produit perso') : 'Modifier « ${existing.name} »', style: const TextStyle(fontSize: 16)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextField(
@@ -1273,7 +1273,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(existing == null ? 'Ajouter' : 'Enregistrer'),
+              child: Text(existing == null ? 'Ajouter' : T('Enregistrer')),
             ),
           ],
         ),
@@ -1411,9 +1411,9 @@ class _EventDetailSheet extends StatelessWidget {
             : '${fmtTime(context, e.startMinutes!, s.use24hEffective)}${e.endMinutes != null ? ' – ${fmtTime(context, e.endMinutes!, s.use24hEffective)}' : ''}';
         final recLabel = switch (e.recurrence.freq) {
           RecurrenceFreq.none => null,
-          RecurrenceFreq.daily => '🔁 Tous les jours',
-          RecurrenceFreq.weekly => '🔁 Chaque semaine',
-          RecurrenceFreq.monthly => '🔁 Chaque mois',
+          RecurrenceFreq.daily => T('🔁 Tous les jours'),
+          RecurrenceFreq.weekly => T('🔁 Chaque semaine'),
+          RecurrenceFreq.monthly => T('🔁 Chaque mois'),
           RecurrenceFreq.yearly => T('🔁 Chaque année'),
         };
         final ownerLabel = e.owner == 'invite' ? '👤 ${T(s.profileNameInvite)}' : '👤 ${T(profileMoiLabel(s))}';
@@ -1784,9 +1784,9 @@ class StyleSwitch extends StatelessWidget {
     final s = store.settings;
     final accent = Theme.of(context).colorScheme.primary;
     final on = s.acalendarMode; // true = Style Calendrier (à droite)
-    final labelOn = on ? 'Style Calendrier' : T('Style Time Blocking');
+    final labelOn = on ? T('Style Calendrier') : T('Style Time Blocking');
     return Tooltip(
-      message: 'Switcher de style : $labelOn${T(' — glissez le switch pour passer à ')}${on ? 'Style Time Blocking' : 'Style Calendrier'}',
+      message: 'Switcher de style : $labelOn${T(' — glissez le switch pour passer à ')}${on ? 'Style Time Blocking' : T('Style Calendrier')}',
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (compact)
           Icon(Icons.view_week, size: 14, color: on ? Colors.grey : accent)
@@ -1845,9 +1845,9 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
                         for (final c in [
                           (T('Aujourd’hui'), now),
                           ('+7 j', addDays(now, 7)),
-                          ('+1 mois', DateTime(now.year, now.month + 1, now.day)),
+                          (T('+1 mois'), DateTime(now.year, now.month + 1, now.day)),
                           ('+1 an', DateTime(now.year + 1, now.month, now.day)),
-                          ('−1 mois', DateTime(now.year, now.month - 1, now.day)),
+                          (T('−1 mois'), DateTime(now.year, now.month - 1, now.day)),
                           ('−1 an', DateTime(now.year - 1, now.month, now.day)),
                         ])
                           ActionChip(

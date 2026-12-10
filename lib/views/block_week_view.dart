@@ -126,7 +126,7 @@ class BlockWeekGrid extends StatelessWidget {
                             left: 0,
                             right: 4,
                             child: Text(
-                              '${h.toString().padLeft(2, '0')}h',
+                              fmtTime(context, h * 60, store.settings.use24hEffective),
                               textAlign: TextAlign.right,
                               style: TextStyle(fontSize: 9, color: labelColor),
                             ),
@@ -229,7 +229,7 @@ class _BlockColumnState extends State<_BlockColumn> {
         SoundService.instance.playUi('drop'); // bloc déposé = son de pose
         // (plus de son joué au dépôt : bruit de geste « drop » uniquement)
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('« ${e.title}${T(' » planifié à ')}${_hm(start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}'), duration: const Duration(seconds: 2)),
+          SnackBar(content: Text('« ${e.title}${T(' » planifié à ')}${_hm(context, start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
       },
       builder: (context, candidate, rejected) {
@@ -312,7 +312,7 @@ class _BlockColumnState extends State<_BlockColumn> {
                                 color: Color(m.color),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: Text('${m.label} ${_hm(m.minutes)}', style: const TextStyle(fontSize: 7, color: Colors.white, fontWeight: FontWeight.w700)),
+                              child: Text('${m.label} ${_hm(context, m.minutes)}', style: const TextStyle(fontSize: 7, color: Colors.white, fontWeight: FontWeight.w700)),
                             ),
                           Expanded(child: Container(height: 1.5, color: Color(m.color).withValues(alpha: 0.85))),
                         ],
@@ -346,10 +346,7 @@ class _BlockColumnState extends State<_BlockColumn> {
     );
   }
 
-  static String _hm(int minutes) {
-    final h = minutes ~/ 60, m = minutes % 60;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-  }
+  static String _hm(BuildContext ctx, int minutes) => fmtTime(ctx, minutes, store.settings.use24hEffective);
 }
 
 class _EventBlock extends StatefulWidget {
@@ -458,7 +455,7 @@ class _EventBlockState extends State<_EventBlock> {
                           child: RotatedBox(
                             quarterTurns: 3,
                             child: Text(
-                              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}',
+                              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(context, start)}–${_hm(context, end)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700, decoration: e.done ? TextDecoration.lineThrough : null),
@@ -470,7 +467,7 @@ class _EventBlockState extends State<_EventBlock> {
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(_hm(start), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                                Text(_hm(context, start), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
                                 Expanded(
                                   child: Align(
                                     alignment: Alignment.centerLeft,
@@ -490,7 +487,7 @@ class _EventBlockState extends State<_EventBlock> {
                                   ),
                                 ),
                                 Row(children: [
-                                  Text(_hm(end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
+                                  Text(_hm(context, end), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: Colors.white70)),
                                   // symbole de rappel 🔔 si un rappel est posé sur le bloc
                                   if (e.reminderMinutes != null) ...[
                                     const SizedBox(width: 3),
@@ -502,7 +499,7 @@ class _EventBlockState extends State<_EventBlock> {
                           // bloc court : titre + plage horaire sur une ligne
                           : Center(
                               child: Text(
-                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(start)}–${_hm(end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
+                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(context, start)}–${_hm(context, end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -548,10 +545,7 @@ class _EventBlockState extends State<_EventBlock> {
     );
   }
 
-  static String _hm(int minutes) {
-    final h = minutes ~/ 60, m = minutes % 60;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-  }
+  static String _hm(BuildContext ctx, int minutes) => fmtTime(ctx, minutes, store.settings.use24hEffective);
 }
 
 /// Bloc d'événement PARTAGÉ (lecture seule) : bordure pointillée bleue + picto

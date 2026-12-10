@@ -268,9 +268,9 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
       // plus de double affichage des jours (bandeau supprimé de la vue semaine)
       expect(find.byType(WeekStrip), findsNothing);
-      // gouttière des heures : toute la plage 8 h → 0 h
-      expect(find.text('08h'), findsOneWidget);
-      expect(find.text('23h'), findsOneWidget);
+      // gouttière des heures : toute la plage 8 h → 0 h (fmtTime, 24 h en FR)
+      expect(find.text('08:00'), findsOneWidget);
+      expect(find.text('23:00'), findsOneWidget);
     });
 
     testWidgets('le bouton "jours affichés" (haut) bascule la vue en VSD puis 7 j', (tester) async {

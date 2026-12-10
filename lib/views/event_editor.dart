@@ -523,7 +523,7 @@ class _EventEditorState extends State<_EventEditor> {
                   for (final d in const [15, 30, 60, 120])
                     ChoiceChip(
                       // libellé explicite : la puce règle la DURÉE, donc l'heure de FIN résultante
-                      label: Text('+$d min → fin ${fmtTime(context, (_start + d).clamp(0, 1440), s.use24hEffective)}'),
+                      label: Text('+$d${T(' min → fin ')}${fmtTime(context, (_start + d).clamp(0, 1440), s.use24hEffective)}'),
                       selected: (_end - _start) == d,
                       visualDensity: VisualDensity.compact,
                       // re-taper sur la puce sélectionnée = désélection (retour au défaut 1 h)
@@ -586,7 +586,7 @@ class _EventEditorState extends State<_EventEditor> {
                 child: ActionChip(
                   avatar: const Icon(Icons.shopping_basket_outlined, size: 16),
                   label: Text(_shopId != null
-                      ? 'Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…'
+                      ? '${T('Produits habituels de ')}${widget.store.shopOf(_shopId)?.name ?? T('ce magasin')}…'
                       : T('Produits habituels (sans magasin)…')),
                   onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
                 ),
@@ -704,7 +704,7 @@ class _EventEditorState extends State<_EventEditor> {
                        Text(T('Rappel'), style: TextStyle(fontWeight: FontWeight.w700)),
                       const Spacer(),
                       Text(
-                        _reminder == null ? 'Aucun' : '${formatReminder(_reminder)} avant',
+                        _reminder == null ? T('Aucun') : '${formatReminder(_reminder)}${T(' avant')}',
                         style: TextStyle(fontSize: 12, color: currentAccent(), fontWeight: FontWeight.w700),
                       ),
                     ]),
@@ -715,7 +715,7 @@ class _EventEditorState extends State<_EventEditor> {
                       children: [
                         for (final p in presets)
                           ChoiceChip(
-                            label: Text(p == null ? 'Aucun' : formatReminder(p)),
+                            label: Text(p == null ? T('Aucun') : formatReminder(p)),
                             selected: _reminder == p,
                             onSelected: (_) => setState(() => _reminder = p),
                           ),
@@ -1084,7 +1084,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.event, size: 18),
-                    label: Text(value.endDate == null ? 'Choisir une date' : DateFormat('d MMM yyyy', gLocale).format(value.endDate!)),
+                    label: Text(value.endDate == null ? T('Choisir une date') : DateFormat('d MMM yyyy', gLocale).format(value.endDate!)),
                     onPressed: () async {
                       final picked = await showDatePicker(
                         context: context,

@@ -36,7 +36,16 @@ def main():
         if code == 'fr':
             continue
         have = locale_table(code)
-        missing = sorted(k for k in lits if unescape(k) not in {unescape(h) for h in have})
+        have = {unescape(h) for h in have}
+        # valeurs vides = à traduire (sauf pour 'en', référence)
+        empty = set()
+        if code != 'en':
+            import re
+            p = os.path.join(ROOT, 'lib', 'i18n_%s.dart' % code)
+            if os.path.exists(p):
+                src = io.open(p, encoding='utf-8').read()
+                empty = {unescape(m.group(1)) for m in re.finditer(r"'((?:[^'\\]|\\.)*)'\s*:\s*''", src)}
+        missing = sorted(k for k in lits if unescape(k) not in have or unescape(k) in empty)
         have_named = named_keys_for(code)
         missing_named = sorted(k for k in named if k not in have_named)
         print('[%s] littéraux FR: %d, manquants: %d | clés nommées: %d, manquantes: %d'

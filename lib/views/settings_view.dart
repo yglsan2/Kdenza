@@ -141,7 +141,7 @@ class SettingsView extends StatelessWidget {
               title: Text(name[0].toUpperCase() + name.substring(1)),
               trailing: CircleAvatar(radius: 14, backgroundColor: Color(color)),
               onTap: () async {
-                final picked = await showColorPickerDialog(context, initial: color, title: 'Couleur du $name');
+                final picked = await showColorPickerDialog(context, initial: color, title: '${T('Couleur du ')}$name');
                 if (picked == null) return;
                 final list = List<int>.generate(7, (k) => s.weekdayColor(k + 1));
                 list[wd - 1] = picked;
@@ -469,7 +469,7 @@ class SettingsView extends StatelessWidget {
           ),
           // NOTE développeur : pour ajouter une langue, il suffit d'ajouter une entrée
           // dans `strings` (lib/i18n.dart) + `supportedLocales` — aucune autre modif requise.
-          _section(context, 'Langue'),
+          _section(context, T('Langue')),
           ListTile(
             leading: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 22)),
             title: Text(T('Langue de l’app')),
@@ -529,14 +529,14 @@ class SettingsView extends StatelessWidget {
               onChangeEnd: (_) => SoundService.instance.playUi('click'), // aperçu immédiat
             ),
           ),
-          _section(context, 'Rappels'),
+          _section(context, T('Rappels')),
           ListTile(
             leading: const Icon(Icons.notifications_outlined),
             title:  Text(T('Rappel par défaut')),
             subtitle:  Text(T('Appliqué automatiquement à chaque nouveau bloc horaire')),
             trailing: OutlinedButton.icon(
               icon: const Icon(Icons.tune, size: 16),
-              label: Text(s.defaultReminderMinutes <= 0 ? 'Aucun' : formatReminder(s.defaultReminderMinutes)),
+              label: Text(s.defaultReminderMinutes <= 0 ? T('Aucun') : formatReminder(s.defaultReminderMinutes)),
               onPressed: () async {
                 final v = await showReminderPicker(context, initial: s.defaultReminderMinutes <= 0 ? null : s.defaultReminderMinutes);
                 if (v == null) return; // annulé
@@ -632,7 +632,7 @@ class SettingsView extends StatelessWidget {
           ...store.categories.map(
             (c) => ListTile(
               leading: CircleAvatar(backgroundColor: Color(c.color), radius: 12),
-              title: Text(c.name),
+              title: Text(T(c.name)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -914,7 +914,7 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.file_upload_outlined),
             title:  Text(T('Importer un calendrier (.ics)')),
             subtitle:  Text(T('Sans doublons : les événements déjà connus sont ignorés')),
-            onTap: () => Safe.runAsync('importer ICS', () async {
+            onTap: () => Safe.runAsync(T('importer ICS'), () async {
               final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['ics']);
               final path = picked?.files.firstOrNull?.path;
               if (path == null) return; // sélecteur annulé
@@ -1079,7 +1079,7 @@ class SettingsView extends StatelessWidget {
 
   /// Ajoute un marqueur temporel (libellé + heure + couleur) sur la grille.
   Future<void> _addMarker(BuildContext context, PlannerSettings s) async {
-    final label = TextEditingController(text: 'Midi');
+    final label = TextEditingController(text: T('Midi'));
     var minutes = 12 * 60;
     var color = s.accentColor;
     await showDialog<void>(

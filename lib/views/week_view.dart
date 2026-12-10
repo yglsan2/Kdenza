@@ -118,7 +118,7 @@ class _WeekViewState extends State<WeekView> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                fiche('👤 MA RUBRIQUE « MOI »', const Color(0xFF8E24AA), moi, moiAddress, moiPhone, moiBirth, moiEmergency, moiNotes),
+                fiche(T('👤 MA RUBRIQUE « MOI »'), const Color(0xFF8E24AA), moi, moiAddress, moiPhone, moiBirth, moiEmergency, moiNotes),
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 8),
@@ -199,7 +199,7 @@ class _WeekViewState extends State<WeekView> {
                     children: [
                       Text(
                         s.showWeekNumber
-                            ? 'Semaine $weekNum · ${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}'
+                            ? '${T('Semaine ')}$weekNum · ${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}'
                             : '${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}',
                         style: Theme.of(context).textTheme.titleMedium,
                         textAlign: TextAlign.center,

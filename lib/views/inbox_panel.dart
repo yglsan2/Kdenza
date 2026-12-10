@@ -97,7 +97,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       tooltip: T('Mémoriser cette liste de courses…'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () async {
-                        final ctrl = TextEditingController(text: 'Courses du ${DateFormat('d MMM', gLocale).format(appNow())}');
+                        final ctrl = TextEditingController(text: '${T('Courses du ')}${DateFormat('d MMM', gLocale).format(appNow())}');
                         final name = await showDialog<String>(
                           context: context,
                           builder: (ctx) => AlertDialog(
@@ -112,7 +112,7 @@ class _InboxPanelState extends State<InboxPanel> {
                         if (name != null && name.isNotEmpty) {
                           await store.saveInboxAsTemplate(name);
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('💾 Liste « $name${T(' » mémorisée (')}${store.inbox.length} produits)'), duration: const Duration(seconds: 2)));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('💾 Liste « $name${T(' » mémorisée (')}${store.inbox.length}${T(' produits)')}'), duration: const Duration(seconds: 2)));
                           }
                         }
                       },
@@ -145,7 +145,7 @@ class _InboxPanelState extends State<InboxPanel> {
                                       return ListTile(
                                         leading: const Icon(Icons.shopping_basket_outlined),
                                         title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                        subtitle: Text('${t.items.length} produit(s)'),
+                                        subtitle: Text('${t.items.length}${T(' produit(s)')}'),
                                         onTap: () async {
                                           Navigator.pop(mctx);
                                           final added = await store.loadTemplate(t.id);

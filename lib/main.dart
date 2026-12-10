@@ -286,9 +286,9 @@ class _HomeShellState extends State<HomeShell> {
   /// Libellés des 7 vues — partagés par le menu « Visualisation » et le fil d'Ariane.
   List<String> _viewLabels(String loc) => [
         t('tabWeek', loc),
-        'Agenda',
+        T('Agenda'),
         t('tabDay', loc),
-        'Calendrier',
+        T('Calendrier'),
         t('tabYear', loc),
         t('tabNotes', loc),
         t('tabSearch', loc),
