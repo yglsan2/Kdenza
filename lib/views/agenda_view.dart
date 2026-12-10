@@ -109,7 +109,7 @@ class _AgendaViewState extends State<AgendaView> {
             ),
             // switch de style : Calendrier ⇄ Time Blocking — seulement si la barre tient (360 px)
             if (MediaQuery.of(context).size.width >= 430)
-              ViewModeSwitch(compact: true, mode: viewModeOf(s, 1), onMode: widget.onModeChanged ?? (_) {}),
+              ViewModeSlider(compact: true, mode: viewModeOf(s, 1), onMode: widget.onModeChanged ?? (_) {}),
             const SizedBox(width: 2),
             IconButton(
               tooltip: T('Semaine suivante'),

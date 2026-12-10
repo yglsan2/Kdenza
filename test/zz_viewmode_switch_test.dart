@@ -42,6 +42,7 @@ void main() {
     await openMenu();
     await tester.tap(find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value == 'viewmode_0'));
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    debugPrint('apres viewmode_0: weekBlockMode=${store.settings.weekBlockMode} acal=${store.settings.acalendarMode}');
     expect(store.settings.weekBlockMode, isTrue, reason: 'gauche = Time Blocking -> weekBlockMode ON (blocs)');
     expect(store.settings.acalendarMode, isFalse);
     expect(tester.takeException(), isNull);

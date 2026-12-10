@@ -215,7 +215,7 @@ class _WeekViewState extends State<WeekView> {
               // switch 3 positions : Time Blocking | Calendrier | Colonnes
               // (visible seulement si la barre tient — évite le débordement à 360 px)
               if (MediaQuery.of(context).size.width >= 430)
-                ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
+                ViewModeSlider(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
               const SizedBox(width: 2),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
@@ -262,7 +262,7 @@ class _WeekViewState extends State<WeekView> {
                     PopupMenuItem<String>(
                       enabled: false,
                       value: 'modeswitch',
-                      child: ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
+                      child: ViewModeSlider(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
                     ),
                   PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),

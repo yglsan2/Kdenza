@@ -28,7 +28,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
-import 'views/widgets.dart' show Pressable, ViewModeSwitch, viewModeOf, flagFor;
+import 'views/widgets.dart' show Pressable, ViewModeSlider, viewModeOf, flagFor;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -557,7 +557,7 @@ class _HomeShellState extends State<HomeShell> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     // compact dans le menu (petit écran) : 3 icônes nettes + tooltips ;
                     // en clair (labels) dans l'en-tête des vues, là où la place le permet
-                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
+                    child: ViewModeSlider(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
                   ),
                 ),
                 const PopupMenuDivider(),

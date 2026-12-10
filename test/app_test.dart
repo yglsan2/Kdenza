@@ -27,7 +27,7 @@ import 'package:agenda_libre/products_catalog.dart';
 import 'package:agenda_libre/product_suggestions.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
-import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog, ViewModeSwitch;
+import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog, ViewModeSlider;
 import 'package:agenda_libre/views/panels.dart' show showRemindersSheet;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
@@ -2830,7 +2830,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.tap(find.byTooltip('Options de la vue semaine'));
       await tester.pumpAndSettle();
       expect(find.text('🗓️ Style Calendrier (vue agenda)'), findsOneWidget); // dans le menu des vues
-      expect(find.byType(ViewModeSwitch), findsWidgets); // switch 3 positions dans le menu (à la place de « Vue colonnes »)
+      expect(find.byType(ViewModeSlider), findsWidgets); // switch 3 positions dans le menu (à la place de « Vue colonnes »)
       await tester.tap(find.text('🗓️ Style Calendrier (vue agenda)'));
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget); // page agenda affichée
