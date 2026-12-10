@@ -20,11 +20,13 @@ final weekBoundaryKey = GlobalKey();
 /// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
 /// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
 class WeekView extends StatefulWidget {
-  const WeekView({super.key, required this.onOpenDay, this.onOpenAgenda});
+  const WeekView({super.key, required this.onOpenDay, this.onOpenAgenda, this.onModeChanged});
 
   final void Function(DateTime day) onOpenDay;
   /// Ouvre la vue « Agenda classique » (style calendrier) — fourni par le shell principal.
   final void Function()? onOpenAgenda;
+  /// Switch 3 positions (Time Blocking / Calendrier / Colonnes) — fourni par le shell.
+  final void Function(int mode)? onModeChanged;
 
   @override
   State<WeekView> createState() => _WeekViewState();
@@ -210,9 +212,10 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Semaine suivante'), onPressed: () => _shift(1)),
-              // switch de style : Time Blocking ⇄ Calendrier (glisse gauche/droite)
-              // switch de style visible seulement si la barre tient (évite le débordement à 360 px) ;
-              if (MediaQuery.of(context).size.width >= 430) const StyleSwitch(compact: true),
+              // switch 3 positions : Time Blocking | Calendrier | Colonnes
+              // (visible seulement si la barre tient — évite le débordement à 360 px)
+              if (MediaQuery.of(context).size.width >= 430)
+                ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
               const SizedBox(width: 2),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
@@ -240,7 +243,6 @@ class _WeekViewState extends State<WeekView> {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (v) {
                   switch (v) {
-                    case 'layout': store.updateSettings(s.copyWith(weekBlockMode: !s.weekBlockMode)); break;
                     case 'agenda':
                       // « Vue agenda classique » : on délègue au shell (change de page + fil d'Ariane)
                       if (widget.onOpenAgenda != null) {
@@ -255,9 +257,14 @@ class _WeekViewState extends State<WeekView> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? T('Vue colonnes') : T('Vue time-blocking (blocs)'))),
-                  // le style Calendrier se met DANS les vues, juste sous « Vue colonnes »
-                   PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
+                  // « Vue colonnes / time-blocking / calendrier » = le switch 3 positions dans l'en-tête
+                  if (widget.onModeChanged != null)
+                    PopupMenuItem<String>(
+                      enabled: false,
+                      value: 'modeswitch',
+                      child: ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
+                    ),
+                  PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),
                    PopupMenuItem(value: 'w1', child: Text(T('Semaine prochaine (+7 j)'))),
                    PopupMenuItem(value: 'w2', child: Text(T('Dans 2 semaines (+14 j)'))),
@@ -383,7 +390,10 @@ class _DayColumn extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Column(
+                      // Flexible : en vue colonnes étroites (7 colonnes à 360 px), l'en-tête
+                      // ne déborde jamais (sinon RenderFlex overflow de ~25 px)
+                      Flexible(
+                      child: Column(
                         children: [
                           Text(
                             DateFormat('E', gLocale).format(day).substring(0, 3).toUpperCase(),
@@ -409,6 +419,7 @@ class _DayColumn extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
                       ),
                       // ajout rapide : + une tâche ce jour-là
                       IconButton(

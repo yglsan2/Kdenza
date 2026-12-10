@@ -391,6 +391,7 @@ const Map<String, String> enLiteralsD = {
   'Collier': 'Collar',
   'Colombie': 'Colombia',
   'Colombie-Britannique': 'British Columbia',
+  'Colonnes': 'Columns',
   'Colorado': 'Colorado',
   'Commentaire envoyé ✓': 'Comment sent ✓',
   'Compotes bébé': 'Baby compote',

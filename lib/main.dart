@@ -28,7 +28,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
-import 'views/widgets.dart' show Pressable, StyleSwitch, flagFor;
+import 'views/widgets.dart' show Pressable, ViewModeSwitch, viewModeOf, flagFor;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -234,6 +234,24 @@ class _HomeShellState extends State<HomeShell> {
   /// - vraie navigation (drill-down : ouvrir un jour depuis la semaine,
   ///   un mois depuis l'année…) : [drill] = true → on empile dans le fil
   ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
+  /// Switch 3 positions : 0 = Time Blocking (semaine blocs), 1 = Calendrier, 2 = Colonnes.
+  void _setViewMode(int m) {
+    final s = store.settings;
+    SoundService.instance.playUi('toggle');
+    if (m == 1) {
+      store.updateSettings(s.copyWith(acalendarMode: true));
+      _goTo(1);
+    } else if (m == 2) {
+      // Colonnes : weekBlockMode=false -> _DayColumn
+      store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: false));
+      _goTo(0);
+    } else {
+      // Time Blocking : weekBlockMode=true -> BlockWeekGrid (blocs)
+      store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: true));
+      _goTo(0);
+    }
+  }
+
   void _goTo(int i, {DateTime? day, DateTime? month, DateTime? agendaMonth, bool drill = false}) {
     setState(() {
       if (day != null) _focusedDay = day;
@@ -329,9 +347,9 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       // style calendrier activé → la vue « Semaine » devient aussi l'agenda classique
       s.acalendarMode
-          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
-          : WeekView(onOpenDay: _goToDay, onOpenAgenda: () => _goTo(1)), // « Vue agenda classique » du menu de la semaine
-      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique façon calendrier classique (switchable avec le time-blocking)
+          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth, onModeChanged: _setViewMode)
+          : WeekView(onOpenDay: _goToDay, onOpenAgenda: () => _goTo(1), onModeChanged: _setViewMode), // « Vue agenda classique » du menu de la semaine
+      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth, onModeChanged: _setViewMode), // agenda classique façon calendrier classique (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
         initialMonth: _focusedMonth,
@@ -529,14 +547,17 @@ class _HomeShellState extends State<HomeShell> {
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ),
-                // switch de style global : Time Blocking ⇄ Calendrier (le switch gère
-                // ses propres taps : item désactivé pour ne pas fermer le menu)
-                const PopupMenuItem<String>(
+                // switch 3 positions global : Time Blocking | Calendrier | Colonnes
+                // (remplace les anciens boutons « Vue colonnes » / « Style Calendrier » ;
+                // le switch gère ses propres taps : item désactivé pour ne pas fermer le menu)
+                PopupMenuItem<String>(
                   enabled: false,
                   value: 'style:switch',
                   child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2),
-                    child: StyleSwitch(), // libellés « Time Blocking » / « Calendrier » + switch
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    // compact dans le menu (petit écran) : 3 icônes nettes + tooltips ;
+                    // en clair (labels) dans l'en-tête des vues, là où la place le permet
+                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
                   ),
                 ),
                 const PopupMenuDivider(),
@@ -748,15 +769,7 @@ class _HomeShellState extends State<HomeShell> {
                           if (_index == 0) _goTo(1);
                         }),
                   },
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    // grand écran (PC) : largeur max centrée -> les vues gardent les mêmes
-                    // proportions qu'au téléphone (pas de cases étirées à 600+ px de large)
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: IndexedStack(index: _index, children: pages),
-                    ),
-                  ),
+                  child: IndexedStack(index: _index, children: pages),
                 ),
               ),
               // grand écran : panneau latéral rétractable fixe à droite

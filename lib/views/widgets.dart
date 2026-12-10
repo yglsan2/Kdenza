@@ -1834,6 +1834,74 @@ class StyleSwitch extends StatelessWidget {
   }
 }
 
+/// Mode d'affichage courant : 0 = Time Blocking (semaine BLOCS), 1 = Calendrier
+/// (agenda), 2 = Colonnes (semaine en colonnes de jours).
+/// NB : weekBlockMode == true -> BlockWeekGrid (blocs) ; false -> colonnes _DayColumn.
+int viewModeOf(PlannerSettings s, int index) {
+  if (s.acalendarMode || index == 1) return 1;
+  return s.weekBlockMode ? 0 : 2;
+}
+
+/// Switch segmenté à 3 positions pour choisir la vue :
+/// GAUCHE = Time Blocking · CENTRE = Calendrier · DROITE = Colonnes.
+/// Remplace les anciens boutons « Vue colonnes / time-blocking / Style Calendrier ».
+class ViewModeSwitch extends StatelessWidget {
+  const ViewModeSwitch({super.key, required this.mode, required this.onMode, this.compact = false});
+
+  final int mode; // 0 = Time Blocking, 1 = Calendrier, 2 = Colonnes
+  final void Function(int mode) onMode;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final items = <int, (IconData, String)>{
+      0: (Icons.grid_view, T('Time Blocking')),
+      1: (Icons.calendar_month, T('Calendrier')),
+      2: (Icons.view_column, T('Colonnes')),
+    };
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final e in items.entries)
+          Tooltip(
+            message: e.value.$2, // libellé complet en bulle d'aide même en mode compact
+            child: GestureDetector(
+            key: ValueKey('viewmode_${e.key}'),
+            onTap: () {
+              SoundService.instance.playUi('toggle');
+              onMode(e.key);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: mode == e.key ? accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(e.value.$1, size: 13, color: mode == e.key ? Colors.white : (dark ? Colors.white70 : Colors.black54)),
+                if (!compact) ...[
+                  const SizedBox(width: 4),
+                  Text(e.value.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10.5, fontWeight: mode == e.key ? FontWeight.w800 : FontWeight.w500, color: mode == e.key ? Colors.white : (dark ? Colors.white70 : Colors.black54))),
+                ],
+              ]),
+            ),
+          ),
+          ),
+      ]),
+    );
+  }
+}
+
 /// ============================================================================
 /// Saut rapide à une semaine éloignée (avant/après aujourd'hui), façon
 /// concurrents mais avec raccourcis : chips « Aujourd’hui / +7 j / ±1 mois /
