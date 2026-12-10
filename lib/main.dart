@@ -29,7 +29,7 @@ import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
 import 'views/tasks_sheet.dart';
-import 'views/widgets.dart' show Pressable, ViewModeSwitch, viewModeOf, flagFor;
+import 'views/widgets.dart' show Pressable, ViewModeSwitch, flagFor;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -707,7 +707,8 @@ class _HomeShellState extends State<HomeShell> {
                       const SizedBox(height: 2),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: ViewModeSwitch(mode: viewModeOf(s, _index), onMode: _setViewMode),
+                        // mode par défaut = Time Blocking (gauche) tant que acalendarMode est faux
+                        child: ViewModeSwitch(mode: s.acalendarMode ? 1 : 0, onMode: _setViewMode),
                       ),
                     ],
                   ),

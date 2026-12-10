@@ -1834,15 +1834,11 @@ class StyleSwitch extends StatelessWidget {
   }
 }
 
-/// Mode d'affichage courant : 0 = Time Blocking (semaine blocs), 1 = Calendrier (agenda).
-/// (La vue « colonnes » a été supprimée : peu lisible.)
-int viewModeOf(PlannerSettings s, int index) => (s.acalendarMode || index == 1) ? 1 : 0;
-
 /// ============================================================================
 /// Switch NORMAL à 2 choix pour la vue : GAUCHE = Time Blocking, DROITE = Calendrier.
 /// Chaque choix a son icône et son nom juste en dessous, pour bien voir ce qu'on choisit.
 /// ============================================================================
-class ViewModeSwitch extends StatelessWidget {
+class ViewModeSwitch extends StatefulWidget {
   const ViewModeSwitch({super.key, required this.mode, required this.onMode, this.compact = false});
 
   final int mode; // 0 = Time Blocking, 1 = Calendrier
@@ -1850,25 +1846,63 @@ class ViewModeSwitch extends StatelessWidget {
   final bool compact;
 
   @override
+  State<ViewModeSwitch> createState() => _ViewModeSwitchState();
+}
+
+class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProviderStateMixin {
+  // AnimationController dédié : le pouce glisse VRAIMENT (AnimatedBuilder),
+  // même si le parent se reconstruit dans la même frame que le tap.
+  late final AnimationController _anim;
+
+  static const _trackW = 46.0;
+  static const _trackH = 26.0;
+  static const _thumb = 20.0;
+  static const _pad = 3.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
+      ..value = widget.mode == 1 ? 1.0 : 0.0;
+  }
+
+  @override
+  void didUpdateWidget(covariant ViewModeSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mode != widget.mode) {
+      _anim.animateTo(widget.mode == 1 ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  void _go(int m) {
+    if (m == widget.mode) return; // déjà actif : aucun son, aucun changement
+    SoundService.instance.playUi('toggle'); // son AVANT le changement d'état
+    widget.onMode(m);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final muted = dark ? Colors.white54 : Colors.black45;
-    final on = mode == 1; // position du pouce : droite = Calendrier
-    // Time Blocking = système PRINCIPAL -> c'est LUI qui est coloré (couleur du thème) ;
+    final on = widget.mode == 1; // position du pouce : droite = Calendrier
+    // Time Blocking = système PRINCIPAL (par défaut) -> c'est LUI qui est coloré ;
     // Calendrier = décoloré (gris neutre).
-    final curColor = mode == 0 ? accent : muted;
+    final curColor = widget.mode == 0 ? accent : muted;
     Widget side(int m, IconData icon, String label) => GestureDetector(
           key: ValueKey('viewmode_$m'),
-          onTap: () {
-            if (m == mode) return; // déjà actif : aucun son, aucun changement
-            SoundService.instance.playUi('toggle');
-            onMode(m);
-          },
+          onTap: () => _go(m),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: on == (m == 1) ? curColor : muted),
             // en mode compact (menu) : icône seule, pour gagner de la place
-            if (!compact)
+            if (!widget.compact)
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 8.5,
                       fontWeight: on == (m == 1) ? FontWeight.w800 : FontWeight.w500,
@@ -1879,19 +1913,44 @@ class ViewModeSwitch extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         side(0, Icons.grid_view, T('Time Blocking')),
-        Switch(
-          value: on,
-          // value=false (Time Blocking, pouce à gauche) -> coloré accent ;
-          // value=true (Calendrier, pouce à droite) -> gris neutre.
-          inactiveThumbColor: accent,
-          inactiveTrackColor: accent.withValues(alpha: 0.45),
-          activeThumbColor: muted,
-          activeTrackColor: muted.withValues(alpha: 0.35),
-          onChanged: (v) {
-            SoundService.instance.playUi('toggle');
-            onMode(v ? 1 : 0);
-          },
+        const SizedBox(width: 6),
+        // track du toggle : tap = bascule, le pouce glisse via AnimatedBuilder
+        GestureDetector(
+          key: const ValueKey('switch_track'),
+          onTap: () => _go(on ? 0 : 1),
+          child: AnimatedBuilder(
+            animation: _anim,
+            builder: (context, _) {
+              final t = _anim.value; // 0 = gauche (TB), 1 = droite (Calendrier)
+              return Container(
+                width: _trackW,
+                height: _trackH,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_trackH / 2),
+                  color: Color.lerp(accent.withValues(alpha: 0.45), muted.withValues(alpha: 0.35), t),
+                  border: Border.all(
+                      color: Color.lerp(accent, muted, t)!.withValues(alpha: 0.9), width: 1.2),
+                ),
+                child: Stack(children: [
+                  Positioned(
+                    left: _pad + t * (_trackW - 2 * _pad - _thumb),
+                    top: (_trackH - _thumb) / 2,
+                    child: Container(
+                      width: _thumb,
+                      height: _thumb,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color.lerp(accent, muted, t),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 3, offset: const Offset(0, 1))],
+                      ),
+                    ),
+                  ),
+                ]),
+              );
+            },
+          ),
         ),
+        const SizedBox(width: 6),
         side(1, Icons.calendar_month, T('Calendrier')),
       ]),
     );

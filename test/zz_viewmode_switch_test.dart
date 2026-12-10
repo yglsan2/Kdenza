@@ -65,6 +65,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('tap sur le track du toggle : bascule + animation pilotée (pas de blocage)', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    gLocale = 'fr';
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    // ouvre les options
+    await tester.scrollUntilVisible(find.byIcon(Icons.settings), 60, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(store.settings.acalendarMode, isFalse, reason: 'par défaut = Time Blocking (gauche)');
+    // tap sur le track -> Calendrier
+    await tester.tap(find.byKey(const ValueKey('switch_track')));
+    await tester.pump(const Duration(milliseconds: 100)); // milieu d'animation : une frame est prévue
+    expect(tester.binding.hasScheduledFrame, isTrue, reason: "l'animation du pouce doit être en cours");
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(store.settings.acalendarMode, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    // rouvre et tap à nouveau -> retour Time Blocking
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('switch_track')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(store.settings.acalendarMode, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
   test('traductions EN du switch présentes', () {
     gLocale = 'en';
     expect(T('Calendrier'), 'Calendar');
