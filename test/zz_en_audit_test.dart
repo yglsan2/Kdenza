@@ -9,6 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// La barre d'actions est scrollable horizontalement (cap 62 % de l'écran) :
+/// on scrolle jusqu'au bouton avant de taper (petits écrans).
+Future<void> tapAction(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(f, 60, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle(const Duration(milliseconds: 200));
+  await tester.tap(f, warnIfMissed: false);
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+}
+
 /// Audit EN : après bascule FR→EN, AUCUN texte affiché ne doit rester une clé FR
 /// (toute chaîne encore en français = traduction manquante).
 List<String> frRestants(WidgetTester tester) {
@@ -60,7 +69,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
 
     // bascule EN
-    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+    await tapAction(tester, find.byKey(const ValueKey('lang_button')));
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(gLocale, 'en');
     expect(frRestants(tester), isEmpty,
@@ -76,23 +85,32 @@ void main() {
     expect(weekLabel, isNotEmpty, reason: '« Week N » introuvable (bug DateFormat w ?)');
 
     // parcourt TOUTES les vues via le menu Visualisation en EN : 0 texte FR restant partout
-    // (les clés view_$i n'existent que quand le menu popup est ouvert)
+    // (les clés view_$i n'existent que quand le menu popup est ouvert ; la vue « Agenda » (i=1)
+    // n'est plus dans le menu : on y va via le switch de la barre du haut)
+    Future<void> checkVue(String nom) async {
+      final rest = frRestants(tester);
+      expect(rest, isEmpty, reason: '$nom: textes FR non traduits: $rest');
+      final reunions = reunionRestants(tester);
+      expect(reunions, isEmpty, reason: '$nom: « réunion » non traduit: $reunions');
+      final ras = rasRestants(tester);
+      expect(ras, isEmpty, reason: '$nom: « RAS » non traduit: $ras');
+      expect(tester.takeException(), isNull, reason: '$nom: exception');
+    }
+    // vue Agenda via le switch de la barre du haut
+    await tester.tap(find.byKey(const ValueKey('viewmode_1')), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await checkVue('vue Agenda (switch)');
+    await tester.tap(find.byKey(const ValueKey('viewmode_0')), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
     for (var i = 0; i < 7; i++) {
-      await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      if (i == 1) continue; // « Agenda » : atteinte via le switch (testé juste au-dessus)
+      await tapAction(tester, find.byIcon(Icons.dashboard_customize_rounded));
       await tester.tap(find.byKey(ValueKey('view_$i')), warnIfMissed: false);
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
-      final rest = frRestants(tester);
-      expect(rest, isEmpty, reason: 'vue $i: textes FR non traduits: $rest');
-      final reunions = reunionRestants(tester);
-      expect(reunions, isEmpty, reason: 'vue $i: « réunion » non traduit: $reunions');
-      final ras = rasRestants(tester);
-      expect(ras, isEmpty, reason: 'vue $i: « RAS » non traduit: $ras');
-      expect(tester.takeException(), isNull, reason: 'vue $i: exception');
+      await checkVue('vue $i');
     }
     // retour à la vue semaine pour la suite
-    await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tapAction(tester, find.byIcon(Icons.dashboard_customize_rounded));
     await tester.tap(find.byKey(const ValueKey('view_0')), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
@@ -149,7 +167,7 @@ void main() {
     await tester.pumpWidget(const AgendaLibreApp());
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     // bascule EN puis ouvre la vue Menus (semaine vide → toutes les cases = RAS)
-    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+    await tapAction(tester, find.byKey(const ValueKey('lang_button')));
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.restaurant_menu), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 600));

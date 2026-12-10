@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../log.dart';
-import '../safe.dart';
 import '../store.dart';
 import 'ics.dart';
 import '../i18n.dart';

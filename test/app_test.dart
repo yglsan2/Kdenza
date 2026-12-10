@@ -280,6 +280,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.settings.daySpan, 7);
       // ouvre le menu du bouton calendrier en haut, puis choisit VSD
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(spanLabel(3, 1))); // « 3 j — ven–dim » (le menu popup peut scroller)
@@ -293,6 +295,8 @@ void main() {
       expect(find.text('DIM'), findsWidgets);
       expect(find.text('LUN'), findsNothing);
       // retour à 7 jours via le même bouton
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('7 j — semaine complète'));
@@ -306,6 +310,8 @@ void main() {
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('view_3')));
@@ -1319,6 +1325,8 @@ group('thèmes nommés', () {
       await store.addEvent(PlannerEvent(id: 'm2', title: 'Courses', date: today));
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('view_3')));
@@ -1344,6 +1352,8 @@ group('thèmes nommés', () {
       await store.addEvent(PlannerEvent(id: 'y1', title: 'Réunion', date: DateTime(now.year, now.month, 15), startMinutes: 14 * 60));
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Année'));
@@ -1378,6 +1388,8 @@ group('thèmes nommés', () {
       await store.addEvent(PlannerEvent(id: 'd2', title: 'RDV futur', date: today, startMinutes: hasFutureSlot ? futureMin : 8 * 60, endMinutes: (hasFutureSlot ? futureMin : 8 * 60) + 60));
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jour'));
@@ -1396,6 +1408,8 @@ group('thèmes nommés', () {
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jour'));
@@ -1480,7 +1494,9 @@ group('thèmes nommés', () {
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       for (final kv in [2, 3, 4]) {
-        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey('view_$kv')));
         await tester.pumpAndSettle();
@@ -1512,7 +1528,9 @@ group('thèmes nommés', () {
       expect(tester.getSize(find.byType(AppBar)).width, lessThanOrEqualTo(360));
       // on navigue dans chaque vue : aucune ne doit déborder
       for (final kv in [2, 3, 4]) {
-        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey('view_$kv')));
         await tester.pumpAndSettle();
@@ -1535,8 +1553,14 @@ group('thèmes nommés', () {
     testWidgets('les 7 vues tiennent sans aucun débordement en 360x740', (tester) async {
       await pumpPhone(tester);
       for (final kv in [0, 1, 2, 3, 4, 5, 6]) {
-        if (kv != 0) {
-          await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+        if (kv == 1) {
+          // la vue « Agenda » n'est plus dans le menu : on y va via le switch de la barre du haut
+          await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        } else if (kv != 0) {
+          await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(ValueKey('view_$kv')));
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -1620,8 +1644,14 @@ group('thèmes nommés', () {
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
-      if (view != 0) {
-        await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
+      if (view == 1) {
+        // vue « Agenda » via le switch de la barre du haut (plus dans le menu)
+        await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      } else if (view != 0) {
+        await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey('view_$view')));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -2733,6 +2763,8 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.byKey(const ValueKey('breadcrumb_back')), findsNothing);
 
       // changement d'affichage (span 7j → 5j) : le fil reste masqué
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(menuItem(spanLabel(5, 1)));
@@ -2743,6 +2775,8 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(breadcrumb(), findsNothing);
 
       // changement de vue via le menu (Calendrier) : toujours masqué (pas une navigation)
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('view_3')));
@@ -2821,20 +2855,21 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('menu de la vue semaine : le switch 2 positions (Time Blocking | Calendrier) bascule bien la page', (tester) async {
+    testWidgets('switch de la barre du haut (Time Blocking | Calendrier) bascule bien la page, dans les deux sens', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      await tester.tap(find.byTooltip('Options de la vue semaine'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ViewModeSwitch), findsWidgets); // switch 2 positions dans le menu
-      expect(find.text('🗓️ Style Calendrier (vue agenda)'), findsNothing); // ancien item supprimé
-      await tester.tap(find.byKey(const ValueKey('viewmode_1')).last); // droite = Calendrier (celui du menu ouvert, au-dessus de l'en-tête)
+      expect(find.byType(ViewModeSwitch), findsOneWidget); // un seul switch : barre du haut (menu fermé)
+      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // droite = Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget); // page agenda affichée
       expect(find.byType(BlockWeekGrid), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('viewmode_0'))); // retour Time Blocking
+      await tester.pumpAndSettle();
+      expect(find.byType(BlockWeekGrid), findsOneWidget);
+      expect(find.byType(AgendaView), findsNothing);
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
     });
@@ -2884,6 +2919,8 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       // mode Calendrier + vue Jour
       await tester.tap(find.byKey(const ValueKey('viewmode_1')));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('view_2'))); // Jour

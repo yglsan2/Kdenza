@@ -1,0 +1,8 @@
+lib/store.dart:1264	${cur != null ? '⏳ $remaining min restantes · ' : ''}${nx != null ? 'Prochaine : ${nx.title} à ${_fmtTime(nx.startMinutes!)}' : 'D
+lib/views/menus_view.dart:314	« ${ctrl.text.trim()}${T(' » ajouté (course : ')}${store.guessCourse(ctrl.text) == 'entree' ? 'Entrée' : store.guessCourse(ctrl.te
+lib/views/month_view.dart:381	${DateFormat('EEEE d MMM', gLocale).format(day)}${isToday(day) ? ' · aujourd’hui' : ''}
+lib/views/panels.dart:58	${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : ' — notifications désactivées'}
+lib/views/panels.dart:796	${load.isFragmented ? ' · journée fragmentée' : ''} · ${load.openTaskCount}${T(' tâche(s) ouverte(s)')}
+lib/views/settings_view.dart:836	${T('PIN activé')}${s.useBiometric ? ' + biométrie' : ''}${T(' — modifier ou désactiver')}
+lib/views/shared_event_sheet.dart:110	${DateFormat('EEEE d MMMM', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ?
+lib/views/week_view.dart:506	${cat?.name ?? 'Sans catégorie'} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}

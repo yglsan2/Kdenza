@@ -36,6 +36,8 @@ void main() {
     expect(find.textContaining('Réunion'), findsWidgets);
 
     // bascule EN
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lang_button')), 60, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(gLocale, 'en');

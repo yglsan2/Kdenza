@@ -134,7 +134,6 @@ List<PlannerEvent> parseIcs(String raw, {String owner = 'moi'}) {
   final events = <PlannerEvent>[];
   final lines = icsUnfold(raw);
   Map<String, String>? cur;
-  String? curName;
   final params = <String, String>{};
 
   void flush() {
@@ -194,7 +193,6 @@ List<PlannerEvent> parseIcs(String raw, {String owner = 'moi'}) {
     if (line.isEmpty) continue;
     if (line == 'BEGIN:VEVENT') {
       cur = {};
-      curName = null;
       params.clear();
       continue;
     }

@@ -1,7 +1,6 @@
 import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/views/settings_view.dart';
-import 'package:agenda_libre/views/widgets.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -19,11 +19,10 @@ import 'event_editor.dart';
 import '../i18n.dart';
 
 class AgendaView extends StatefulWidget {
-  const AgendaView({super.key, required this.onOpenDay, this.initialMonth, this.onModeChanged});
+  const AgendaView({super.key, required this.onOpenDay, this.initialMonth});
   final void Function(DateTime) onOpenDay;
   final DateTime? initialMonth; // mois ciblé (clic sur un mini-calendrier de la vue Année)
   /// Switch 2 positions (Time Blocking / Calendrier) — fourni par le shell.
-  final void Function(int mode)? onModeChanged;
 
   @override
   State<AgendaView> createState() => _AgendaViewState();
@@ -107,9 +106,7 @@ class _AgendaViewState extends State<AgendaView> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
             ),
-            // switch de style : Calendrier ⇄ Time Blocking — seulement si la barre tient (360 px)
-            if (MediaQuery.of(context).size.width >= 430)
-              ViewModeSwitch(compact: true, mode: viewModeOf(s, 1), onMode: widget.onModeChanged ?? (_) {}),
+            // NB : le switch de style (Calendrier ⇄ Time Blocking) vit dans la barre du haut.
             const SizedBox(width: 2),
             IconButton(
               tooltip: T('Semaine suivante'),

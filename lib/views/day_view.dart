@@ -72,7 +72,6 @@ class _DayViewState extends State<DayView> {
 
   @override
   Widget build(BuildContext context) {
-    final focusedDay = widget.focusedDay;
     final onDayChanged = widget.onDayChanged;
     final s = store.settings;
     // jour de la page courante du PageView (swipe animé droite→gauche = jour suivant)

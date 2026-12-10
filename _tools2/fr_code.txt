@@ -1,0 +1,439 @@
+lib/dev_jargon.dart:22	Écrire les tests
+lib/dev_jargon.dart:27	Documenter l’API
+lib/dev_jargon.dart:29	Idée / spike
+lib/dev_jargon.dart:30	Bug incompréhensible
+lib/dev_jargon.dart:31	Ça passe les tests
+lib/dev_jargon.dart:37	Déployer sur Kubernetes
+lib/dev_jargon.dart:40	Rollback nécessaire
+lib/dev_jargon.dart:41	Surveiller les métriques
+lib/dev_jargon.dart:42	Extinction d’incident
+lib/dev_jargon.dart:43	Redéployer le service
+lib/dev_jargon.dart:46	Mise à l’échelle (scale)
+lib/dev_jargon.dart:47	Tests d’intégration infra
+lib/dev_jargon.dart:49	Mettre à jour la stack
+lib/dev_jargon.dart:50	Déploiement réussi
+lib/dev_jargon.dart:55	Poste utilisateur à dépanner
+lib/dev_jargon.dart:56	Réinitialiser un mot de passe
+lib/dev_jargon.dart:57	Problème réseau
+lib/dev_jargon.dart:58	Sauvegarde à vérifier
+lib/dev_jargon.dart:60	Créer un compte utilisateur
+lib/dev_jargon.dart:61	Mise à jour sécurité / patch
+lib/dev_jargon.dart:63	L’imprimante fait des siennes
+lib/dev_jargon.dart:64	Poste / serveur à redémarrer
+lib/dev_jargon.dart:65	Audit des accès
+lib/dev_jargon.dart:69	Système nominal
+lib/dev_jargon.dart:80	Négocier le cachet
+lib/dev_jargon.dart:81	Répét / répétition
+lib/dev_jargon.dart:83	Entrée (guichet)
+lib/dev_jargon.dart:84	Première partie / showcase
+lib/dev_jargon.dart:89	Contrat signé
+lib/dev_jargon.dart:120	Désactivé
+lib/emojis.dart:12	Travail & études
+lib/emojis.dart:36	Santé & sport
+lib/emojis.dart:52	Maison & tâches
+lib/emojis.dart:57	Fêtes & célébrations
+lib/emojis.dart:70	Smileys & réactions
+lib/emojis.dart:75	Cœurs & symboles
+lib/emojis.dart:154	ménage
+lib/emojis.dart:284	trophée
+lib/emojis.dart:329	[àâä]
+lib/emojis.dart:330	[éèêë]
+lib/emojis.dart:332	[òôö]
+lib/emojis.dart:333	[ùûü]
+lib/emojis.dart:334	[ç]
+lib/engine.dart:241	[àâä]
+lib/engine.dart:242	[éèêë]
+lib/engine.dart:244	[ôö]
+lib/engine.dart:245	[ùûü]
+lib/engine.dart:246	ç
+lib/main.dart:75	accueil Android : rafraîchi à chaque changement du store
+  // (activable/désactivable dans les réglages). Le widget ne doit jamais
+  // fair
+lib/main.dart:83	heure
+  // « maintenant » et les 3 prochains blocs restent à jour même app fermée.
+  Timer.periodic(const Duration(minutes: 15), (_) {
+    S
+lib/main.dart:86	, () {
+      if (store.settings.widgetEnabled) updateHomeWidget();
+    }, quiet: true);
+  });
+  // Sauvegarde garantie à la fermeture / mise
+lib/main.dart:91	écriture du store est vidé proprement (pas de perte de données).
+  WidgetsBinding.instance.addObserver(_StoreFlusher());
+  runApp(const Agen
+lib/main.dart:221	année)
+  bool _inboxOpen = false; // panneau latéral « boîte de réception »
+  /// Fil d
+lib/main.dart:224	on est et de revenir en arrière en touchant une étape.
+  final List<int> _trail = [0];
+  // clé du Scaffold : permet d
+lib/main.dart:227	il construit)
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Navigation centralisée.
+  /// - simple changement d
+lib/main.dart:232	Ariane est remis à zéro sur cette vue
+  ///   (changer d
+lib/main.dart:235	année…) : [drill] = true → on empile dans le fil
+  ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
+  void _goTo(int i, {Da
+lib/main.dart:265	Ariane : on y retourne en tronquant le fil.
+  void _goToAncestor(int i) {
+    if (!_trail.contains(i)) return;
+    setState(() {
+      _trai
+lib/main.dart:330	agenda classique
+      s.acalendarMode
+          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
+          : WeekView(onOpenDa
+lib/main.dart:350	appui (léger scale + halo lumineux) via [Pressable].
+    // Boîte de taille FIXE 44×44 centrée pour que TOUS les boutons de la
+    // barre 
+lib/main.dart:399	accent du thème (effet « uni », façon néon).
+        // HAUTEUR FIXE 44 px = même hauteur que les boutons de l
+lib/main.dart:401	encadré est aligné avec tous les autres.
+        title: Container(
+          key: const ValueKey(
+lib/main.dart:403	),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+   
+lib/main.dart:421	encart — plus jamais
+                  // de « K » ou de « a » rogné (le PNG fait 1255×55, très large)
+                  ConstrainedBox(
+   
+lib/main.dart:464	estompe sur les côtés)
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1.5),
+          child: Container(
+     
+lib/main.dart:486	agenda + zoom jours + focus) sous un même bouton parlant.
+          PopupMenuButton<String>(
+            tooltip: T(
+lib/main.dart:488	),
+            icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisable
+            onSel
+lib/main.dart:491	)) {
+                final i = int.parse(v.substring(5));
+                _goTo(i); // met à jour la page + le fil d
+lib/main.dart:521	), // clé stable pour les tests (évite les ambiguïtés de texte)
+                    value: 
+lib/main.dart:522	,
+                    child: Row(children: [
+                      Icon(_viewIcons[i], size: 20, color: _index == i ? accent : null),
+      
+lib/main.dart:534	,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    child: StyleSwitch()
+lib/main.dart:542	)),
+                // libellés dynamiques : ils suivent le 1er jour de semaine choisi dans les réglages
+                for (final span in 
+lib/main.dart:546	,
+                    child: Row(children: [
+                      if (store.settings.daySpan == span) Icon(Icons.check, size: 18, color: ac
+lib/main.dart:567	, () => showRemindersSheet(context), context: context),
+          ),
+          // 🍽️ menus de la semaine (Matin / Midi / Soir, façon Weekly 
+lib/main.dart:573	, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
+                  onClose: () => Navigator.of(context).pop()
+lib/main.dart:589	, _toggleInbox, context: context),
+          ),
+          // drapeau de langue, décalé à droite juste avant le bouton d
+lib/main.dart:638	:
+                    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsView()));
+            
+lib/main.dart:758	ouvre en tiroir
+      endDrawer: InboxPanel(onClose: () {
+        setState(() => _inboxOpen = false);
+        Navigator.of(context).pop();
+ 
+lib/main.dart:769	app — le CHEMIN de navigation uniquement
+/// (drill-downs : « Semaine › Jour », « Année › Agenda »). Un simple changement
+/// d
+lib/main.dart:771	y est pas enregistré.
+///
+/// Aspect « app bien pensée » : bouton ‹ retour à gauche (dépile), étapes
+/// ancêtres en contour cliquable (on y
+lib/main.dart:775	est « vous êtes ici »), séparateurs ›.
+class _BreadcrumbBar extends StatelessWidget {
+  const _BreadcrumbBar({
+    super.key,
+    required t
+lib/main.dart:846	,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isCurrent ? null : () => onTapAncestor(index),
+     
+lib/products_catalog.dart:18	Pêche
+lib/products_catalog.dart:18	Pastèque
+lib/products_catalog.dart:19	Clémentine
+lib/products_catalog.dart:20	Mûre
+lib/products_catalog.dart:22	Châtaigne
+lib/products_catalog.dart:27	Légumes
+lib/products_catalog.dart:30	Céleri
+lib/products_catalog.dart:30	Céleri-rave
+lib/products_catalog.dart:30	Épinards
+lib/products_catalog.dart:32	Échalote
+lib/products_catalog.dart:32	Mâche
+lib/products_catalog.dart:36	Tomate cœur de bœuf
+lib/products_catalog.dart:37	Salade composée
+lib/products_catalog.dart:37	Crudités
+lib/products_catalog.dart:41	Cèpe
+lib/products_catalog.dart:43	Champignons séchés
+lib/products_catalog.dart:43	Champignons émincés
+lib/products_catalog.dart:46	Crèmerie & œufs
+lib/products_catalog.dart:47	Lait demi-écrémé
+lib/products_catalog.dart:47	Lait écrémé
+lib/products_catalog.dart:49	Crème fraîche
+lib/products_catalog.dart:49	Crème liquide
+lib/products_catalog.dart:49	Crème épaisse
+lib/products_catalog.dart:51	Comté
+lib/products_catalog.dart:51	Chèvre
+lib/products_catalog.dart:52	Râpé
+lib/products_catalog.dart:52	Lait concentré
+lib/products_catalog.dart:53	Lait végétal
+lib/products_catalog.dart:54	Œufs
+lib/products_catalog.dart:56	Gruyère
+lib/products_catalog.dart:56	Kéfir
+lib/products_catalog.dart:56	Yaourt à boire
+lib/products_catalog.dart:59	Viande hachée
+lib/products_catalog.dart:59	Bœuf
+lib/products_catalog.dart:60	Côte de bœuf
+lib/products_catalog.dart:60	Entrecôte
+lib/products_catalog.dart:60	Rôti
+lib/products_catalog.dart:61	Steak haché
+lib/products_catalog.dart:63	Côtelette
+lib/products_catalog.dart:64	Épaule
+lib/products_catalog.dart:65	Bœuf bourguignon
+lib/products_catalog.dart:65	Rôti de porc
+lib/products_catalog.dart:65	Côte de porc
+lib/products_catalog.dart:70	Pâté
+lib/products_catalog.dart:72	Jambon ibérique
+lib/products_catalog.dart:73	Saucisse sèche
+lib/products_catalog.dart:74	Jambon supérieur
+lib/products_catalog.dart:74	Blanc de poulet tranché
+lib/products_catalog.dart:78	Saumon fumé
+lib/products_catalog.dart:81	Pavé de saumon
+lib/products_catalog.dart:82	Poisson pané
+lib/products_catalog.dart:82	Bâtonnets de poisson
+lib/products_catalog.dart:85	Flûte
+lib/products_catalog.dart:86	Brioche tressée
+lib/products_catalog.dart:87	Pain aux céréales
+lib/products_catalog.dart:91	Crêpe
+lib/products_catalog.dart:95	Eau minérale
+lib/products_catalog.dart:95	Eau pétillante
+lib/products_catalog.dart:97	Thé glacé
+lib/products_catalog.dart:98	Boisson énergisante
+lib/products_catalog.dart:98	Crémant
+lib/products_catalog.dart:99	Vin rosé
+lib/products_catalog.dart:99	Bière
+lib/products_catalog.dart:99	Bière sans alcool
+lib/products_catalog.dart:100	Café
+lib/products_catalog.dart:100	Café soluble
+lib/products_catalog.dart:100	Café moulu
+lib/products_catalog.dart:100	Thé
+lib/products_catalog.dart:100	Thé vert
+lib/products_catalog.dart:100	Thé noir
+lib/products_catalog.dart:103	Épicerie
+lib/products_catalog.dart:104	Pâtes
+lib/products_catalog.dart:107	Pois cassés
+lib/products_catalog.dart:108	Huile de sésame
+lib/products_catalog.dart:111	Concentré de tomates
+lib/products_catalog.dart:112	Épices
+lib/products_catalog.dart:115	Snacks & apéro
+lib/products_catalog.dart:116	Cacahuètes
+lib/products_catalog.dart:117	Cacahuètes grillées
+lib/products_catalog.dart:120	Biscuits apéritifs
+lib/products_catalog.dart:120	Mélange apéritif
+lib/products_catalog.dart:123	Crème brûlée
+lib/products_catalog.dart:123	Crème caramel
+lib/products_catalog.dart:124	Éclair au chocolat
+lib/products_catalog.dart:127	Gâteau
+lib/products_catalog.dart:127	Gâteau au chocolat
+lib/products_catalog.dart:127	Forêt noire
+lib/products_catalog.dart:127	Opéra
+lib/products_catalog.dart:127	Saint-Honoré
+lib/products_catalog.dart:128	Bûche
+lib/products_catalog.dart:131	Sucré / confiserie
+lib/products_catalog.dart:133	Pâte à tartiner
+lib/products_catalog.dart:133	Céréales
+lib/products_catalog.dart:134	Barre chocolatée
+lib/products_catalog.dart:135	Sablés
+lib/products_catalog.dart:136	Barres céréalières
+lib/products_catalog.dart:138	Surgelés
+lib/products_catalog.dart:140	Bâtonnet glacé
+lib/products_catalog.dart:140	Ben & Jerry’s
+lib/products_catalog.dart:140	Légumes surgelés
+lib/products_catalog.dart:140	Frites surgelées
+lib/products_catalog.dart:141	Petits pois surgelés
+lib/products_catalog.dart:141	Épinards surgelés
+lib/products_catalog.dart:141	Brocolis surgelés
+lib/products_catalog.dart:141	Plats préparés
+lib/products_catalog.dart:142	Pizza surgelée
+lib/products_catalog.dart:142	Lasagnes surgelées
+lib/products_catalog.dart:142	Quiche surgelée
+lib/products_catalog.dart:143	Poisson pané surgelé
+lib/products_catalog.dart:143	Steak haché surgelé
+lib/products_catalog.dart:144	Pâte feuilletée
+lib/products_catalog.dart:144	Fruits surgelés
+lib/products_catalog.dart:144	Framboises surgelées
+lib/products_catalog.dart:144	Pain surgelé
+lib/products_catalog.dart:145	Viennoiseries surgelées
+lib/products_catalog.dart:145	Parmentier surgelé
+lib/products_catalog.dart:147	Hygiène & soins
+lib/products_catalog.dart:148	Après-shampoing
+lib/products_catalog.dart:149	Brosse à dents
+lib/products_catalog.dart:149	Déodorant
+lib/products_catalog.dart:149	Déodorant spray
+lib/products_catalog.dart:150	Mousse à raser
+lib/products_catalog.dart:150	Après-rasage
+lib/products_catalog.dart:150	Crème hydratante
+lib/products_catalog.dart:150	Crème solaire
+lib/products_catalog.dart:151	Après-soleil
+lib/products_catalog.dart:152	Serviettes hygiéniques
+lib/products_catalog.dart:153	Sérum
+lib/products_catalog.dart:153	Démaquillant
+lib/products_catalog.dart:157	Détachant
+lib/products_catalog.dart:157	Sel régénérant
+lib/products_catalog.dart:158	Éponge
+lib/products_catalog.dart:158	Éponges
+lib/products_catalog.dart:159	Détartrant
+lib/products_catalog.dart:160	Désinfectant
+lib/products_catalog.dart:160	Déboucheur WC
+lib/products_catalog.dart:160	Désodorisant
+lib/products_catalog.dart:160	Bougie parfumée
+lib/products_catalog.dart:161	Sacs congélation
+lib/products_catalog.dart:162	Gants ménagers
+lib/products_catalog.dart:162	Serpillière
+lib/products_catalog.dart:167	Pâtée chien
+lib/products_catalog.dart:167	Pâtée chat
+lib/products_catalog.dart:168	Pâtée chaton
+lib/products_catalog.dart:168	Litière
+lib/products_catalog.dart:168	Litière agglomérante
+lib/products_catalog.dart:168	Litière végétale
+lib/products_catalog.dart:169	Sable litière
+lib/products_catalog.dart:170	Arbre à chat
+lib/products_catalog.dart:170	Fontaine à eau
+lib/products_catalog.dart:170	Os à mâcher
+lib/products_catalog.dart:173	Bébé
+lib/products_catalog.dart:174	Lait 1er âge
+lib/products_catalog.dart:174	Lait 2e âge
+lib/products_catalog.dart:174	Lait 3e âge
+lib/products_catalog.dart:176	Lingettes bébé
+lib/products_catalog.dart:176	Lingettes bébé sensitive
+lib/products_catalog.dart:176	Crème pour le change
+lib/products_catalog.dart:177	Eau nettoyante bébé
+lib/products_catalog.dart:177	Tétine
+lib/products_catalog.dart:177	Petit pot légumes
+lib/products_catalog.dart:178	Compotes bébé
+lib/products_catalog.dart:178	Gourdes bébé
+lib/products_catalog.dart:178	Céréales bébé
+lib/products_catalog.dart:178	Biscuits bébé
+lib/products_catalog.dart:179	Shampoing bébé
+lib/products_catalog.dart:179	Bain bébé
+lib/products_catalog.dart:179	Huile bébé
+lib/products_catalog.dart:179	Coton bébé
+lib/product_suggestions.dart:19	Pâtes
+lib/product_suggestions.dart:21	Pizza surgelée
+lib/product_suggestions.dart:22	Céréales
+lib/product_suggestions.dart:25	Œufs
+lib/product_suggestions.dart:26	Café
+lib/product_suggestions.dart:27	Thé
+lib/product_suggestions.dart:33	Café
+lib/product_suggestions.dart:35	Crème fraîche
+lib/product_suggestions.dart:36	Crème fraîche
+lib/product_suggestions.dart:37	Huile de sésame
+lib/product_suggestions.dart:38	Quiche surgelée
+lib/product_suggestions.dart:39	Crème fraîche
+lib/product_suggestions.dart:40	Crêpe
+lib/product_suggestions.dart:42	Gâteau
+lib/product_suggestions.dart:42	Crème fraîche
+lib/product_suggestions.dart:43	Céréales
+lib/product_suggestions.dart:47	Bière
+lib/product_suggestions.dart:47	Cacahuètes
+lib/product_suggestions.dart:53	àâäéèêëîôöüûùçœæÿ
+lib/store.dart:1473	importBackup : restauration refusée (fichier invalide ?)
+lib/assistant/parser.dart:17	[àâä]
+lib/assistant/parser.dart:18	[éèêë]
+lib/assistant/parser.dart:20	[ôö]
+lib/assistant/parser.dart:21	[ùûü]
+lib/assistant/parser.dart:22	ç
+lib/geo/timezone_regions.dart:21	La Réunion
+lib/geo/timezone_regions.dart:22	Nouvelle-Calédonie
+lib/geo/timezone_regions.dart:22	Polynésie française
+lib/geo/timezone_regions.dart:28	Suède
+lib/geo/timezone_regions.dart:28	Norvège
+lib/geo/timezone_regions.dart:29	Tchéquie
+lib/geo/timezone_regions.dart:29	Grèce
+lib/geo/timezone_regions.dart:31	Açores (Portugal)
+lib/geo/timezone_regions.dart:31	Madère (Portugal)
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:36	Brésil
+lib/geo/timezone_regions.dart:36	Brésil
+lib/geo/timezone_regions.dart:37	Pérou
+lib/geo/timezone_regions.dart:38	Hawaï (États-Unis)
+lib/geo/timezone_regions.dart:40	Côte d’Ivoire
+lib/geo/timezone_regions.dart:40	Égypte
+lib/geo/timezone_regions.dart:41	Algérie
+lib/geo/timezone_regions.dart:41	Sénégal
+lib/geo/timezone_regions.dart:43	Éthiopie
+lib/geo/timezone_regions.dart:45	Émirats arabes unis
+lib/geo/timezone_regions.dart:48	Corée du Sud
+lib/geo/timezone_regions.dart:48	Indonésie
+lib/geo/timezone_regions.dart:51	Nouvelle-Zélande
+lib/geo/timezone_regions.dart:68	France métropolitaine
+lib/geo/timezone_regions.dart:68	La Réunion
+lib/geo/timezone_regions.dart:69	Nouvelle-Calédonie
+lib/geo/timezone_regions.dart:69	Polynésie française
+lib/geo/timezone_regions.dart:71	Côte d’Ivoire
+lib/geo/timezone_regions.dart:72	Bouaké
+lib/geo/timezone_regions.dart:72	San-Pédro
+lib/geo/timezone_regions.dart:74	Rabat-Salé-Kénitra
+lib/geo/timezone_regions.dart:74	Fès-Meknès
+lib/geo/timezone_regions.dart:74	Tanger-Tétouan-Al Hoceïma
+lib/geo/timezone_regions.dart:74	Drâa-Tafilalet
+lib/geo/timezone_regions.dart:74	Laâyoune-Sakia El Hamra
+lib/geo/timezone_regions.dart:74	Béni Mellal-Khénifra
+lib/geo/timezone_regions.dart:75	Algérie
+lib/geo/timezone_regions.dart:75	Sétif
+lib/geo/timezone_regions.dart:75	Béjaïa
+lib/geo/timezone_regions.dart:76	Gabès
+lib/geo/timezone_regions.dart:76	Médenine
+lib/geo/timezone_regions.dart:77	Sénégal
+lib/geo/timezone_regions.dart:77	Thiès
+lib/geo/timezone_regions.dart:78	Centre (Yaoundé)
+lib/geo/timezone_regions.dart:78	Sud-Ouest (Buéa)
+lib/geo/timezone_regions.dart:78	Adamaoua (Ngaoundéré)
+lib/geo/timezone_regions.dart:78	Extrême-Nord (Maroua)
+lib/geo/timezone_regions.dart:79	États-Unis
+lib/geo/timezone_regions.dart:81	Géorgie
+lib/geo/timezone_regions.dart:86	Île-du-Prince-Édouard
+lib/geo/timezone_regions.dart:86	Nouvelle-Écosse
+lib/geo/timezone_regions.dart:86	Québec
+lib/geo/timezone_regions.dart:87	Écosse
+lib/geo/timezone_regions.dart:88	Bavière
+lib/geo/timezone_regions.dart:88	Brême
+lib/geo/timezone_regions.dart:88	Mecklembourg-Poméranie-Occidentale
+lib/geo/timezone_regions.dart:88	Rhénanie-du-Nord-Westphalie
+lib/geo/timezone_regions.dart:88	Rhénanie-Palatinat
+lib/geo/timezone_regions.dart:89	Baléares
+lib/geo/timezone_regions.dart:89	Estrémadure
+lib/geo/timezone_regions.dart:90	Émilie-Romagne
+lib/geo/timezone_regions.dart:90	Frioul-Vénétie Julienne
+lib/geo/timezone_regions.dart:90	Piémont
+lib/geo/timezone_regions.dart:90	Vallée d’Aoste
+lib/geo/timezone_regions.dart:90	Vénétie
+lib/geo/timezone_regions.dart:92	Genève
+lib/geo/timezone_regions.dart:92	Bâle
+lib/geo/timezone_regions.dart:93	Australie-Méridionale
+lib/geo/timezone_regions.dart:94	Brésil
+lib/geo/timezone_regions.dart:94	Rondônia
+lib/integrations/dev_sync.dart:52	devsync: aucun token → auto-cochage désactivé
+lib/views/week_view.dart:164	l’invité

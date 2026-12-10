@@ -530,13 +530,17 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
       expect(store.settings.locale, 'fr');
       await tester.ensureVisible(find.byKey(const ValueKey('lang_button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('lang_button')), 60, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(store.settings.locale, 'en');
       expect(gLocale, 'en');
       // la chaîne de traduction renvoie bien l'anglais
       expect(t('tabWeek', store.settings.locale), 'Week');
-      await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('lang_button')), 60, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(store.settings.locale, 'fr');
       expect(gLocale, 'fr');

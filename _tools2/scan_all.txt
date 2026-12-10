@@ -1,0 +1,218 @@
+lib/engine.dart:249	pro
+lib/engine.dart:249	travail
+lib/engine.dart:249	dossier
+lib/engine.dart:249	code
+lib/engine.dart:249	appel
+lib/engine.dart:250	perso
+lib/engine.dart:250	perso
+lib/engine.dart:250	maison
+lib/engine.dart:250	shopping
+lib/engine.dart:251	famille
+lib/engine.dart:251	famille
+lib/engine.dart:251	anniversaire
+lib/engine.dart:252	sport
+lib/engine.dart:253	loisirs
+lib/engine.dart:253	lecture
+lib/engine.dart:253	voyage
+lib/engine.dart:253	vacances
+lib/home_widget.dart:38	${T('⏳ Rien de prévu bientôt — temps libre restant : ')}${free ~/ 60} h ${free % 60} min
+lib/main.dart:534	style:switch
+lib/main.dart:567	rappels
+lib/models.dart:95	minutes
+lib/models.dart:99	minutes
+lib/models.dart:166	moi
+lib/models.dart:255	date
+lib/models.dart:262	note
+lib/models.dart:279	date
+lib/models.dart:286	note
+lib/models.dart:290	moi
+lib/models.dart:328	Moi
+lib/models.dart:328	Moi
+lib/models.dart:333	Aucun
+lib/models.dart:340	$m min
+lib/models.dart:535	doux
+lib/models.dart:539	Moi
+lib/models.dart:540	Invité
+lib/models.dart:558	ligne
+lib/models.dart:562	moi
+lib/models.dart:784	Moi
+lib/models.dart:788	Invité
+lib/models.dart:940	doux
+lib/models.dart:941	doux
+lib/models.dart:946	Moi
+lib/models.dart:946	Moi
+lib/models.dart:946	Moi
+lib/models.dart:947	Invité
+lib/models.dart:966	ligne
+lib/models.dart:980	moi
+lib/models.dart:985	jour
+lib/models.dart:1109	date
+lib/models.dart:1115	facture
+lib/models.dart:1117	date
+lib/models.dart:1117	date
+lib/palette.dart:114	jour
+lib/palette.dart:154	perso
+lib/sounds.dart:62	doux
+lib/store.dart:79	perso
+lib/store.dart:80	pro
+lib/store.dart:81	famille
+lib/store.dart:83	loisirs
+lib/store.dart:84	divers
+lib/store.dart:216	notes
+lib/store.dart:332	notes
+lib/store.dart:1118	rappels
+lib/store.dart:1118	Rappels
+lib/store.dart:1132	rappels
+lib/store.dart:1132	Rappels
+lib/store.dart:1145	rappels
+lib/store.dart:1145	Rappels
+lib/store.dart:1161	$m min
+lib/store.dart:1279	${cur != null ? '⏳ $remaining ${T('min restantes · ')}' : ''}${nx != null ? '${T('Prochaine : ')}${nx.title}${T(' à ')}${_fmtTime(nx.startMinutes!)}' 
+lib/store.dart:1444	notes
+lib/store.dart:1466	notes
+lib/store.dart:1515	@agenda-libre
+lib/store.dart:1552	UID:${e.id}@agenda-libre
+lib/store.dart:1555	DESCRIPTION:${_icsEscape(e.note)}
+lib/store.dart:1703	🎂 Anniversaire de $inviteName
+lib/store.dart:1703	anniversaire
+lib/store.dart:1724	🎂 Mon anniversaire (${moiName.isEmpty ? 'Moi' : moiName})
+lib/store.dart:1724	anniversaire
+lib/store.dart:1747	anniversaire
+lib/assistant/assistant.dart:33	${e.note}\n${link.url}
+lib/assistant/parser.dart:69	demain
+lib/assistant/parser.dart:72	\bdans\s*(\d{1,3})\s*jour
+lib/assistant/parser.dart:83	prochain
+lib/assistant/parser.dart:92	(?:pendant|durée de|pour)\s*(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?
+lib/assistant/parser.dart:127	matin
+lib/assistant/parser.dart:128	midi
+lib/assistant/parser.dart:129	apres-midi
+lib/assistant/parser.dart:129	après-midi
+lib/assistant/parser.dart:130	soir
+lib/assistant/parser.dart:171	cr[ée]neau|trouver|disponib|libre
+lib/assistant/parser.dart:173	(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?
+lib/assistant/parser.dart:181	cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*
+lib/assistant/parser.dart:196	Nouveau bloc
+lib/assistant/parser.dart:209	quotidien|tous les jours|chaque jour
+lib/assistant/parser.dart:211	quotidien|tous les jours|chaque jour
+lib/assistant/parser.dart:212	mensuel|tous les mois|chaque mois
+lib/assistant/parser.dart:214	mensuel|tous les mois|chaque mois
+lib/assistant/parser.dart:215	hebdo|toutes? les semaines|chaque semaine
+lib/assistant/parser.dart:217	hebdo|toutes? les semaines|chaque semaine
+lib/assistant/parser.dart:221	(tous les|chaque|les)\\s*${e.key}s?\\b
+lib/assistant/parser.dart:223	(tous les|chaque|les)\\s*${e.key}s?
+lib/assistant/parser.dart:266	\s+(?:et|puis)\s+|[,;]\s*
+lib/ics/ics.dart:109	DTSTART;VALUE=DATE:${day.year}${_two(day.month)}${_two(day.day)}\r\n
+lib/ics/ics.dart:119	Rappel ${e.reminderMinutes} min avant
+lib/ics/ics.dart:133	moi
+lib/ics/ics.dart:151	VALUE=DATE
+lib/integrations/dev_api.dart:37	moi
+lib/integrations/dev_api.dart:103	type
+lib/integrations/dev_api.dart:143	''{ viewer { assignedIssues(first: 50, orderBy: updatedAt) { nodes {
+    identifier title url state { name type } } } } }''
+lib/integrations/dev_api.dart:147	Content-Type
+lib/integrations/links.dart:24	zoom
+lib/integrations/links.dart:47	zoom.us
+lib/integrations/links.dart:48	zoom
+lib/integrations/links.dart:48	Zoom
+lib/integrations/links.dart:64	Lien
+lib/integrations/links.dart:83	zoom
+lib/integrations/links.dart:84	https://zoom.us/start/videomeeting
+lib/sync/realtime.dart:85	realtime:public:kdanza_state
+lib/sync/realtime.dart:92	public
+lib/sync/share_service.dart:131	code
+lib/sync/share_service.dart:148	$_base/rest/v1/kdanza_codes?owner_id=eq.${SyncService.instance.uid}&select=code,label,created_at&order=created_at.desc
+lib/sync/share_service.dart:165	$_base/rest/v1/kdanza_codes?code=eq.${Uri.encodeComponent(normalizeCode(code))}
+lib/sync/share_service.dart:236	email
+lib/sync/sync_service.dart:104	email
+lib/sync/sync_service.dart:120	email
+lib/sync/sync_service.dart:156	Content-Type
+lib/sync/sync_service.dart:197	local
+lib/sync/sync_service.dart:216	local
+lib/sync/sync_service.dart:219	local
+lib/views/block_week_view.dart:232	« ${e.title}${T(' » planifié à ')}${_hm(context, start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}
+lib/views/block_week_view.dart:315	${m.label} ${_hm(context, m.minutes)}
+lib/views/block_week_view.dart:441	${e.title} ${e.note}
+lib/views/day_view.dart:212	${plannedH > 0 ? '${plannedH} h ' : ''}${plannedM > 0 ? '${plannedM} min' : ''}${T(' planifié')}${plannedH > 1 ? 's' : ''}
+lib/views/event_editor.dart:76	moi
+lib/views/event_editor.dart:115	${e?.title ?? ''} ${e?.note ?? ''}
+lib/views/event_editor.dart:450	${tpl.$1} ${tpl.$2} · ${tpl.$3} min
+lib/views/event_editor.dart:543	moi
+lib/views/event_editor.dart:546	moi
+lib/views/event_editor.dart:589	Produits habituels de ${widget.store.shopOf(_shopId)?.name ?? 'ce magasin'}…
+lib/views/event_editor.dart:707	${formatReminder(_reminder)} avant
+lib/views/event_editor.dart:758	zoom
+lib/views/event_editor.dart:761	zoom
+lib/views/event_editor.dart:761	Zoom
+lib/views/event_editor.dart:788	$note\n${link.url}
+lib/views/event_editor.dart:1021	date
+lib/views/event_editor.dart:1021	jamais
+lib/views/event_editor.dart:1052	jamais
+lib/views/event_editor.dart:1054	date
+lib/views/event_editor.dart:1057	jamais
+lib/views/event_editor.dart:1082	date
+lib/views/inbox_panel.dart:115	💾 Liste « $name${T(' » mémorisée (')}${store.inbox.length} produits)
+lib/views/inbox_panel.dart:148	${t.items.length} produit(s)
+lib/views/month_view.dart:53	anniversaire
+lib/views/month_view.dart:300	anniversaire
+lib/views/month_view.dart:393	anniversaire
+lib/views/panels.dart:58	${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : T(' — notifications désactivées')}
+lib/views/panels.dart:429	Ce mois-ci : ${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(monthStart, monthEnd).where((e) =
+lib/views/panels.dart:680	${m ~/ 60} h ${m % 60 > 0 ? '${m % 60} min' : ''}
+lib/views/panels.dart:680	$m min
+lib/views/panels.dart:782	${DateFormat('EEE d MMM', gLocale).format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24hEffective)} – ${fmtTime(context, slot.endMinutes,
+lib/views/search_view.dart:60	${DateFormat('EEE d MMM yyyy', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${fmtTime(context, e.startMinutes!, store.settings.use24hEffecti
+lib/views/settings_view.dart:57	perso
+lib/views/settings_view.dart:61	perso
+lib/views/settings_view.dart:101	perso
+lib/views/settings_view.dart:179	Semaine
+lib/views/settings_view.dart:284	${T('Pays détecté')} : ${T(country)} (${zone.isEmpty ? T('local') : zone})
+lib/views/settings_view.dart:423	${s.clockOffsetMinutes} min
+lib/views/settings_view.dart:458	${(m.minutes ~/ 60).toString().padLeft(2, '0')}:${(m.minutes % 60).toString().padLeft(2, '0')}
+lib/views/settings_view.dart:512	doux
+lib/views/settings_view.dart:566	ligne
+lib/views/settings_view.dart:665	${sh.customProducts.length} produit(s) perso — catalogue & ajouts perso…
+lib/views/settings_view.dart:745	${T('par défaut : ')}${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'} (gratuit)
+lib/views/settings_view.dart:1470	${T('Activée pour ')}${svc.email ?? ''}${T(' — dernier échange : ')}${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', gLocale).format(svc.last
+lib/views/settings_view.dart:1588	code
+lib/views/settings_view.dart:1594	code
+lib/views/settings_view.dart:1729	semaine
+lib/views/settings_view.dart:1735	mois
+lib/views/settings_view.dart:1854	Importer ${selected.length} ticket(s)
+lib/views/shared_event_sheet.dart:110	${DateFormat('EEEE d MMMM', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!) :
+lib/views/tasks_extra_tabs.dart:112	${DateFormat('EEE d MMM', gLocale).format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24hEffective)} · ${T('rappel ')}${formatRem
+lib/views/tasks_sheet.dart:41	$m min
+lib/views/tasks_sheet.dart:123	facture
+lib/views/tasks_sheet.dart:124	anniversaire
+lib/views/tasks_sheet.dart:680	Travail
+lib/views/tasks_sheet.dart:683	Piscine
+lib/views/tasks_sheet.dart:685	RDV
+lib/views/tasks_sheet.dart:688	Shopping
+lib/views/tasks_sheet.dart:689	Coiffeur
+lib/views/tasks_sheet.dart:691	Courses
+lib/views/tasks_sheet.dart:717	Modifier « ${cat.name} »
+lib/views/tasks_sheet.dart:826	facture
+lib/views/tasks_sheet.dart:830	facture
+lib/views/tasks_sheet.dart:831	facture
+lib/views/tasks_sheet.dart:834	Date
+lib/views/tasks_sheet.dart:851	facture
+lib/views/week_view.dart:157	Moi
+lib/views/week_view.dart:227	moi
+lib/views/week_view.dart:233	moi
+lib/views/week_view.dart:233	moi
+lib/views/week_view.dart:244	agenda
+lib/views/week_view.dart:260	agenda
+lib/views/week_view.dart:506	${cat != null ? T(cat.name) : T('Sans catégorie')} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}
+lib/views/widgets.dart:377	Rappel ${formatReminder(event.reminderMinutes)}${T(' avant le début')}
+lib/views/widgets.dart:535	Travail & études
+lib/views/widgets.dart:772	Rappel ${formatReminder(_total)} avant
+lib/views/widgets.dart:987	Ajouter ${_selected.length} produit(s)
+lib/views/widgets.dart:1137	Modifier « ${p.name} »
+lib/views/widgets.dart:1212	Modifier « ${existing.name} »
+lib/views/widgets.dart:1473	Rappel ${formatReminder(e.reminderMinutes)} avant
+lib/views/widgets.dart:1487	${e.title} ${e.note}
+lib/views/widgets.dart:1495	Rejoindre la visio (${info.label})
+lib/views/widgets.dart:1496	visio.join
+lib/views/widgets.dart:1575	${e.title} ${e.note}
+lib/views/widgets.dart:1585	Ouvrir sur ${link.label}
+lib/views/widgets.dart:1642	Supprimer « ${e.title} » ?
+lib/views/year_view.dart:106	$blocks bloc(s)

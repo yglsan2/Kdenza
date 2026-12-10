@@ -19,13 +19,11 @@ final weekBoundaryKey = GlobalKey();
 /// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
 /// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
 class WeekView extends StatefulWidget {
-  const WeekView({super.key, required this.onOpenDay, this.onOpenAgenda, this.onModeChanged});
+  const WeekView({super.key, required this.onOpenDay});
 
   final void Function(DateTime day) onOpenDay;
   /// Ouvre la vue « Agenda classique » (style calendrier) — fourni par le shell principal.
-  final void Function()? onOpenAgenda;
   /// Switch 2 positions (Time Blocking / Calendrier) — fourni par le shell.
-  final void Function(int mode)? onModeChanged;
 
   @override
   State<WeekView> createState() => _WeekViewState();
@@ -209,10 +207,8 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Semaine suivante'), onPressed: () => _shift(1)),
-              // switch 2 positions : Time Blocking | Calendrier
-              // (visible seulement si la barre tient — évite le débordement à 360 px)
-              if (MediaQuery.of(context).size.width >= 430)
-                ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
+              // NB : le switch Time Blocking ⇄ Calendrier vit maintenant dans la barre
+              // du haut (à côté du logo) — plus de second menu « vue » ici.
               const SizedBox(width: 2),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
@@ -234,32 +230,9 @@ class _WeekViewState extends State<WeekView> {
                   ),
                 ),
               ),
-              // menu compact (responsif) : jours affichés, vue, panneau tâches
-              PopupMenuButton<String>(
-                tooltip: T('Options de la vue semaine'),
-                icon: const Icon(Icons.more_vert),
-                onSelected: (v) {
-                  switch (v) {
-                    case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
-                    case 'w1': _shift(1); break; // semaine prochaine (+7 j)
-                    case 'w2': _shift(2); break; // dans 2 semaines (+14 j)
-                  }
-                },
-                itemBuilder: (_) => [
-                  // switch 2 choix (Time Blocking | Calendrier) — remplace l'ancien item « Style Calendrier (vue agenda) »
-                  if (widget.onModeChanged != null)
-                    PopupMenuItem<String>(
-                      enabled: false,
-                      value: 'modeswitch',
-                      child: ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
-                    ),
-                  const PopupMenuDivider(),
-                   PopupMenuItem(value: 'w1', child: Text(T('Semaine prochaine (+7 j)'))),
-                   PopupMenuItem(value: 'w2', child: Text(T('Dans 2 semaines (+14 j)'))),
-                  const PopupMenuDivider(),
-                   PopupMenuItem(value: 'sheet', child: Text(T('Répartition · Tâches · Objectifs'))),
-                ],
-              ),
+              // l'ancien menu « 3 petits points » de la vue semaine est supprimé :
+              // switch de style dans la barre du haut, panneau tâches dans les options (roue crantée),
+              // et navigation semaine précédente/suivante au swipe ou via les chevrons.
             ],
           ),
         ),

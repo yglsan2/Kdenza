@@ -29,6 +29,8 @@ void main() {
     expect(fr.where(enLiterals.containsKey).isNotEmpty, isTrue,
         reason: 'des libellés FR doivent être présents avant bascule');
 
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('lang_button')), 60, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
 

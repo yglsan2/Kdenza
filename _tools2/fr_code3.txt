@@ -1,0 +1,192 @@
+lib/engine.dart:246	ç
+lib/export.dart:109	${T('Kdenza — visual time planner libre, généré le ')}${DateFormat('d/MM/yyyy HH:mm', gLocale).format(appNow())}
+lib/home_widget.dart:38	${T('⏳ Rien de prévu bientôt — temps libre restant : ')}${free ~/ 60} h ${free % 60} min
+lib/main.dart:73	son "$name${T('" non joué')}
+lib/main.dart:74	${T('son joué : ')}$name
+lib/main.dart:854	${T('Vous êtes ici : ')}$label
+lib/main.dart:854	${T('Aller à « ')}$label »
+lib/models.dart:533	France métropolitaine
+lib/models.dart:544	Invité
+lib/models.dart:792	Invité
+lib/models.dart:935	France métropolitaine
+lib/models.dart:951	Invité
+lib/sounds.dart:190	${T('repli du thème "')}$theme" vers "classique" pour "$name"
+lib/store.dart:1071	${T('Prévu à ')}${_fmtTime(e.startMinutes!)}
+lib/store.dart:1152	${T('Prévu à ')}${_fmtTime(e.startMinutes!)} — ${T(e.title)}
+lib/store.dart:1206	${T('Aujourd’hui : ')}$tasks${T(' tâche(s)')}
+lib/store.dart:1207	$planned${T(' activité(s) et ')}$tasks${T(' tâche(s) aujourd’hui.')}
+lib/store.dart:1207	$tasks${T(' tâche(s) aujourd’hui.')}
+lib/store.dart:1278	${T('Maintenant : ')}${T(cur.title)}${T(' jusqu’à ')}${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}
+lib/store.dart:1279	${cur != null ? '⏳ $remaining ${T('min restantes · ')}' : ''}${nx != null ? '${T('Prochaine : ')}${T(nx.title)}${T(' à ')}${_fmtTi
+lib/store.dart:1620	🍝|Pâtes|plat
+lib/store.dart:1623	🥩|Bœuf bourguignon|plat
+lib/store.dart:1624	🍗|Poulet rôti|plat
+lib/store.dart:1631	🍫|Gâteau au chocolat|dessert
+lib/store.dart:1640	entrée
+lib/store.dart:1640	crudité
+lib/store.dart:1640	velouté
+lib/store.dart:1641	gâteau
+lib/store.dart:1641	crème
+lib/store.dart:1641	pâtisserie
+lib/assistant/parser.dart:22	ç
+lib/assistant/parser.dart:92	(?:pendant|durée de|pour)\s*(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?
+lib/assistant/parser.dart:129	après-midi
+lib/assistant/parser.dart:171	cr[ée]neau|trouver|disponib|libre
+lib/assistant/parser.dart:181	cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*
+lib/assistant/parser.dart:241	Nouvelle entrée
+lib/geo/timezone_regions.dart:21	La Réunion
+lib/geo/timezone_regions.dart:22	Nouvelle-Calédonie
+lib/geo/timezone_regions.dart:22	Polynésie française
+lib/geo/timezone_regions.dart:28	Suède
+lib/geo/timezone_regions.dart:28	Norvège
+lib/geo/timezone_regions.dart:29	Tchéquie
+lib/geo/timezone_regions.dart:29	Grèce
+lib/geo/timezone_regions.dart:31	Açores (Portugal)
+lib/geo/timezone_regions.dart:31	Madère (Portugal)
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:33	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:34	États-Unis
+lib/geo/timezone_regions.dart:36	Brésil
+lib/geo/timezone_regions.dart:36	Brésil
+lib/geo/timezone_regions.dart:37	Pérou
+lib/geo/timezone_regions.dart:38	Hawaï (États-Unis)
+lib/geo/timezone_regions.dart:40	Côte d’Ivoire
+lib/geo/timezone_regions.dart:40	Égypte
+lib/geo/timezone_regions.dart:41	Algérie
+lib/geo/timezone_regions.dart:41	Sénégal
+lib/geo/timezone_regions.dart:43	Éthiopie
+lib/geo/timezone_regions.dart:45	Émirats arabes unis
+lib/geo/timezone_regions.dart:48	Corée du Sud
+lib/geo/timezone_regions.dart:48	Indonésie
+lib/geo/timezone_regions.dart:51	Nouvelle-Zélande
+lib/geo/timezone_regions.dart:68	France métropolitaine
+lib/geo/timezone_regions.dart:68	La Réunion
+lib/geo/timezone_regions.dart:69	Nouvelle-Calédonie
+lib/geo/timezone_regions.dart:69	Polynésie française
+lib/geo/timezone_regions.dart:71	Côte d’Ivoire
+lib/geo/timezone_regions.dart:72	Bouaké
+lib/geo/timezone_regions.dart:72	San-Pédro
+lib/geo/timezone_regions.dart:74	Rabat-Salé-Kénitra
+lib/geo/timezone_regions.dart:74	Fès-Meknès
+lib/geo/timezone_regions.dart:74	Tanger-Tétouan-Al Hoceïma
+lib/geo/timezone_regions.dart:74	Drâa-Tafilalet
+lib/geo/timezone_regions.dart:74	Laâyoune-Sakia El Hamra
+lib/geo/timezone_regions.dart:74	Béni Mellal-Khénifra
+lib/geo/timezone_regions.dart:75	Algérie
+lib/geo/timezone_regions.dart:75	Sétif
+lib/geo/timezone_regions.dart:75	Béjaïa
+lib/geo/timezone_regions.dart:76	Gabès
+lib/geo/timezone_regions.dart:76	Médenine
+lib/geo/timezone_regions.dart:77	Sénégal
+lib/geo/timezone_regions.dart:77	Thiès
+lib/geo/timezone_regions.dart:78	Centre (Yaoundé)
+lib/geo/timezone_regions.dart:78	Sud-Ouest (Buéa)
+lib/geo/timezone_regions.dart:78	Adamaoua (Ngaoundéré)
+lib/geo/timezone_regions.dart:78	Extrême-Nord (Maroua)
+lib/geo/timezone_regions.dart:79	États-Unis
+lib/geo/timezone_regions.dart:81	Géorgie
+lib/geo/timezone_regions.dart:86	Île-du-Prince-Édouard
+lib/geo/timezone_regions.dart:86	Nouvelle-Écosse
+lib/geo/timezone_regions.dart:86	Québec
+lib/geo/timezone_regions.dart:87	Écosse
+lib/geo/timezone_regions.dart:88	Bavière
+lib/geo/timezone_regions.dart:88	Brême
+lib/geo/timezone_regions.dart:88	Mecklembourg-Poméranie-Occidentale
+lib/geo/timezone_regions.dart:88	Rhénanie-du-Nord-Westphalie
+lib/geo/timezone_regions.dart:88	Rhénanie-Palatinat
+lib/geo/timezone_regions.dart:89	Baléares
+lib/geo/timezone_regions.dart:89	Estrémadure
+lib/geo/timezone_regions.dart:90	Émilie-Romagne
+lib/geo/timezone_regions.dart:90	Frioul-Vénétie Julienne
+lib/geo/timezone_regions.dart:90	Piémont
+lib/geo/timezone_regions.dart:90	Vallée d’Aoste
+lib/geo/timezone_regions.dart:90	Vénétie
+lib/geo/timezone_regions.dart:92	Genève
+lib/geo/timezone_regions.dart:92	Bâle
+lib/geo/timezone_regions.dart:93	Australie-Méridionale
+lib/geo/timezone_regions.dart:94	Brésil
+lib/geo/timezone_regions.dart:94	Rondônia
+lib/integrations/dev_sync.dart:57	${T('devsync: poll auto-cochage démarré (toutes les ')}${pollInterval.inMinutes} min)
+lib/sync/realtime.dart:114	${T('realtime: changement reçu (')}${change.eventType}${T(') → retéléchargement')}
+lib/sync/share_service.dart:115	${T('Échec (HTTP ')}${r.statusCode})
+lib/sync/share_service.dart:282	$n${T(' planning(s) partagé(s) à jour ✓')}
+lib/sync/sync_service.dart:169	${T('Échec connexion (HTTP ')}${r.statusCode})
+lib/views/block_week_view.dart:232	« ${T(e.title)}${T(' » planifié à ')}${_hm(context, start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}
+lib/views/day_view.dart:114	$moved${T(' bloc(s) décalé(s) ✓')}
+lib/views/day_view.dart:128	$placed${T(' tâche(s) placée(s) automatiquement ✓')}
+lib/views/day_view.dart:211	${T('tâches ')}$tasksDone/${tasks.length}
+lib/views/day_view.dart:212	${plannedH > 0 ? '$plannedH ${T('h')} ' : ''}${plannedM > 0 ? '$plannedM ${T('min')}' : ''}${plannedH > 1 ? T(' planifiés') : T(' 
+lib/views/day_view.dart:374	↳ ${T(e.title)}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24hEffective)})
+lib/views/event_editor.dart:453	Réunion
+lib/views/event_editor.dart:457	${T('Remplit le titre « ')}${T(tpl.$2)} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_st
+lib/views/event_editor.dart:845	${T('Lien visio détecté — l’ajouter ? (')}${classifyUrl(_clipVisio!).label})
+lib/views/event_editor.dart:993	« ${T(removed.title)}${T(' » supprimé')}
+lib/views/inbox_panel.dart:82	${store.inbox.length}${T(' élément(s) seront supprimés.')}
+lib/views/inbox_panel.dart:115	💾 Liste « $name${T(' » mémorisée (')}${store.inbox.length}${T(' produits)')}
+lib/views/inbox_panel.dart:124	${T('Listes de courses mémorisées (')}${store.listTemplates.length})
+lib/views/inbox_panel.dart:153	📂 « ${t.name}${T(' » rechargée : ')}$added${T(' produit(s) ajouté(s)')}
+lib/views/menus_view.dart:316	« ${ctrl.text.trim()}${T(' » ajouté (course : ')}${store.guessCourse(ctrl.text) == 'entree' ? T('Entrée') : store.guessCourse(ctrl
+lib/views/month_view.dart:128	${T('tâches ')}$doneTasks/${monthTasks.length}
+lib/views/month_view.dart:129	${T('jour le plus chargé : ')}$busiestLabel
+lib/views/month_view.dart:381	${dayLabel(day, 'EEEE d MMM')}${isToday(day) ? T(' · aujourd’hui') : ''}
+lib/views/panels.dart:58	${reminders.length} ${T('rappel(s) actif(s)')}${s.notificationsEnabled ? '' : T(' — notifications désactivées')}
+lib/views/panels.dart:312	${timed.length}${T(' activités')}
+lib/views/panels.dart:313	${fmtDur(totalMin)}${T(' planifiées')}
+lib/views/panels.dart:314	${tasks.length}${T(' à faire')}
+lib/views/panels.dart:429	${T('Ce mois-ci : ')}${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(month
+lib/views/panels.dart:468	${T('Supprime tous les événements (sans récurrence) de la semaine du ')}${DateFormat('d MMM', gLocale).format(weekStart)}${T(' et 
+lib/views/panels.dart:478	$n${T(' élément(s) supprimé(s) de la semaine')}
+lib/views/panels.dart:794	${load.eventCount}${T(' créneau(x) · ')}${fmtMin(load.fixedMinutes)}${T(' planifié · ')}
+lib/views/panels.dart:796	${load.isFragmented ? T(' · journée fragmentée') : ''} · ${load.openTaskCount}${T(' tâche(s) ouverte(s)')}
+lib/views/quick_add_bar.dart:96	${created.length}${T(' entrées ajoutées ✓')}
+lib/views/quick_add_bar.dart:98	${T('Ajouté : ')}${T(first.title)} — ${fmtMinutes(first.startMinutes!, store.settings.use24hEffective)}
+lib/views/quick_add_bar.dart:99	${T('Ajouté : ')}${T(first.title)}
+lib/views/settings_view.dart:284	${T('Pays détecté')} : ${T(country)} (${zone.isEmpty ? T('local') : zone})
+lib/views/settings_view.dart:440	${T('Fuseau local du téléphone (')}${localTzName()})
+lib/views/settings_view.dart:724	${aiCallsLeftToday()}${T(' appel(s) restant(s) sur 25 — 100 % gratuit, l’appli fonctionne sans l’IA de toute façon')}
+lib/views/settings_view.dart:744	${T('par défaut : ')}${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'}${T(' (gratuit)')}
+lib/views/settings_view.dart:847	${T('PIN activé')}${s.useBiometric ? T(' + biométrie') : ''}${T(' — modifier ou désactiver')}
+lib/views/settings_view.dart:923	$n${T(' événement(s) importé(s)')}
+lib/views/settings_view.dart:1333	${T('Fuseau local du téléphone (')}${localTzName()})
+lib/views/settings_view.dart:1469	${T('Activée pour ')}${svc.email ?? ''}${T(' — dernier échange : ')}${svc.lastSyncAt != null ? DateFormat('d MMM yyyy HH:mm', gLoc
+lib/views/settings_view.dart:1470	${T('Désactivée — l’app reste 100 % locale. ')}$_status
+lib/views/settings_view.dart:1683	${T('Exporté : ')}$path (${events.length}${T(' événement(s)) ✓')}
+lib/views/settings_view.dart:1698	$added${T(' événement(s) importé(s) ✓ (')}${parsed.length - added}${T(' déjà connus ignorés)')}
+lib/views/settings_view.dart:1822	${tickets.length}${T(' ticket(s) assigné(s) — choisir à importer :')}
+lib/views/settings_view.dart:1864	$added${T(' tâche(s) ajoutée(s) (')}${selected.length - added}${T(' déjà présentes)')}
+lib/views/settings_view.dart:1865	$added${T(' ticket(s) importé(s) dans les tâches ✓')}
+lib/views/shared_event_sheet.dart:111	${dayLabel(e.date, 'EEEE d MMMM')}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!)
+lib/views/tasks_extra_tabs.dart:61	${store.weekTemplates[n]!.length}${T(' événement(s)')}
+lib/views/tasks_extra_tabs.dart:71	$count${T(' événement(s) copiés ✓')}
+lib/views/tasks_sheet.dart:297	${T('Ajouter une tâche « ')}$name »
+lib/views/tasks_sheet.dart:313	$doneCount${T(' tâche(s) accomplie(s) — cochées dans la vue Jour.')}
+lib/views/tasks_sheet.dart:453	$planned${T(' activité(s) planifiée(s)')}
+lib/views/tasks_sheet.dart:454	$done${T(' tâche(s) accomplie(s)')}
+lib/views/tasks_sheet.dart:551	${T('série ')}${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}
+lib/views/week_view.dart:343	« ${T(p.event.title)}${T(' » ajouté au ')}${DateFormat('d MMM', gLocale).format(day)}
+lib/views/week_view.dart:348	« ${T(p.event.title)}${T(' » déplacé au ')}${DateFormat('d MMM', gLocale).format(day)}
+lib/views/week_view.dart:506	${cat != null ? T(cat.name) : T('Sans catégorie')} · ${fmtDur(e.value)}${target > 0 ? ' / ${fmtDur(target)}' : ''}
+lib/views/widgets.dart:365	☑ ${event.subtaskProgress.$1}/${event.subtaskProgress.$2}${T(' sous-tâches')}
+lib/views/widgets.dart:376	${event.attachments.length}${T(' pièce(s) jointe(s) — voir dans la fiche (tap)')}
+lib/views/widgets.dart:381	Rappel ${formatReminder(event.reminderMinutes)}${T(' avant le début')}
+lib/views/widgets.dart:404	${T('Éditer « ')}${T(event.title)} »
+lib/views/widgets.dart:418	${T('Découper « ')}${T(event.title)} »
+lib/views/widgets.dart:438	${created.length}${T(' bloc(s) créé(s) sur les prochains jours ✓')}
+lib/views/widgets.dart:515	Récents
+lib/views/widgets.dart:538	Récents
+lib/views/widgets.dart:539	Travail & études
+lib/views/widgets.dart:541	Récents
+lib/views/widgets.dart:595	${shown.length}${T(' résultat(s) pour « ')}$query »
+lib/views/widgets.dart:904	💾 « $name${T(' » mémorisé dans « ⭐ Mes produits »')}
+lib/views/widgets.dart:930	${items.length}${T(' produit(s) ajouté(s) à la boîte de réception')}${_shop != null ? ' (${_shop!.name})' : ''}
+lib/views/widgets.dart:1189	${T('Ajouter un produit perso à « ')}${_shop!.name} »…
+lib/views/widgets.dart:1524	${T('☑ Sous-tâches ')}${e.subtaskProgress.$1}/${e.subtaskProgress.$2}
+lib/views/widgets.dart:1546	${T('📎 Pièces jointes (')}${e.attachments.length})
+lib/views/widgets.dart:1613	« ${T(e.title)}${T(' » dupliqué dans 7 jours ✓')}
+lib/views/widgets.dart:1734	« $label${T(' » occupe déjà ce créneau (')}${fmtTime(ctx, st, s.use24hEffective)}–${fmtTime(ctx, en, s.use24hEffective)}).\n\n
+lib/views/widgets.dart:1741	${T('OUI — éditer « ')}$label »
+lib/views/year_view.dart:107	${T('tâches ')}$done/${tasks.length}
+lib/views/year_view.dart:108	${T('mois le plus chargé : ')}$busiest ($best)

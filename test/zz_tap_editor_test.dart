@@ -6,12 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// La barre d'actions est scrollable horizontalement (cap 62 % de l'écran) :
+/// on scrolle jusqu'au bouton avant de taper (petits écrans).
+Future<void> tapAction(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(f, 60, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle(const Duration(milliseconds: 200));
+  await tester.tap(f, warnIfMissed: false);
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+}
+
 /// Régression : tap sur une case (vue colonnes / vue calendrier) = fenêtre d'édition
 /// de tâche EN MODAL (on reste dans la vue), PAS la vue jour time-block.
 void main() {
   Future<void> openView(WidgetTester tester, int view) async {
-    await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tapAction(tester, find.byIcon(Icons.dashboard_customize_rounded));
     await tester.tap(find.byKey(ValueKey('view_$view')), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
   }

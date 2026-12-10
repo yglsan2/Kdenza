@@ -1,0 +1,210 @@
+);
+  if (!context.mounted) return false;
+  // pas de magasin enregistré : on propose quand même d’ajouter le produit seul
+  if (store.shops.isEmpty) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title:  Text(T(
+Agenda & temps
+AmberNeon
+AmberNeon — noir + néon ambre
+Ambre
+Animaux
+Ardoise
+Ardoise clair
+Ardoise clair — bleu acier + ardoise
+Ardoise — gris bleuté sombre
+Argent & admin
+Aurore
+Aurore — rose vif + rose profond
+Autre
+Bière
+Bleu
+Blush
+Boissons
+Boulangerie
+Brume
+Brume — gris mauve + violet
+Bébé
+Cacahuètes
+Café
+Carillon
+Champignons
+Charcuterie
+Ciel
+Ciel — bleu ciel + bleu roi
+Clarinette
+Cloche (douce)
+Corail
+Courses & shopping
+Crème
+Crème fraîche
+Crèmerie & œufs
+Crêpe
+Céréales
+Cœurs & symboles
+DarkBlueNeon
+DarkBlueNeon — noir + néon bleu
+Desserts
+Encre
+Entretien de la maison
+Famille & amis
+Flûte
+Flûte de pan
+Forêt
+Forêt — sombre vert sapin
+France métropolitaine
+FreshGreenNeon
+FreshGreenNeon — noir + néon vert menthe
+Fruits
+Fêtes & célébrations
+Goutte d’eau
+Gris
+Guadeloupe
+Guyane
+Gâteau
+Harpe
+HotPinkNeon
+HotPinkNeon — noir + néon rose
+Huile de sésame
+Hygiène & soins
+Jour
+Jour — blanc chaud + violet profond
+La Réunion
+Lagon
+Lagon — turquoise clair + teal profond
+Lavande
+Lilas
+Lilas — lavande vive + violet
+Loisirs & culture
+Légumes
+Maison & tâches
+Marimba
+Martinique
+Mayotte
+Miel
+Miel — ambre clair + orange brûlé
+Minuit
+Minuit — bleu ardoise profond
+Nature & animaux
+Nouvelle-Calédonie
+Néon lilas
+Néon lilas — lavande vif + contour violet
+Néon menthe
+Néon menthe — menthe vive + contour vert
+Néon pêche
+Néon pêche — pêche vive + contour orange
+Océan
+Océan — sombre bleu nuit
+Papier
+Papier — crème + encre bleue
+Personnalisé
+Piano (doux)
+Pizza surgelée
+Poissonnerie
+Polynésie française
+Poudre
+Prairie
+Prairie — vert d’eau + vert sapin
+PurpleNeon
+PurpleNeon — noir profond + néon violet
+Pâtes
+Pêche
+Pêche — abricot + corail
+Quiche surgelée
+Repas & boissons
+Récents
+Saint-Pierre-et-Miquelon
+Santé & sport
+Sauge
+Smileys & réactions
+Snacks & apéro
+Souffle
+Sucré / confiserie
+Sunset
+Sunset — pêche doré + orange
+Surgelés
+Thé
+Travail & études
+Turquoise
+Vert
+Viandes
+Vibraphone
+Violet
+Voyage & transport
+Wallis-et-Futuna
+abricot + corail
+accompagnement de [productName], limitées aux produits qui existent
+/// dans le catalogue (catalogue standard + produits personnalisés des magasins).
+List<String> suggestPairings(String productName, {List<CustomProduct> custom = const []}) {
+  final n = normProduct(productName);
+  if (n.isEmpty) return const [];
+  List<String>? raw;
+  // 1) correspondance exacte (normalisée)
+  for (final e in kProductPairings.entries) {
+    if (normProduct(e.key) == n) {
+      raw = e.value;
+      break;
+    }
+  }
+  // 2) inclusion : on garde la clé la plus longue qui correspond
+  if (raw == null) {
+    var bestLen = 0;
+    for (final e in kProductPairings.entries) {
+      final k = normProduct(e.key);
+      if ((k.contains(n) || n.contains(k)) && k.length > bestLen) {
+        bestLen = k.length;
+        raw = e.value;
+      }
+    }
+  }
+  if (raw == null) return const [];
+  final known = <String>[
+    for (final p in allCatalogProducts) normProduct(p),
+    for (final c in custom) normProduct(c.name),
+  ];
+  return [for (final s in raw) if (known.contains(normProduct(s))) s];
+}
+
+/// Boîte de suggestion : « “Pain” accompagne souvent “Chocolat” — l’ajouter
+/// dans votre magasin habituel (Lidl) ? » (choix du magasin s’il y en a plusieurs).
+/// Ajoute la suggestion à l’inbox si l’utilisateur accepte.
+/// Retourne true si la suggestion a été ajoutée.
+Future<bool> maybeSuggestPairing(
+  BuildContext context,
+  PlannerStore store,
+  String addedProduct, {
+  String? shopId,
+}) async {
+  final customs = [for (final s in store.shops) ...s.customProducts];
+  final suggestions = suggestPairings(addedProduct, custom: customs);
+  if (suggestions.isEmpty || !context.mounted) return false;
+  final suggestion = suggestions.first;
+  SoundService.instance.playUi(
+ambre clair + orange brûlé
+blanc chaud + violet profond
+bleu acier + ardoise
+bleu ardoise profond
+bleu ciel + bleu roi
+crème + encre bleue
+gris bleuté sombre
+gris mauve + violet
+lavande vif + contour violet
+lavande vive + violet
+menthe vive + contour vert
+noir + néon ambre
+noir + néon bleu
+noir + néon rose
+noir + néon vert menthe
+noir profond + néon violet
+pêche doré + orange
+pêche vive + contour orange
+rose vif + rose profond
+sombre bleu nuit
+sombre vert sapin
+turquoise clair + teal profond
+vert d’eau + vert sapin
+Épicerie
+àâäéèêëîôöüûùçœæÿ
+Œufs

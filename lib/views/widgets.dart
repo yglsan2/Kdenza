@@ -1603,7 +1603,7 @@ class _EventDetailSheet extends StatelessWidget {
                           if (hasLink)
                             OutlinedButton.icon(
                               key: const ValueKey('detail_open_link'),
-                              icon: Text(link!.emoji, style: const TextStyle(fontSize: 14)),
+                              icon: Text(link.emoji, style: const TextStyle(fontSize: 14)),
                               label: Text('Ouvrir sur ${link.label}', style: const TextStyle(fontSize: 12)),
                               onPressed: () => Safe.runAsync('link.open', () async {
                                 await launchUrl(Uri.parse(link.url), mode: LaunchMode.externalApplication);
@@ -1853,19 +1853,26 @@ class ViewModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final on = mode == 1;
+    final muted = dark ? Colors.white54 : Colors.black45;
+    final on = mode == 1; // position du pouce : droite = Calendrier
+    // Time Blocking = système PRINCIPAL -> c'est LUI qui est coloré (couleur du thème) ;
+    // Calendrier = décoloré (gris neutre).
+    final curColor = mode == 0 ? accent : muted;
     Widget side(int m, IconData icon, String label) => GestureDetector(
           key: ValueKey('viewmode_$m'),
           onTap: () {
+            if (m == mode) return; // déjà actif : aucun son, aucun changement
             SoundService.instance.playUi('toggle');
             onMode(m);
           },
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 15, color: on == (m == 1) ? accent : (dark ? Colors.white54 : Colors.black45)),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 8.5,
-                    fontWeight: on == (m == 1) ? FontWeight.w800 : FontWeight.w500,
-                    color: on == (m == 1) ? accent : (dark ? Colors.white54 : Colors.black45))),
+            Icon(icon, size: 15, color: on == (m == 1) ? curColor : muted),
+            // en mode compact (menu) : icône seule, pour gagner de la place
+            if (!compact)
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 8.5,
+                      fontWeight: on == (m == 1) ? FontWeight.w800 : FontWeight.w500,
+                      color: on == (m == 1) ? curColor : muted)),
           ]),
         );
     return FittedBox(
@@ -1874,6 +1881,12 @@ class ViewModeSwitch extends StatelessWidget {
         side(0, Icons.grid_view, T('Time Blocking')),
         Switch(
           value: on,
+          // value=false (Time Blocking, pouce à gauche) -> coloré accent ;
+          // value=true (Calendrier, pouce à droite) -> gris neutre.
+          inactiveThumbColor: accent,
+          inactiveTrackColor: accent.withValues(alpha: 0.45),
+          activeThumbColor: muted,
+          activeTrackColor: muted.withValues(alpha: 0.35),
           onChanged: (v) {
             SoundService.instance.playUi('toggle');
             onMode(v ? 1 : 0);

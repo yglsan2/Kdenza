@@ -1,0 +1,2252 @@
+lib/dev_jargon.dart:2	informaticien » (optionnel, activable dans les
+// réglages) : jargon + emojis par métier — Dev, DevOps, AdminSys.
+// Uti
+lib/dev_jargon.dart:22	Écrire les tests
+lib/dev_jargon.dart:27	Documenter l’API
+lib/dev_jargon.dart:29	Idée / spike
+lib/dev_jargon.dart:30	Bug incompréhensible
+lib/dev_jargon.dart:31	Ça passe les tests
+lib/dev_jargon.dart:37	Déployer sur Kubernetes
+lib/dev_jargon.dart:40	Rollback nécessaire
+lib/dev_jargon.dart:41	Surveiller les métriques
+lib/dev_jargon.dart:42	Extinction d’incident
+lib/dev_jargon.dart:43	Redéployer le service
+lib/dev_jargon.dart:46	Mise à l’échelle (scale)
+lib/dev_jargon.dart:47	Tests d’intégration infra
+lib/dev_jargon.dart:49	Mettre à jour la stack
+lib/dev_jargon.dart:50	Déploiement réussi
+lib/dev_jargon.dart:55	Poste utilisateur à dépanner
+lib/dev_jargon.dart:56	Réinitialiser un mot de passe
+lib/dev_jargon.dart:57	Problème réseau
+lib/dev_jargon.dart:58	Sauvegarde à vérifier
+lib/dev_jargon.dart:60	Créer un compte utilisateur
+lib/dev_jargon.dart:61	Mise à jour sécurité / patch
+lib/dev_jargon.dart:63	L’imprimante fait des siennes
+lib/dev_jargon.dart:64	Poste / serveur à redémarrer
+lib/dev_jargon.dart:65	Audit des accès
+lib/dev_jargon.dart:69	Système nominal
+lib/dev_jargon.dart:80	Négocier le cachet
+lib/dev_jargon.dart:81	Répét / répétition
+lib/dev_jargon.dart:83	Entrée (guichet)
+lib/dev_jargon.dart:84	Première partie / showcase
+lib/dev_jargon.dart:89	Contrat signé
+lib/dev_jargon.dart:113	UI des réglages.
+String infoPackLabel(int pack) => switch (clampInfoPack(pack)) {
+      1 => 
+lib/emojis.dart:2	emojis de Kdenza, organisée par catégories avec filtre à puces
+// ET recherche par mots-clés (français) — indispensable 
+lib/emojis.dart:12	Travail & études
+lib/emojis.dart:36	Santé & sport
+lib/emojis.dart:52	Maison & tâches
+lib/emojis.dart:57	Fêtes & célébrations
+lib/emojis.dart:70	Smileys & réactions
+lib/emojis.dart:75	Cœurs & symboles
+lib/emojis.dart:154	ménage
+lib/emojis.dart:284	trophée
+lib/emojis.dart:329	[àâä]
+lib/emojis.dart:330	[éèêë]
+lib/emojis.dart:332	[òôö]
+lib/emojis.dart:333	[ùûü]
+lib/emojis.dart:334	[ç]
+lib/emojis.dart:360	un emoji en TÊTE de chaîne.
+///
+/// On n
+lib/engine.dart:4	ancien projet Ezenda :
+/// prochain créneau, temps libre restant, charge de la journée, top tâches.
+/// 100 % local et d
+lib/engine.dart:10	accueil (« 3 prochains blocs »). Pur et testable.
+List<PlannerEvent> nextTimedEventsAfter(DateTime now, List<PlannerEven
+lib/engine.dart:90	une journée donnée, d
+lib/engine.dart:181	au moins [durationMinutes],
+/// entre [startHour] h et [endHour] h, sur [daysAhead] jours à partir de [from].
+/// 100 % 
+lib/engine.dart:234	appuyant sur
+/// les catégories existantes (Pro, Perso, Famille, Santé, Loisirs, Divers…).
+/// Retourne null si rien ne 
+lib/engine.dart:252	],
+  };
+  String? bestId;
+  var bestScore = 0;
+  for (final c in categories) {
+    final cn = norm(c.name);
+    final ke
+lib/engine.dart:272	il soit toujours cohérent avec la grille : heure aimantée, dans les
+/// bornes de la journée, fin > début, catégorie dev
+lib/engine.dart:278	Nouvelle entrée
+lib/export.dart:31	,
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(heig
+lib/home_widget.dart:13	écran d
+lib/home_widget.dart:22	;
+    final buf = StringBuffer();
+    // « 3 prochains blocs » : les 3 prochains créneaux horaires à venir
+    final upc
+lib/log.dart:7	est envoyé sur le réseau).
+/// En release, seuls warn et error sont affichés pour alléger la console.
+/// ==============
+lib/main.dart:41	affiche un écran de crash,
+  // tout est logué et l
+lib/main.dart:60	état
+  // (debounced dans RealtimeService ; syncNow fait le last-write-wins).
+  RealtimeService.instance.onRemoteChange 
+lib/main.dart:62	, () => SyncService.instance.syncNow(
+        exportState: () => store.exportBackup(),
+        importState: (raw) => sto
+lib/main.dart:68	, () => DevSyncService.instance.start(store));
+  // Invitations .ics reçues depuis Gmail/Outlook/Mail (« Ouvrir avec Kde
+lib/main.dart:70	, () => initIcsSharing());
+  // Callback « son en échec » : on logue seulement, aucun message intrusif —
+  // un son qui
+lib/main.dart:75	accueil Android : rafraîchi à chaque changement du store
+  // (activable/désactivable dans les réglages). Le widget ne d
+lib/main.dart:83	heure
+  // « maintenant » et les 3 prochains blocs restent à jour même app fermée.
+  Timer.periodic(const Duration(minut
+lib/main.dart:86	, () {
+      if (store.settings.widgetEnabled) updateHomeWidget();
+    }, quiet: true);
+  });
+  // Sauvegarde garantie à
+lib/main.dart:91	écriture du store est vidé proprement (pas de perte de données).
+  WidgetsBinding.instance.addObserver(_StoreFlusher());
+lib/main.dart:221	année)
+  bool _inboxOpen = false; // panneau latéral « boîte de réception »
+  /// Fil d
+lib/main.dart:224	on est et de revenir en arrière en touchant une étape.
+  final List<int> _trail = [0];
+  // clé du Scaffold : permet d
+lib/main.dart:227	il construit)
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Navigation centralisée.
+  /// - simple changemen
+lib/main.dart:232	Ariane est remis à zéro sur cette vue
+  ///   (changer d
+lib/main.dart:235	année…) : [drill] = true → on empile dans le fil
+  ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
+  v
+lib/main.dart:265	Ariane : on y retourne en tronquant le fil.
+  void _goToAncestor(int i) {
+    if (!_trail.contains(i)) return;
+    setSt
+lib/main.dart:330	agenda classique
+      s.acalendarMode
+          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
+         
+lib/main.dart:350	appui (léger scale + halo lumineux) via [Pressable].
+    // Boîte de taille FIXE 44×44 centrée pour que TOUS les boutons
+lib/main.dart:399	accent du thème (effet « uni », façon néon).
+        // HAUTEUR FIXE 44 px = même hauteur que les boutons de l
+lib/main.dart:401	encadré est aligné avec tous les autres.
+        title: Container(
+          key: const ValueKey(
+lib/main.dart:403	),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration
+lib/main.dart:421	encart — plus jamais
+                  // de « K » ou de « a » rogné (le PNG fait 1255×55, très large)
+                 
+lib/main.dart:464	estompe sur les côtés)
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1.5),
+          chi
+lib/main.dart:486	agenda + zoom jours + focus) sous un même bouton parlant.
+          PopupMenuButton<String>(
+            tooltip: T(
+lib/main.dart:488	),
+            icon: const Icon(Icons.dashboard_customize_rounded), // logo très parlant : tableau de bord personnalisab
+lib/main.dart:491	)) {
+                final i = int.parse(v.substring(5));
+                _goTo(i); // met à jour la page + le fil d
+lib/main.dart:521	), // clé stable pour les tests (évite les ambiguïtés de texte)
+                    value: 
+lib/main.dart:522	,
+                    child: Row(children: [
+                      Icon(_viewIcons[i], size: 20, color: _index == i ? ac
+lib/main.dart:534	,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    
+lib/main.dart:542	),
+                // libellés dynamiques : ils suivent le 1er jour de semaine choisi dans les réglages
+                
+lib/main.dart:546	,
+                    child: Row(children: [
+                      if (store.settings.daySpan == span) Icon(Icons.check,
+lib/main.dart:567	, () => showRemindersSheet(context), context: context),
+          ),
+          // 🍽️ menus de la semaine (Matin / Midi /
+lib/main.dart:573	, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MenusView(
+                  onClose: () => Navigat
+lib/main.dart:589	, _toggleInbox, context: context),
+          ),
+          // drapeau de langue, décalé à droite juste avant le bouton d
+lib/main.dart:638	:
+                    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsVi
+lib/main.dart:758	ouvre en tiroir
+      endDrawer: InboxPanel(onClose: () {
+        setState(() => _inboxOpen = false);
+        Navigator.
+lib/main.dart:769	app — le CHEMIN de navigation uniquement
+/// (drill-downs : « Semaine › Jour », « Année › Agenda »). Un simple changemen
+lib/main.dart:771	y est pas enregistré.
+///
+/// Aspect « app bien pensée » : bouton ‹ retour à gauche (dépile), étapes
+/// ancêtres en con
+lib/main.dart:775	est « vous êtes ici »), séparateurs ›.
+class _BreadcrumbBar extends StatelessWidget {
+  const _BreadcrumbBar({
+    super
+lib/main.dart:846	,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isCurrent ? null : () => onTapAn
+lib/models.dart:2	un événement.
+enum RecurrenceFreq { none, daily, weekly, monthly, yearly }
+
+/// Mode de récurrence mensuelle : le même j
+lib/models.dart:63	: count,
+    };
+  }
+
+  factory Recurrence.fromJson(Map<String, dynamic> j) {
+    return Recurrence(
+      // tolérant au
+lib/models.dart:110	app par défaut ; sinon nom dans availableSounds
+
+  Category copyWith({String? name, int? color, String? sound}) =>
+     
+lib/models.dart:154	occurrence de référence
+    this.startMinutes,
+    this.endMinutes,
+    this.categoryId,
+    this.recurrence = const Rec
+lib/models.dart:161	,
+    this.customColor, // couleur propre à l
+lib/models.dart:164	un jour à l
+lib/models.dart:171	appel visio
+  });
+
+  final String id;
+  final String title;
+  final DateTime date;
+  final int? startMinutes; // minutes
+lib/models.dart:291	] as String?,
+        // tolérant : les événements enregistrés avant l
+lib/models.dart:293	ont pas la clé 
+lib/models.dart:293	 → liste vide, aucune migration nécessaire.
+        subtasks: ((j[
+lib/models.dart:294	] as List?) ?? const [])
+            .map((s) => SubTask.fromJson(s as Map<String, dynamic>))
+            .toList(),
+   
+lib/models.dart:298	] as List?) ?? const []).map((e) => e as String).toList(),
+        // tolérant : lien visio / tampon ajoutés après coup 
+lib/models.dart:301	] as bool? ?? false,
+      );
+  }
+}
+
+/// Sous-tâche d
+lib/models.dart:327	 : s.profileNameMoi.trim());
+
+/// Formate un délai de rappel (en minutes) en texte humain :
+/// null/0 → « Aucun », 90 →
+lib/models.dart:340	);
+}
+
+/// Note libre « à ne pas oublier », sans date.
+class NoteItem {
+  const NoteItem({required this.id, required this
+lib/models.dart:367	] as String),
+      );
+  }
+}
+
+/// Magasin / enseigne pour les listes de courses (façon Noublipo) :
+/// nom + pastille de
+lib/models.dart:383	), null = non classé
+
+  CustomProduct copyWith({String? name, String? emoji, int? color, String? category}) => CustomPro
+lib/models.dart:400	] as String?,
+      );
+}
+
+/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon Noublipo.
+
+lib/models.dart:424	] as List?) ?? const []).map((e) => InboxItem.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+}
+
+class ShopStore
+lib/models.dart:453	] as num?)?.toInt() ?? 0xFF607D8B,
+        // tolérant : les magasins enregistrés avant les produits perso n
+lib/models.dart:460	agenda.
+/// Peut être rattaché à un magasin ([shopId]) et/ou récurrent (hebdo).
+class InboxItem {
+  const InboxItem({req
+lib/models.dart:471	événement)
+
+  Map<String, dynamic> toJson() => {
+        
+lib/models.dart:489	] as bool? ?? false,
+      // tolérant : éléments enregistrés avant les produits personnalisés
+      emoji: j[
+lib/models.dart:492	] as num?)?.toInt(),
+    );
+  }
+}
+
+/// Données d
+lib/models.dart:498	inbox à retirer au dépôt.
+class DragPayload {
+  const DragPayload(this.event, {this.inboxId});
+
+  final PlannerEvent eve
+lib/models.dart:506	est verrouillé.
+class PlannerSettings {
+  const PlannerSettings({
+    this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
+ 
+lib/models.dart:518	 = police système
+    this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
+    this.useBiome
+lib/models.dart:527	,
+    this.adaptiveText = true, // texte vertical si le bloc est trop étroit
+    this.carryOverTasks = false, // reporte
+lib/models.dart:534	éditeur)
+    this.uiSoundVolume = 0.35, // volume des sons d
+lib/models.dart:538	Invité
+lib/models.dart:539	invité : adresse
+    this.invitePhone = 
+lib/models.dart:540	, // téléphone
+    this.inviteBirthdate, // date de naissance 
+lib/models.dart:541	 (null = non renseignée) → anniversaire 🎂 auto
+    this.inviteNotes = 
+lib/models.dart:558	ajoutent dans lib/i18n.dart
+    this.acalendarMode = false, // true = style calendrier classique sur TOUTES les vues (se
+lib/models.dart:560	, // planning affiché : 
+lib/models.dart:561	, // thème nommé (voir Palette.appThemes) ; 
+lib/models.dart:561	 = couleurs manuelles
+    this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
+    this.e
+lib/models.dart:565	 = fuseau local du téléphone
+    this.widgetEnabled = true, // widget d
+lib/models.dart:566	accueil Android (agenda du jour)
+    this.infoPack = 0, // pack jargon : 0 = off, 1 = Dev, 2 = DevOps, 3 = AdminSys, 4 =
+lib/models.dart:575	à api.mistral.ai
+    this.alarmSoundMode = 
+lib/models.dart:604	interface tactiles (clic, swipe, drop…) — assets/sfx/*.mp3
+  final String uiSoundTheme; // dossier du thème sonore d
+lib/models.dart:618	urgence
+  final String moiNotes; // notes libres sur soi
+  final bool notificationsEnabled;
+  final bool vibrate;
+  fina
+lib/models.dart:628	
+  final List<TimeMarker> markers;
+  final String locale;
+  final bool acalendarMode; // style calendrier classique sur 
+lib/models.dart:637	heure du téléphone est fausse).
+  final int clockOffsetMinutes;
+  /// Fuseau horaire IANA choisi (
+lib/models.dart:639	 = fuseau local du téléphone).
+  final String timeZoneName;
+  final bool aiEnabled;
+  final String aiProvider; // 
+lib/models.dart:642	
+  final String aiModel; // vide = défaut du fournisseur
+  final int aiCallsToday;
+  final String aiCallsDate;
+  final S
+lib/models.dart:646	à cette heure (429)
+  final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
+  final String alar
+lib/models.dart:654	inbox
+
+  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
+  int weekdayColor(int weekday)
+lib/models.dart:780	Invité
+lib/models.dart:920	France métropolitaine
+lib/models.dart:925	interface activés par défaut
+        // migrations v13/v16 : défaut « doux » (classique synthétisé HQ, 100 % libre) ;
+  
+lib/models.dart:936	Invité
+lib/models.dart:987	heure.
+///
+/// Ne PAS utiliser `d.add(Duration(days: n))` pour des dates au jour près :
+/// le 25 octobre (fin du DST, j
+lib/models.dart:1054	une plage de jours façon « lun–ven » (noms courts, depuis le 1er jour configuré).
+String spanLabel(int span, int startOf
+lib/models.dart:1056	).toLowerCase();
+  // 2024-01-01 = lundi (weekday 1) : DateTime(2024,1,wd) avec wd = 1..7 → lundi..dimanche
+  int wd(int
+lib/models.dart:1069	;
+  }
+}
+
+/// Numéro de semaine ISO 8601.
+int isoWeekNumber(DateTime date) {
+  final monday = startOfWeekFor(date, 1);
+  
+lib/palette.dart:8	utilisateur peut modifier chaque jour dans les réglages.
+  static const defaultWeekdayColors = <int>[
+    0xFF7C3AED, //
+lib/palette.dart:36	,
+  };
+
+  /// Variantes sombres des thèmes de page : fond noir profond façon Aviniti,
+  /// avec une très légère teinte 
+lib/palette.dart:72	,
+  };
+
+  /// Couleurs de catégories proposées (pastels Wickely).
+  static const categoryColors = <int>[
+    0xFF6FA8DC,
+lib/palette.dart:84	app (fond + accent + mode sombre + néon).
+class AppThemeDef {
+  const AppThemeDef({required this.name, required this.dar
+lib/palette.dart:95	emploi. « perso » = couleurs réglées à la main (page/accent).
+///
+/// Les thèmes CLAIRS sont volontairement colorés et b
+lib/palette.dart:106	, dark: true, page: 0xFF0B0F14, accent: 0xFF94A3B8),
+  // Déclinaisons « néon sombre »
+  
+lib/palette.dart:111	, dark: true, page: 0xFF0C0803, accent: 0xFFFBBF24, neon: true),
+  // ===== Thèmes clairs colorés (bien distincts les un
+lib/palette.dart:120	, dark: false, page: 0xFFE3E9F2, accent: 0xFF334155),
+  // Équivalents « néon clair » (contour coloré sur fond pastel vi
+lib/palette.dart:124	, dark: false, page: 0xFFFFE7D6, accent: 0xFFFB923C, neon: true),
+  // Variantes historiques (clés conservées pour ne pa
+lib/palette.dart:129	, dark: false, page: 0xFFEDEBF2, accent: 0xFF9333EA),
+};
+
+/// Thème effectivement appliqué (nommé, ou « perso » depuis l
+lib/palette.dart:155	Personnalisé
+lib/products_catalog.dart:18	Pêche
+lib/products_catalog.dart:18	Pastèque
+lib/products_catalog.dart:19	Clémentine
+lib/products_catalog.dart:20	Mûre
+lib/products_catalog.dart:22	Châtaigne
+lib/products_catalog.dart:27	Légumes
+lib/products_catalog.dart:30	Céleri
+lib/products_catalog.dart:30	Céleri-rave
+lib/products_catalog.dart:30	Épinards
+lib/products_catalog.dart:32	Échalote
+lib/products_catalog.dart:32	Mâche
+lib/products_catalog.dart:36	Tomate cœur de bœuf
+lib/products_catalog.dart:37	Salade composée
+lib/products_catalog.dart:37	Crudités
+lib/products_catalog.dart:41	Cèpe
+lib/products_catalog.dart:43	Champignons séchés
+lib/products_catalog.dart:43	Champignons émincés
+lib/products_catalog.dart:46	Crèmerie & œufs
+lib/products_catalog.dart:47	Lait demi-écrémé
+lib/products_catalog.dart:47	Lait écrémé
+lib/products_catalog.dart:49	Crème fraîche
+lib/products_catalog.dart:49	Crème liquide
+lib/products_catalog.dart:49	Crème épaisse
+lib/products_catalog.dart:51	Comté
+lib/products_catalog.dart:51	Chèvre
+lib/products_catalog.dart:52	Râpé
+lib/products_catalog.dart:52	Lait concentré
+lib/products_catalog.dart:53	Lait végétal
+lib/products_catalog.dart:54	Œufs
+lib/products_catalog.dart:56	Gruyère
+lib/products_catalog.dart:56	Kéfir
+lib/products_catalog.dart:56	Yaourt à boire
+lib/products_catalog.dart:59	Viande hachée
+lib/products_catalog.dart:59	Bœuf
+lib/products_catalog.dart:60	Côte de bœuf
+lib/products_catalog.dart:60	Entrecôte
+lib/products_catalog.dart:60	Rôti
+lib/products_catalog.dart:61	Steak haché
+lib/products_catalog.dart:63	Côtelette
+lib/products_catalog.dart:64	Épaule
+lib/products_catalog.dart:65	Bœuf bourguignon
+lib/products_catalog.dart:65	Rôti de porc
+lib/products_catalog.dart:65	Côte de porc
+lib/products_catalog.dart:70	Pâté
+lib/products_catalog.dart:72	Jambon ibérique
+lib/products_catalog.dart:73	Saucisse sèche
+lib/products_catalog.dart:74	Jambon supérieur
+lib/products_catalog.dart:74	Blanc de poulet tranché
+lib/products_catalog.dart:78	Saumon fumé
+lib/products_catalog.dart:81	Pavé de saumon
+lib/products_catalog.dart:82	Poisson pané
+lib/products_catalog.dart:82	Bâtonnets de poisson
+lib/products_catalog.dart:85	Flûte
+lib/products_catalog.dart:86	Brioche tressée
+lib/products_catalog.dart:87	Pain aux céréales
+lib/products_catalog.dart:91	Crêpe
+lib/products_catalog.dart:95	Eau minérale
+lib/products_catalog.dart:95	Eau pétillante
+lib/products_catalog.dart:108	Huile de sésame
+lib/products_catalog.dart:111	Concentré de tomates
+lib/products_catalog.dart:112	Épices
+lib/products_catalog.dart:115	Snacks & apéro
+lib/products_catalog.dart:116	Cacahuètes
+lib/products_catalog.dart:117	Cacahuètes grillées
+lib/products_catalog.dart:134	Barre chocolatée
+lib/products_catalog.dart:135	Sablés
+lib/products_catalog.dart:136	Barres céréalières
+lib/products_catalog.dart:138	Surgelés
+lib/products_catalog.dart:140	Bâtonnet glacé
+lib/products_catalog.dart:140	Ben & Jerry’s
+lib/products_catalog.dart:140	Légumes surgelés
+lib/products_catalog.dart:140	Frites surgelées
+lib/products_catalog.dart:141	Petits pois surgelés
+lib/products_catalog.dart:141	Épinards surgelés
+lib/products_catalog.dart:141	Brocolis surgelés
+lib/products_catalog.dart:141	Plats préparés
+lib/products_catalog.dart:142	Pizza surgelée
+lib/products_catalog.dart:142	Lasagnes surgelées
+lib/products_catalog.dart:142	Quiche surgelée
+lib/products_catalog.dart:143	Poisson pané surgelé
+lib/products_catalog.dart:143	Steak haché surgelé
+lib/products_catalog.dart:144	Pâte feuilletée
+lib/products_catalog.dart:144	Fruits surgelés
+lib/products_catalog.dart:144	Framboises surgelées
+lib/products_catalog.dart:144	Pain surgelé
+lib/products_catalog.dart:145	Viennoiseries surgelées
+lib/products_catalog.dart:145	Parmentier surgelé
+lib/products_catalog.dart:147	Hygiène & soins
+lib/products_catalog.dart:148	Après-shampoing
+lib/products_catalog.dart:149	Brosse à dents
+lib/products_catalog.dart:149	Déodorant
+lib/products_catalog.dart:149	Déodorant spray
+lib/products_catalog.dart:150	Mousse à raser
+lib/products_catalog.dart:150	Après-rasage
+lib/products_catalog.dart:150	Crème hydratante
+lib/products_catalog.dart:150	Crème solaire
+lib/products_catalog.dart:151	Après-soleil
+lib/products_catalog.dart:152	Serviettes hygiéniques
+lib/products_catalog.dart:153	Sérum
+lib/products_catalog.dart:153	Démaquillant
+lib/products_catalog.dart:157	Détachant
+lib/products_catalog.dart:157	Sel régénérant
+lib/products_catalog.dart:158	Éponge
+lib/products_catalog.dart:158	Éponges
+lib/products_catalog.dart:159	Détartrant
+lib/products_catalog.dart:160	Désinfectant
+lib/products_catalog.dart:160	Déboucheur WC
+lib/products_catalog.dart:160	Désodorisant
+lib/products_catalog.dart:160	Bougie parfumée
+lib/products_catalog.dart:161	Sacs congélation
+lib/products_catalog.dart:162	Gants ménagers
+lib/products_catalog.dart:162	Serpillière
+lib/products_catalog.dart:167	Pâtée chien
+lib/products_catalog.dart:167	Pâtée chat
+lib/products_catalog.dart:168	Pâtée chaton
+lib/products_catalog.dart:168	Litière
+lib/products_catalog.dart:168	Litière agglomérante
+lib/products_catalog.dart:168	Litière végétale
+lib/products_catalog.dart:169	Sable litière
+lib/products_catalog.dart:170	Arbre à chat
+lib/products_catalog.dart:170	Fontaine à eau
+lib/products_catalog.dart:170	Os à mâcher
+lib/products_catalog.dart:173	Bébé
+lib/products_catalog.dart:174	Lait 1er âge
+lib/products_catalog.dart:174	Lait 2e âge
+lib/products_catalog.dart:174	Lait 3e âge
+lib/products_catalog.dart:176	Lingettes bébé
+lib/products_catalog.dart:176	Lingettes bébé sensitive
+lib/products_catalog.dart:176	Crème pour le change
+lib/products_catalog.dart:177	Eau nettoyante bébé
+lib/products_catalog.dart:177	Tétine
+lib/products_catalog.dart:177	Petit pot légumes
+lib/products_catalog.dart:178	Compotes bébé
+lib/products_catalog.dart:178	Gourdes bébé
+lib/products_catalog.dart:178	Céréales bébé
+lib/products_catalog.dart:178	Biscuits bébé
+lib/products_catalog.dart:179	Shampoing bébé
+lib/products_catalog.dart:179	Bain bébé
+lib/products_catalog.dart:179	Huile bébé
+lib/products_catalog.dart:179	Coton bébé
+lib/products_catalog.dart:189	un produit saisi librement en cherchant le produit du
+/// catalogue le plus proche (nom normalisé), ex. «Pommes» -> 
+lib/product_suggestions.dart:19	Pâtes
+lib/product_suggestions.dart:21	Pizza surgelée
+lib/product_suggestions.dart:22	Céréales
+lib/product_suggestions.dart:25	Œufs
+lib/product_suggestions.dart:26	Café
+lib/product_suggestions.dart:27	Thé
+lib/product_suggestions.dart:33	Café
+lib/product_suggestions.dart:35	Crème fraîche
+lib/product_suggestions.dart:36	Crème fraîche
+lib/product_suggestions.dart:37	Huile de sésame
+lib/product_suggestions.dart:38	Quiche surgelée
+lib/product_suggestions.dart:39	Crème fraîche
+lib/product_suggestions.dart:40	Crêpe
+lib/product_suggestions.dart:42	Gâteau
+lib/product_suggestions.dart:42	Crème fraîche
+lib/product_suggestions.dart:43	Céréales
+lib/product_suggestions.dart:47	Bière
+lib/product_suggestions.dart:47	Cacahuètes
+lib/product_suggestions.dart:53	àâäéèêëîôöüûùçœæÿ
+lib/product_suggestions.dart:62	accompagnement de [productName], limitées aux produits qui existent
+/// dans le catalogue (catalogue standard + produits
+lib/product_suggestions.dart:108	);
+  if (!context.mounted) return false;
+  // pas de magasin enregistré : on propose quand même d’ajouter le produit seu
+lib/recurrence.dart:3	un événement dans [rangeStart]..[rangeEnd] inclus.
+///
+/// Implémentation simple et sûre : on balaie jour par jour depui
+lib/recurrence.dart:6	à la fin de la plage (bornée), en testant
+/// chaque jour avec [matchesOn]. Évite toute boucle infinie.
+List<DateTime> o
+lib/recurrence.dart:18	heure (25 h ce jour-là).
+  for (var cursor = start; !cursor.isAfter(rangeEndDay); cursor = DateTime(cursor.year, cursor.
+lib/safe.dart:9	utilisateur**. Toute erreur est
+///  1. loguée en console via [log] (avec stack trace),
+///  2. absorbée : l
+lib/safe.dart:22	opération X
+lib/safe.dart:31	exécution « sans panique ».
+class Safe {
+  Safe._();
+
+  /// Message affiché à l
+lib/safe.dart:37	Cette fonction a rencontré un souci — le reste de l’app continue de fonctionner.
+lib/safe.dart:52	, e, st);
+      _snack(context, quiet);
+    } finally {
+      // rien à nettoyer ici, mais le bloc finally garantit la s
+lib/safe.dart:76	on veut rendre indestructibles.
+  static VoidCallback wrap(String what, void Function() fn, {BuildContext? context, bool
+lib/safe.dart:98	écran rouge de debug — elle est loguée et absorbée.
+///
+/// À appeler une seule fois, au tout début de `main()`.
+void in
+lib/safe.dart:111	app ne plante pas
+  };
+  // Widget de secours si un sous-arbre entier échoue au build : on affiche
+  // un bandeau discr
+lib/sounds.dart:7	app : petits WAV synthétisés localement
+/// (assets/sounds/*.wav), aucun son externe, désactivable dans les réglages.
+//
+lib/sounds.dart:31	un élément (whoosh métal)
+/// - drop    : dépose d
+lib/sounds.dart:33	un élément
+/// - confirm : validation / coche
+/// - tick    : minuteur (tic-tac)
+/// - error   : action refusée
+const ui
+lib/sounds.dart:46	,
+};
+
+/// Thèmes sonores d
+lib/sounds.dart:54	Néon / Sci-Fi
+lib/sounds.dart:55	Mécanique
+lib/sounds.dart:56	Papier / cartonné
+lib/sounds.dart:58	Gadget / électrique
+lib/sounds.dart:60	Boîte à musique / vintage
+lib/sounds.dart:61	Doux (synthétique classique)
+lib/sounds.dart:62	Rétro 8-bit (synthétique)
+lib/sounds.dart:63	instrument
+  // (standard UI sound design : one-shot percussif par interaction, jamais
+  // de mélodie) — clic = note ai
+lib/sounds.dart:71	,
+  // Thèmes issus des packs gratuits téléchargés (Kenney = CC0, JDSherbert = gratuit) :
+  // sons réels de bibliothèqu
+lib/sounds.dart:79	,
+};
+
+class SoundService {
+  SoundService._();
+  static final SoundService instance = SoundService._();
+  AudioPlayer? _
+lib/sounds.dart:89	app.
+  void Function(String name)? onPlayed;
+
+  /// Callback appelé quand un son échoue (asset absent, codec indisponibl
+lib/sounds.dart:93	en servir pour logger, afficher un retour discret, basculer
+  /// de thème… sans jamais bloquer l
+lib/sounds.dart:110	, () => onError?.call(name, e), quiet: true);
+      return false;
+    } finally {
+      // point de nettoyage : rien à l
+lib/sounds.dart:119	exception qui fuit.
+  Future<void> play([String? name]) async {
+    final String n;
+    try {
+      final s = store.sett
+lib/sounds.dart:127	play: réglages illisibles, son ignoré
+lib/sounds.dart:136	, 0.6); // repli sûr
+    }
+  }
+
+  String? _lastUiName; // anti-double : même son dans les 90 ms = un seul joue
+  DateTim
+lib/sounds.dart:159	est pas encore init (tests)
+      if (!s.soundEnabled || !s.uiSoundsEnabled) return;
+      if (!uiSounds.containsKey(nam
+lib/sounds.dart:164	) return; // thème « aucun son » demandé explicitement
+      vol = s.uiSoundVolume.clamp(0.0, 1.0); // volume réglable (
+lib/sounds.dart:168	, () => onError?.call(name, e), quiet: true);
+      return;
+    }
+    // anti-double : un appui déclenche parfois deux a
+lib/store.dart:17	app (initialisé dans main.dart).
+late PlannerStore store; // réassignable dans les tests
+
+/// ==========================
+lib/store.dart:23	app utilise appNowFor(settings)
+/// à la place de appNowFor(settings) pour rester cohérente avec l
+lib/store.dart:25	heure locale du téléphone.
+/// ============================================================================
+DateTime app
+lib/store.dart:35	, e);
+    return DateTime.now().add(Duration(minutes: s.clockOffsetMinutes)); // repli brut (évite la récursion)
+  }
+}
+
+
+lib/store.dart:41	est pas encore initialisé
+/// (tests unitaires avec un store local, démarrage très précoce).
+DateTime appNow() {
+  try {
+lib/store.dart:66	Santé
+lib/store.dart:77	état (importBackup…) attendent [ready] d
+lib/store.dart:78	écraser l
+lib/store.dart:98	agenda)
+  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon Noublipo)
+  /// Menus de la se
+lib/store.dart:100	:…} (vide = RAS)
+  final Map<String, Map<String, String>> weekMenus = {};
+  /// Recettes/produits favoris : « emoji|nom|
+lib/store.dart:118	autre appareil).
+  final Map<String, List<PlannerEvent>> sharedByOwner = {};
+
+  /// Occurrences partagées d
+lib/store.dart:134	un propriétaire et notifie l
+lib/store.dart:140	un événement partagé, null si inconnu.
+  String? sharedOwnerOf(String eventId) {
+    for (final en in sharedByOwner.entr
+lib/store.dart:150	événements réellement ajoutés.
+  Future<int> importIcsEvents(List<PlannerEvent> parsed) async {
+    var added = 0;
+    f
+lib/store.dart:161	;
+  PlannerSettings settings = const PlannerSettings();
+  bool loaded = false;
+  bool lockRequested = false; // « Verrou
+lib/store.dart:257	load: stockage illisible (JSON invalide), données ignorées
+lib/store.dart:260	load: échec inattendu du chargement
+lib/store.dart:262	il arrive : valeurs par défaut + flag + notification de l
+lib/store.dart:267	);
+    }
+    // post-chargement (hors try : ne doit jamais empêcher le démarrage)
+    try {
+      // tâches non cochées 
+lib/store.dart:275	load: post-traitement (report tâches / rappels)
+lib/store.dart:279	écriture : les modifications rapprochées (drag de bloc, sliders,
+  /// cases cochées en rafale…) sont coalescées en UNE 
+lib/store.dart:285	app via
+  /// le cycle de vie, et utilisable par les tests) : annule le debounce en cours.
+  Future<void> flush() async 
+lib/store.dart:338	_save: échec d’écriture (state conservé en mémoire)
+lib/store.dart:341	, e, st);
+    } finally {
+      // rien à libérer ici (SharedPreferences est stateless), bloc présent pour la méthode
+  
+lib/store.dart:349	affichage).
+  Category? categoryOf(PlannerEvent e) {
+    for (final c in categories) {
+      if (c.id == e.categoryId) r
+lib/store.dart:357	abord
+  /// par heure, puis tâches non cochées, puis cochées.
+  List<PlannerEvent> eventsOn(DateTime day) {
+    final d 
+lib/store.dart:417	empêche pas
+  /// l
+lib/store.dart:418	UI reste cohérente).
+  Future<void> addEvent(PlannerEvent e) async {
+    try {
+      events.add(e);
+      _rememberTitle
+lib/store.dart:429	état réel du store
+      notifyListeners();
+    }
+  }
+
+  /// Met à jour un événement existant (même id) : reprogramme le
+lib/store.dart:446	, err, st);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  // ---------------------------------------------------
+lib/store.dart:459	,
+      text: t,
+      createdAt: appNowFor(settings),
+      shopId: shopId,
+      recurring: recurring,
+      emoji: em
+lib/store.dart:478	, name: n, emoji: emoji, color: color);
+    shops[i] = shop.copyWith(customProducts: [...shop.customProducts, p]);
+    a
+lib/store.dart:517	,
+      name: n,
+      emoji: emoji,
+      color: color,
+      category: category,
+    ));
+    await _save();
+    notify
+lib/store.dart:547	,
+      name: n,
+      createdAt: appNowFor(settings),
+      items: [for (final i in inbox) InboxItem(id: i.id, text: i.
+lib/store.dart:565	,
+          text: item.text,
+          createdAt: appNowFor(settings),
+          shopId: item.shopId,
+          recurrin
+lib/store.dart:595	,
+        text: item.text,
+        createdAt: (item.createdAt ?? appNowFor(settings)).add(const Duration(days: 7)),
+    
+lib/store.dart:615	inbox.
+  Future<void> toggleInboxRecurring(String id) async {
+    final i = inbox.indexWhere((x) => x.id == id);
+    if 
+lib/store.dart:635	, name: n, color: color));
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> updateShop(ShopStore shop) asyn
+lib/store.dart:672	agenda : crée l
+lib/store.dart:673	élément de l
+lib/store.dart:679	emoji du produit perso, sinon un emoji en début de texte, devient l
+lib/store.dart:679	événement
+      String? emoji = item.emoji;
+      var title = item.text;
+      if (emoji == null) {
+        final em = R
+lib/store.dart:690	,
+        title: title,
+        emoji: emoji,
+        customColor: item.color, // pastille couleur du produit perso repr
+lib/store.dart:704	,
+          text: item.text,
+          createdAt: (item.createdAt ?? appNowFor(settings)).add(const Duration(days: 7)),
+
+lib/store.dart:740	,
+          date: day,
+          startMinutes: start,
+          endMinutes: start + blockMinutes,
+          owner: setti
+lib/store.dart:757	heure suivant), durées conservées. Retourne le nombre de blocs déplacés.
+  Future<int> reorganizeRestOfDay(DateTime day)
+lib/store.dart:847	événement supprimé est
+  /// gardé dans [_lastRemoved] pour permettre « Annuler » ([undoRemove]).
+  /// Pattern try/catc
+lib/store.dart:859	, err, st);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Annule la dernière suppression (bouton « Annuler »
+lib/store.dart:875	UI et met à jour la notification permanente.
+  /// Pattern try/catch/finally : la coche est toujours reflétée même si la
+lib/store.dart:888	, err, st);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  // ---------------------------------------------------
+lib/store.dart:1055	,
+        _tzDateTime(trigger),
+        NotificationDetails(android: _reminderDetails(e)),
+        androidScheduleMode: 
+lib/store.dart:1067	ALARME du téléphone (défaut),
+  /// 
+lib/store.dart:1068	 = un des sons embarqués (assets/sounds copiés dans res/raw),
+  /// 
+lib/store.dart:1069	 = fichier audio personnel (URI content:// ou chemin).
+  /// Retourne null si rien de valide : le canal garde alors son 
+lib/store.dart:1087	);
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Style de notification choisi dans les réglages :
+  /// 
+lib/store.dart:1147	;
+  }
+
+  // ------------------------------------------------------- notifications « standing »
+
+  Timer? _ongoingTimer;
+
+lib/store.dart:1168	Prépare ta semaine
+lib/store.dart:1169	Dernier jour de la semaine : pense à préparer la semaine prochaine.
+lib/store.dart:1173	Préparation de la semaine et du matin
+lib/store.dart:1195	,
+            playSound: true,
+            sound: _alarmSound(),
+            audioAttributesUsage: AudioAttributesUsage.
+lib/store.dart:1271	Tâche en cours
+lib/store.dart:1272	Tâche en cours et suivante (persistante, silencieuse)
+lib/store.dart:1352	habitude (bruits de gestes uniquement)
+    }
+    habitDone[id] = list;
+    await _save();
+    notifyListeners();
+  }
+
+  
+lib/store.dart:1364	hui pas encore cochée
+    while (done.contains(_dayKey(d))) {
+      streak++;
+      d = addDays(d, -1);
+    }
+    return
+lib/store.dart:1375	);
+      return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+    }).toList()
+      ..sort();
+    var bes
+lib/store.dart:1439	être écrasé par lui)
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      settings = PlannerSettings.fromJson(
+lib/store.dart:1472	importBackup : restauration refusée (fichier invalide ?)
+lib/store.dart:1478	événements importés.
+  /// Importe un fichier iCalendar : **aucun plantage possible**, un bloc
+  /// VEVENT mal formé es
+lib/store.dart:1481	événements réellement ajoutés.
+  Future<int> importIcs(String content) async {
+    var added = 0;
+    try {
+      final 
+lib/store.dart:1499	);
+          if (events.any((e) => e.id == id)) continue; // déjà présent : pas de doublon
+          // DTSTART:AAAAMMJJ
+lib/store.dart:1508	),
+            date: date,
+            startMinutes: minutes,
+          ));
+          added++;
+        } catch (e) {
+   
+lib/store.dart:1519	, e, st);
+    }
+    return added;
+  }
+
+  // ---------------------------------------------------------------- export ICS
+
+lib/store.dart:1557	;
+  }
+
+  static tz.TZDateTime _tzDateTime(DateTime dt) => tz.TZDateTime.from(dt, tz.local);
+// -------------------------
+lib/store.dart:1569	 = RAS, on nettoie la case).
+Future<void> setMenu(DateTime day, String slot, String text) async {
+  try {
+    final k = 
+lib/store.dart:1621	après son nom.
+String guessCourse(String name) {
+  final n = name.toLowerCase();
+  const entrees = [
+lib/store.dart:1632	;
+}
+
+/// Ajoute un aliment favori (course deviné automatiquement). Retourne false si déjà présent.
+Future<bool> addFavFo
+lib/store.dart:1639	;
+  if (favFoods.contains(entry)) return false;
+  favFoods.add(entry);
+  await _save();
+  notifyListeners();
+  return tr
+lib/store.dart:1684	anniversaire récurrent 🎂 (affiché chaque année à cette date, rappels hors tableau).
+  Future<void> setInviteBirthday(Str
+lib/store.dart:1698	invité (si la date de naissance est retirée).
+  Future<void> clearInviteBirthday() async {
+    misc.removeWhere((m) => m
+lib/store.dart:1700	);
+    await _save();
+    notifyListeners();
+  }
+
+  /// « Mon anniversaire » : enregistré comme anniversaire 🎂 récurrent
+lib/store.dart:1708	, date: birth);
+    final i = misc.indexWhere((m) => m.id == id);
+    if (i >= 0) {
+      misc[i] = item;
+    } else {
+ 
+lib/assistant/ai_client.dart:26	à cette heure ;
+/// - timeout 8 s ; toute erreur → liste vide (l
+lib/assistant/ai_client.dart:89	;
+}
+
+/// Incrémente le compteur journalier (persistant).
+void _countCall() {
+  final s = store.settings;
+  final today =
+lib/assistant/ai_client.dart:100	à [until] (429 avec Retry-After connu).
+void _blockUntil(DateTime until) {
+  store.updateSettings(store.settings.copyWit
+lib/assistant/ai_client.dart:115	).trim();
+
+Future<void> _loadAiCache() async {
+  if (_aiCacheLoaded) return;
+  _aiCacheLoaded = true;
+  try {
+    final 
+lib/assistant/ai_client.dart:170	);
+      return cached;
+    }
+    if (!aiAvailableNow()) return const [];
+    // rate-limit : appels trop rapprochés → o
+lib/assistant/ai_client.dart:184	;
+    final model = s.aiModel.trim().isNotEmpty ? s.aiModel.trim() : defaultModelFor(provider);
+    // garde-fou "jamais
+lib/assistant/ai_client.dart:233	: 400,
+        }));
+      }
+      final resp = await req.close().timeout(kAiTimeout);
+      // 429 propre : Retry-After 
+lib/assistant/assistant.dart:11	abord, toujours, instantanément ;
+///   2. si une partie n
+lib/assistant/assistant.dart:12	IA est disponible
+///      (activée + quota restant + pas de 429), `ai_client.dart` parse en JSON ;
+///   3. tout est re
+lib/assistant/assistant.dart:22	événement créé : titre auto
+/// (GitHub/Linear/Jira…), emoji du service, URL en note, lien visio reconnu.
+PlannerEvent _
+lib/assistant/assistant.dart:33	);
+  }
+  if (e.title.trim().isEmpty || e.title == input.trim()) {
+    final t = titleFromUrl(link.url);
+    if (t != nul
+lib/assistant/assistant.dart:54	IA (100 % local, instantané)
+        final link = detectLink(input)!;
+        final today = DateTime(appNow().year, appN
+lib/assistant/assistant.dart:59	,
+          date: today,
+          note: link.url,
+          emoji: link.emoji,
+          videoLink: link.isVideo ? link
+lib/assistant/parser.dart:32	exploitable.
+/// Règles : jours (lun…dim, aujourd
+lib/assistant/parser.dart:79	);
+    }
+    // « lundi prochain » : strictement la semaine prochaine si on est ce jour-là
+    if (RegExp(r
+lib/assistant/parser.dart:91	(?:pendant|durée de|pour)\s*(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?
+lib/assistant/parser.dart:113	^\s*(?:-|à|a|jusqu.?a)\s*(\d{1,2})\s*(?:h|:)\s*([0-5]?\d)?
+lib/assistant/parser.dart:128	après-midi
+lib/assistant/parser.dart:135	);
+          break;
+        }
+      }
+    }
+    // 4) applique la durée « pendant X » si aucune fin trouvée
+    if (star
+lib/assistant/parser.dart:152	);
+    }
+
+    // --- catégorie ---
+    String? categoryId;
+    for (final c in store.categories) {
+      final cn = norm
+lib/assistant/parser.dart:161	);
+        break;
+      }
+    }
+    // catégorisation auto par mots-clés (Travail profond / Admin / Perso…) :
+    // on 
+lib/assistant/parser.dart:180	cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*
+lib/assistant/parser.dart:195	 : title,
+          date: s0.day,
+          startMinutes: s0.startMinutes,
+          endMinutes: s0.endMinutes,
+        
+lib/assistant/parser.dart:216	);
+    } else {
+      // « tous les lundis » / « chaque mardi » / « les vendredis » → hebdo ce jour-là
+      for (final 
+lib/assistant/parser.dart:233	;
+
+    // un emoji en début de saisie devient l
+lib/assistant/parser.dart:235	événement
+    String? emoji;
+    final (em, rest) = splitLeadingEmoji(text);
+    if (em != null) {
+      emoji = em;
+   
+lib/assistant/parser.dart:244	,
+      title: text,
+      emoji: emoji,
+      date: date,
+      startMinutes: start,
+      endMinutes: end,
+      categ
+lib/ics/ics.dart:17	 show appNow;
+
+/// Échappement RFC 5545 d
+lib/ics/ics.dart:67	;
+
+/// Format « floating » local : yyyyMMddTHHmmss (heure du téléphone).
+String _fmtLocal(DateTime d) =>
+    
+lib/ics/ics.dart:71	;
+
+DateTime _at(DateTime day, int? minutes) {
+  final m = minutes ?? 0;
+  return DateTime(day.year, day.month, day.day, 
+lib/ics/ics.dart:94	);
+
+  for (final e in events) {
+    // occurrences dans la plage demandée (récurrence comprise)
+    final occ = (rangeSt
+lib/ics/ics.dart:106	);
+      // tâches sans horaire -> événement toute la journée (VALUE=DATE)
+      if (e.startMinutes == null) {
+        b
+lib/ics/ics.dart:127	);
+  return buf.toString();
+}
+
+/// Analyse un fichier .ics et renvoie les événements (titre, jour, horaires).
+/// Robust
+lib/ics/ics.dart:171	;
+      // dédoublonnage : un UID déjà vu = le même événement réimporté
+      if (events.any((e) => e.id == id)) {
+     
+lib/ics/ics_intent.dart:5	appareil, rien ne part sur le réseau.
+// ============================================================================
+
+i
+lib/ics/ics_intent.dart:27	, e, st);
+    return 0;
+  }
+}
+
+/// Importe un fichier .ics partagé (chemin local). Renvoie le nombre ajoutés.
+Future<int
+lib/ics/ics_intent.dart:44	app, dans Safe.runAsync.
+Future<void> initIcsSharing() async {
+  if (kIsWeb || !Platform.isAndroid) return;
+  final inte
+lib/ics/ics_intent.dart:54	);
+    }
+  }
+  // --- partages reçus app déjà ouverte (warm start) ---
+  // (receive_sharing_intent 1.9 : uniquement des
+lib/integrations/dev_api.dart:3	URL et le statut.
+//
+//  • GitHub  : GET api.github.com/search/issues?q=assignee:@me is:open
+//              (PAT « repo
+lib/integrations/dev_api.dart:38	import
+        title: title,
+        date: day,
+        note: url,
+        emoji: emoji,
+        owner: owner,
+      );
+
+lib/integrations/dev_api.dart:80	, e);
+    return [];
+  }
+}
+
+/// Parse la réponse GraphQL de Linear (viewer.assignedIssues, pure, testable).
+/// Ne garde
+lib/integrations/dev_api.dart:104	) continue; // fermés = retirés
+      out.add(DevTicket(
+        id: 
+lib/integrations/dev_api.dart:151	);
+    return [];
+  }
+  return parseLinearIssues(r.body);
+}
+
+/// Token effectif : préférence utilisateur (réglages) > co
+lib/integrations/dev_sync.dart:7	app est au premier plan) — jamais de batterie explosée.
+// La décision est en Dart pur (ticketsClosedRemotely, testée).
+
+lib/integrations/dev_sync.dart:17	;
+
+/// Parmi les ids de tâches locales, ceux qui sont des tickets dev (gh-…/lin-…)
+/// ET qui ne sont PLUS dans la liste
+lib/integrations/dev_sync.dart:34	;
+  static const Duration pollInterval = Duration(minutes: 5);
+
+  Timer? _timer;
+  PlannerStore? _store;
+  bool _busy = 
+lib/integrations/dev_sync.dart:56	);
+  }
+
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Un cycle de poll : récupère les tickets ouve
+lib/integrations/links.dart:2	agenda) :
+//
+//  • VISIO : génération de lien en un clic (Google Meet, Zoom, Microsoft
+//    Teams) + détection auto des
+lib/integrations/links.dart:8	une page Notion
+//    → Kdenza crée la tâche avec le bon emoji, le bon titre extrait de l
+lib/integrations/links.dart:10	API OAuth de chaque outil reste une option later.)
+//
+// Tout est en Dart pur (testable hors ligne) : detectLink / title
+lib/integrations/links.dart:100	intéressant (l
+lib/sync/realtime.dart:4	un autre appareil du même compte écrit son état (table kdanza_state),
+// le serveur pousse un événement « postgres_chang
+lib/sync/realtime.dart:46	).toString(),
+      record: record.cast<String, dynamic>(),
+    );
+  } catch (_) {
+    return null; // message malformé 
+lib/sync/realtime.dart:72	;
+  }
+
+  /// Démarre l
+lib/sync/realtime.dart:113	);
+    // debounce : plusieurs écritures rapides → un seul retéléchargement
+    _debounce?.cancel();
+    _debounce = Tim
+lib/sync/realtime.dart:122	, e, st);
+        }
+      }
+    });
+  }
+
+  void _reconnectLater() {
+    if (!_started) return;
+    Timer(const Duration(
+lib/sync/share_service.dart:6	invitation (8 caractères) ;
+//  • un autre utilisateur « rejoint » avec ce code → il voit le planning du
+//    propriéta
+lib/sync/share_service.dart:17	,
+//     created_at timestamptz not null default now()
+//   );
+//   create table if not exists public.kdanza_members (
+/
+lib/sync/share_service.dart:101	invitation (pur, testable) : 8 caractères non ambigus.
+  static String makeCode([Random? rng]) {
+    const alphabet = 
+lib/sync/share_service.dart:114	;
+      return false;
+    }
+    return true;
+  }
+
+  Map<String, String> get _h => SyncService.instance.restHeaders();
+  
+lib/sync/share_service.dart:154	, e);
+      return [];
+    }
+  }
+
+  /// Révoque (supprime) un de mes codes.
+  Future<bool> revokeCode(String code) async
+lib/sync/share_service.dart:197	;
+      return null;
+    }
+  }
+
+  /// Quitte un planning partagé (me retire de la liste des membres).
+  Future<bool> lea
+lib/sync/share_service.dart:242	] == ownerId);
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kOwners, jsonEncode(list));
+ 
+lib/sync/share_service.dart:298	, e);
+      return [];
+    }
+  }
+
+  /// Ajoute un commentaire sur un événement partagé.
+  Future<bool> addComment(String
+lib/sync/sync_key_local.dart:5	URL du projet (Settings → API → Project URL)
+//   - la clé « anon » publique (Settings → API → anon public key)
+// La cl
+lib/sync/sync_service.dart:20	éditeur SQL de Supabase (les données restent
+/// chiffrées côté serveur, accessibles UNIQUEMENT au propriétaire via RLS)
+lib/sync/sync_service.dart:42	; // ISO 8601
+
+  bool enabled = false;
+  String? email;
+  String? _token; // JWT en mémoire uniquement (jamais persisté 
+lib/sync/sync_service.dart:49	; // affiché dans les réglages
+
+  Timer? _autoSyncTimer;
+
+  bool get configured => kSupabaseUrl.contains(
+lib/sync/sync_service.dart:110	;
+      await _save();
+      RealtimeService.instance.start(); // écoute live
+    }
+    return ok;
+  }
+
+  /// Connexion 
+lib/sync/sync_service.dart:126	;
+      await _save();
+      RealtimeService.instance.start(); // écoute live
+    }
+    return ok;
+  }
+
+  void signOut()
+lib/sync/sync_service.dart:139	Déconnecté
+lib/sync/sync_service.dart:143	);
+
+  /// Prêt à parler au serveur (configuré + connecté) ? Utilisé par le partage.
+  bool get ready => configured && en
+lib/sync/sync_service.dart:182	Non configurée (clés Supabase dans lib/sync/sync_key_local.dart)
+lib/sync/sync_service.dart:183	Non connecté
+lib/sync/sync_service.dart:195	Téléchargé depuis un autre appareil ✓
+lib/sync/sync_service.dart:195	État distant invalide (ignoré)
+lib/sync/sync_service.dart:198	Envoyé vers les autres appareils ✓
+lib/sync/sync_service.dart:198	Échec envoi
+lib/sync/sync_service.dart:200	Déjà à jour ✓
+lib/sync/sync_service.dart:207	Erreur de synchro — l’app reste 100 % fonctionnelle en local
+lib/views/agenda_view.dart:5	événements). Scroll vertical infini : page = semaine suivante /
+// précédente (on peut faire défiler des années entières
+lib/views/agenda_view.dart:19	;
+
+class AgendaView extends StatefulWidget {
+  const AgendaView({super.key, required this.onOpenDay, this.initialMonth})
+lib/views/agenda_view.dart:115	);
+                _controller.animateToPage(_page + 1, duration: const Duration(milliseconds: 220), curve: Curves.easeO
+lib/views/agenda_view.dart:172	un jour : nom du jour + date en haut, tous les RDV listés dessous.
+  Widget _dayCell(DateTime day, PlannerSettings s) {
+
+lib/views/agenda_view.dart:186	);
+            // MODE CALENDRIER : on RESTE en mode calendrier → la fenêtre contextuelle
+            // de création (tâ
+lib/views/agenda_view.dart:188	agenda,
+            // sans repasser en mode block.
+            showEventEditor(context, store, initialDay: day, onOpenD
+lib/views/agenda_view.dart:213	, style: TextStyle(fontSize: 9, color: Colors.grey)),
+                    ]),
+                    maxLines: 1,
+         
+lib/views/agenda_view.dart:247	,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellips
+lib/views/agenda_view.dart:262	, style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                          ],
+                        ),
+    
+lib/views/agenda_view.dart:317	).format(month),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
+            
+lib/views/agenda_view.dart:333	).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                          style: TextStyle(fontSize: 8, f
+lib/views/agenda_view.dart:386	).format(d).substring(0, 1).toUpperCase(),
+                style: TextStyle(fontSize: 7, fontWeight: FontWeight.w700, co
+lib/views/block_week_view.dart:21	activités pleins, couleur choisie, superposés à la grille
+///   (heure de début en haut, heure de fin en bas), texte ver
+lib/views/block_week_view.dart:106	un coup, sans défiler
+              // (miniaturisation automatique, même sur petit écran de téléphone)
+              fi
+lib/views/block_week_view.dart:129	,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(fontSize: 9, 
+lib/views/block_week_view.dart:209	hui = dimanche)
+    final hours = widget.endHour - widget.startHour;
+
+    return DragTarget<DragPayload>(
+      onAccept
+lib/views/block_week_view.dart:238	),
+          child: GestureDetector(
+          key: _key,
+          // opaque : le tap sur une case horaire vide est tou
+lib/views/block_week_view.dart:248	); // son de tap sur une case horaire
+            // créneau entièrement occupé → dialogue OUI (éditer) / NON (nouveau) 
+lib/views/block_week_view.dart:417	),
+        child: GestureDetector(
+        // drag vertical du corps = déplacer le bloc dans la journée
+        onVertic
+lib/views/block_week_view.dart:444	) != null;
+            return Stack(
+              children: [
+                Container(
+                  decoration: 
+lib/views/block_week_view.dart:461	,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+            
+lib/views/block_week_view.dart:505	,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+        
+lib/views/block_week_view.dart:558	éditeur local).
+class _SharedBlock extends StatelessWidget {
+  const _SharedBlock({
+    required this.event,
+    require
+lib/views/color_picker.dart:96	);
+    if (h.length == 6) {
+      final c = int.tryParse(h, radix: 16);
+      if (c != null) _setHsv(HSVColor.fromColor(
+lib/views/color_picker.dart:162	)),
+                        ));
+                      }
+                    },
+                  ),
+                ],
+ 
+lib/views/day_view.dart:101	),
+          icon: const Icon(Icons.text_increase),
+          onPressed: () => _setZoom(dayZoomIn(s.dayZoom)),
+        )
+lib/views/day_view.dart:114	),
+                  duration: const Duration(seconds: 2),
+                ));
+              }
+            },
+          
+lib/views/day_view.dart:161	), onPressed: () => onDayChanged(addDays(day, 1))),
+      ],
+    );
+
+    return Column(
+      children: [
+        Paddin
+lib/views/day_view.dart:216	,
+                      color: next.customColor != null ? Color(next.customColor!) : null,
+                    ),
+      
+lib/views/day_view.dart:261	une page-jour : liste des RDV (mode calendrier) ou tâches +
+  /// timeline horaire (mode time-blocking). [day] = jour de
+lib/views/day_view.dart:279	), style: TextStyle(color: Colors.grey)),
+                  ),
+                for (final e in [...timed, ...tasks]) _ca
+lib/views/day_view.dart:287	),
+                for (final e in tasks)
+                  EventTile(event: e, store: store, zoom: s.dayZoom, onTap: ()
+lib/views/day_view.dart:292	),
+              ],
+              ...List.generate(s.gridEndHour.clamp(s.gridStartHour + 1, 24) - s.gridStartHour, (i) {
+lib/views/day_view.dart:305	heure actuelle (ligne « maintenant »)
+                final isCurrentHour = isToday && h == now.hour;
+                re
+lib/views/day_view.dart:374	,
+                                          style: TextStyle(
+                                            fontSize: 11 *
+lib/views/event_editor.dart:21	édition d
+lib/views/event_editor.dart:72	emoji se choisit via le sélecteur dédié (showEmojiPicker, bottom sheet)
+  Recurrence _rec = const Recurrence();
+  int? _
+lib/views/event_editor.dart:76	;
+  int _priority = 0;
+  String? _shopId;
+  List<SubTask> _subtasks = []; // checklist du bloc (sous-tâches façon TickTi
+lib/views/event_editor.dart:103	emoji existant est remis en tête du titre (il sera ré-extrait à l
+lib/views/event_editor.dart:115	);
+    _bufferAfter = e?.bufferAfter ?? false;
+    // Zéro friction : si le presse-papiers contient un lien visio (copié
+lib/views/event_editor.dart:134	ouverture
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _note.dispose();
+    _subtaskCtrl.dispose();
+    sup
+lib/views/event_editor.dart:157	enregistrement.
+  Widget _timeDropdown(bool isStart, PlannerSettings s) {
+    final cur = isStart ? _start : _end;
+    /
+lib/views/event_editor.dart:169	Début
+lib/views/event_editor.dart:172	état courant (_start/_end)
+      isExpanded: true,
+      decoration: InputDecoration(
+        border: const OutlineInput
+lib/views/event_editor.dart:288	))));
+      return;
+    }
+    // un emoji en tête du titre est extrait dans le champ dédié (affiché une seule fois)
+    
+lib/views/event_editor.dart:318	),
+      bufferAfter: _bufferAfter,
+    );
+    if (widget.event == null) {
+      await widget.store.addEvent(e);
+    } e
+lib/views/event_editor.dart:351	édition (réglage « Fenêtre d
+lib/views/event_editor.dart:363	Nouvel élément
+lib/views/event_editor.dart:367	élément : aperçu + bouton évident ouvrant le grand sélecteur
+            Row(children: [
+              Pressable(
+      
+lib/views/event_editor.dart:377	ancien emoji en tête du titre
+                    if (_emoji != null) {
+                      _title.text = 
+lib/views/event_editor.dart:404	,
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+               
+lib/views/event_editor.dart:434	), border: OutlineInputBorder()),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) =>
+lib/views/event_editor.dart:469	informaticien » activé dans les réglages :
+                  // puces de jargon Dev / DevOps / AdminSys (selon le pack c
+lib/views/event_editor.dart:480	;
+                          _title.selection = TextSelection.collapsed(offset: _title.text.length);
+                    
+lib/views/event_editor.dart:504	).format(_day)),
+                    onPressed: _pickDay,
+                  ),
+                ),
+                if (_t
+lib/views/event_editor.dart:525	heure de FIN résultante
+                      label: Text(
+lib/views/event_editor.dart:526	),
+                      selected: (_end - _start) == d,
+                      visualDensity: VisualDensity.compact,
+   
+lib/views/event_editor.dart:536	édition (em) ---
+            if (em >= 1) ...[
+              // planning propriétaire : les deux noms sont personnalisab
+lib/views/event_editor.dart:546	),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (em >= 2) ...[
+             
+lib/views/event_editor.dart:573	) {
+                    await showEditShopDialog(context);
+                    if (mounted) setState(() {}); // rafraîch
+lib/views/event_editor.dart:590	),
+                  onPressed: () => showProductCatalogDialog(context, widget.store, _shopId),
+                ),
+     
+lib/views/event_editor.dart:598	), style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+            Wrap(
+          
+lib/views/event_editor.dart:724	)),
+                          onPressed: () async {
+                            final v = await showReminderPicker(conte
+lib/views/event_editor.dart:788	;
+                            }
+                          });
+                        },
+                      ),
+      
+lib/views/event_editor.dart:834	), style: const TextStyle(fontSize: 12)),
+                      controlAffinity: ListTileControlAffinity.leading,
+      
+lib/views/event_editor.dart:895	),
+                        icon: const Icon(Icons.close, size: 16, color: Colors.grey),
+                        onPresse
+lib/views/event_editor.dart:1021	);
+
+  @override
+  Widget build(BuildContext context) {
+    final value = widget.value;
+    final onChanged = widget.onCh
+lib/views/event_editor.dart:1094	),
+                      );
+                      if (picked != null) onChanged(value.copyWith(endDate: picked, count: n
+lib/views/inbox_panel.dart:36	un coup (façon Noublipo)
+    final lines = _ctrl.text.split(
+lib/views/inbox_panel.dart:37	).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    if (lines.isEmpty) return;
+    for (final l in lines) {
+
+lib/views/inbox_panel.dart:91	), style: TextStyle(color: Colors.white, fontSize: 11)),
+                    ),
+                  // 💾 mémoriser la list
+lib/views/inbox_panel.dart:115	), duration: const Duration(seconds: 2)));
+                          }
+                        }
+                      }
+lib/views/inbox_panel.dart:174	),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onClose,
+        
+lib/views/inbox_panel.dart:191	, style: const TextStyle(fontSize: 10)),
+                        visualDensity: VisualDensity.compact,
+                 
+lib/views/inbox_panel.dart:213	),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    
+lib/views/inbox_panel.dart:295	),
+                style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+         
+lib/views/inbox_panel.dart:316	), style: TextStyle(color: Colors.grey, fontSize: 12)));
+                  }
+                  return ReorderableListVie
+lib/views/inbox_panel.dart:368	),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.symmetric
+lib/views/inbox_panel.dart:422	élément revient chaque semaine quand on le traite)
+            IconButton(
+              icon: Icon(Icons.repeat, size: 
+lib/views/inbox_panel.dart:433	),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => store.removeInboxItem(item.id),
+  
+lib/views/inbox_panel.dart:445	événement.
+Future<void> showEditShopDialog(BuildContext context) async {
+  final name = TextEditingController();
+  var c
+lib/views/lock_view.dart:10	app est verrouillée :
+/// l
+lib/views/lock_view.dart:12	applications récentes.
+const MethodChannel _secureChannel = MethodChannel(
+lib/views/lock_view.dart:13	);
+
+/// Active/désactive FLAG_SECURE. Ne fait jamais échouer l
+lib/views/lock_view.dart:57	état de verrouillage change (sans
+  /// bloquer le build : exécution post-frame).
+  void _syncSecure() {
+    final wantS
+lib/views/lock_view.dart:69	,
+        options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
+      );
+      if (ok && mounted)
+lib/views/lock_view.dart:99	;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // reverrouillage demandé depuis
+lib/views/lock_view.dart:174	)),
+                onPressed: _tryBiometric,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  
+lib/views/menus_view.dart:58	semaine dernière
+lib/views/menus_view.dart:77	),
+                style: TextStyle(color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+              ),
+        
+lib/views/menus_view.dart:94	];
+    final today = appNow();
+    final isToday = day.year == today.year && day.month == today.month && day.day == toda
+lib/views/menus_view.dart:136	aide si vide ; appui long = crayon + édition.
+  Widget _mealCell(BuildContext context, DateTime day, String slot, String
+lib/views/menus_view.dart:193	un repas en 3 parties (Entrée · Plat · Dessert) + favoris par course.
+  Future<void> _editMeal(BuildContext context, Dat
+lib/views/menus_view.dart:203	),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+  
+lib/views/menus_view.dart:247	)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Rubrique « Mes recettes favorites » : prédéfinies 
+lib/views/menus_view.dart:307	))),
+          FilledButton(
+            onPressed: () async {
+              final ok = await store.addFavFood(ctrl.text
+lib/views/menus_view.dart:314	Entrée
+lib/views/month_view.dart:16	événements, barre de charge du jour, icônes facture/anniv.
+///   Tap → ouvre le jour ; appui long → ajout rapide directe
+lib/views/month_view.dart:113	);
+                  setState(() => _listMode = !_listMode);
+                },
+              ),
+            ],
+        
+lib/views/month_view.dart:129	),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (!_listMode) ...[
+          Padd
+lib/views/month_view.dart:144	).format(DateTime(2024, 1, wd)).substring(0, 1).toUpperCase(),
+                      // en-tête coloré de la couleur du 
+lib/views/month_view.dart:167	est jamais volé par la grille scrollable
+          child: SwipePager(
+            enabled: s.swipeGestures,
+            
+lib/views/month_view.dart:220	un autre mois : juste le numéro grisé
+            : isToday
+                ? dayColor.withValues(alpha: dark ? 0.35 : 0
+lib/views/month_view.dart:232	);
+            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+          },
+          // 
+lib/views/month_view.dart:243	),
+            child: Container(
+            margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+   
+lib/views/month_view.dart:263	hui, rouge si férié, grisé si autre mois
+                Text(
+lib/views/month_view.dart:264	, style: TextStyle(
+                  fontSize: 13 * s.fontScale,
+                  fontWeight: isToday ? FontWeight.w90
+lib/views/month_view.dart:289	, style: const TextStyle(fontSize: 9, color: Colors.grey)),
+                  ],
+                ),
+                // i
+lib/views/month_view.dart:300	, style: const TextStyle(fontSize: 9)),
+                        ),
+                    ],
+                  ),
+         
+lib/views/month_view.dart:381	 · aujourd’hui
+lib/views/month_view.dart:396	, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ]),
+                  ),
+              
+lib/views/month_view.dart:421	;
+  if (name != null) return name;
+  // Pâques (Meeus) + jours mobiles
+  final easter = _easterSunday(day.year);
+  final
+lib/views/month_view.dart:428	,
+  };
+  return mobile[DateTime(day.year, day.month, day.day)];
+}
+
+/// Dimanche de Pâques d
+lib/views/panels.dart:58	 — notifications désactivées
+lib/views/panels.dart:134	alarme du téléphone (défaut), 
+lib/views/panels.dart:134	 = son embarqué
+/// (assets/sounds), 
+lib/views/panels.dart:135	 = fichier audio personnel choisi via FilePicker.
+class _AlarmSoundSection extends StatefulWidget {
+  final Color accent
+lib/views/panels.dart:157	sélection du fichier d’alarme impossible
+lib/views/panels.dart:163	un réglage change
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => _build(context),
+lib/views/panels.dart:249	,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
+        ],
+ 
+lib/views/panels.dart:449	).format(DateTime(2024, 1, d.key))), // 2024-01-01 = lundi
+                      trailing: Text(fmtDur(d.value), style: 
+lib/views/panels.dart:478	)));
+    }
+  }
+}
+
+/// Boîte de confirmation « tout réinitialiser ».
+Future<void> confirmResetAll(BuildContext context) a
+lib/views/panels.dart:499	))));
+    }
+  }
+}
+
+// ------------------------------------------------------------------ MINUTEUR FOCUS
+
+/// Minuteur « 
+lib/views/panels.dart:586	), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            const SizedBox(height: 
+lib/views/panels.dart:653	),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+       
+lib/views/panels.dart:720	).format(today),
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                
+lib/views/panels.dart:752	),
+                          body: fmtMin(free),
+                          color: const Color(0xFF38BDF8),
+             
+lib/views/panels.dart:782	,
+                        color: currentAccent(),
+                      ),
+                    ),
+                    );
+lib/views/panels.dart:796	 · journée fragmentée
+lib/views/quick_add_bar.dart:33	IA :
+  /// on économise le crédit IA, seule la reconnaissance vocale est utilisée).
+  Future<void> _voiceInput() async {
+lib/views/quick_add_bar.dart:108	Entrée non comprise
+lib/views/quick_add_bar.dart:128	assistant IA est activé, ⚡ sinon (100 % local)
+                prefixIcon: store.settings.aiEnabled
+                    
+lib/views/quick_add_bar.dart:134	,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: Outli
+lib/views/settings_view.dart:33	est verrouillé (contrairement aux
+/// planners propriétaires) : thèmes de page, couleur d
+lib/views/settings_view.dart:56	Personnalisé
+lib/views/settings_view.dart:178	),
+          // ⭐ Semaines types mises en avant : modèles de semaine réutilisables
+          ListTile(
+            key: 
+lib/views/settings_view.dart:208	)),
+            // trailing borné : à 360 px le libellé long ne doit pas manger toute la tuile
+            trailing: Con
+lib/views/settings_view.dart:256	))),
+              ],
+              onChanged: (v) => v != null
+                  // le dernier jour se règle automatiqu
+lib/views/settings_view.dart:272	)),
+            // trailing borné : les noms de régions sont longs, à 360 px il ne faut
+            // pas que le dropdo
+lib/views/settings_view.dart:348	édition quand un pack est activé.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, ver
+lib/views/settings_view.dart:375	)),
+            // horloge dans le subtitle : en trailing elle mangerait toute la tuile à 360 px
+            subtitle: C
+lib/views/settings_view.dart:389	),
+          ),
+          // boutons sur leur propre ligne : jamais de débordement de la tuile à 360 px
+          Paddin
+lib/views/settings_view.dart:445	)),
+            onTap: () => _addMarker(context, s),
+          ),
+          // NOTE développeur : pour ajouter une langu
+lib/views/settings_view.dart:454	Français
+lib/views/settings_view.dart:466	),
+          // interrupteur général : ne concerne QUE les bruits de gestes (playUi)
+          SoundSwitchListTile(
+    
+lib/views/settings_view.dart:480	)),
+            value: s.uiSoundsEnabled,
+            onChanged: (v) => store.updateSettings(s.copyWith(uiSoundsEnabled:
+lib/views/settings_view.dart:495	interface (les sons embarqués sont normalisés en loudness,
+          // ce slider règle seulement le niveau perçu)
+     
+lib/views/settings_view.dart:507	), // aperçu immédiat
+            ),
+          ),
+          _section(context, 
+lib/views/settings_view.dart:517	 : formatReminder(s.defaultReminderMinutes)),
+              onPressed: () async {
+                final v = await showRe
+lib/views/settings_view.dart:636	),
+          // magasins avec pastilles de couleur (prédéfinies ou perso), façon Noublipo
+          ...store.shops.map(
+
+lib/views/settings_view.dart:662	)),
+            onTap: () => showEditShopDialog(context),
+          ),
+          // catalogue produits accessible SANS m
+lib/views/settings_view.dart:669	)),
+            onTap: () => showProductCatalogDialog(context, store, null),
+          ),
+          // préférences culin
+lib/views/settings_view.dart:763	URL reste affichée à copier
+              }
+              if (context.mounted) {
+                ScaffoldMessenger.of(co
+lib/views/settings_view.dart:826	 + biométrie
+lib/views/settings_view.dart:868	); // détail en console, message générique pour l
+lib/views/settings_view.dart:896	]);
+              final path = picked?.files.firstOrNull?.path;
+              if (path == null) return; // sélecteur ann
+lib/views/settings_view.dart:962	,
+              // ouverture instantanée ; le texte intégral est chargé en tâche de fond
+              FutureBuilder<Str
+lib/views/settings_view.dart:1021	))),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+      }),
+    );
+  }
+
+  /// Ran
+lib/views/settings_view.dart:1101	)),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  /// Borne un widget placé en `trailing` d
+lib/views/settings_view.dart:1124	MIT License — Copyright (c) 2026 DesertYGL\n\nTexte intégral : fichier LICENSE à la racine du projet.
+lib/views/settings_view.dart:1154	Nouvelle catégorie
+lib/views/settings_view.dart:1154	Renommer la catégorie
+lib/views/settings_view.dart:1242	app vivante (section « Horloge & fuseau horaire ») :
+/// affiche [appNow] (heure téléphone + décalage + fuseau choisi), 
+lib/views/settings_view.dart:1273	).format(appNow()),
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+    );
+  }
+}
+
+/// Sélecteur
+lib/views/settings_view.dart:1280	échec,
+/// on garde le réglage actuel (aucun crash, aucun changement involontaire).
+Future<void> _pickTimeZone(BuildCont
+lib/views/settings_view.dart:1324	)))],
+          );
+        },
+      );
+    },
+  );
+  if (picked != null && context.mounted) {
+    store.updateSettings(s
+lib/views/settings_view.dart:1638	utilisateur
+/// choisit où enregistrer). Import : on lit le .ics, on dédoublonne par UID.
+/// ==========================
+lib/views/settings_view.dart:1727	API.
+/// Les tickets importés deviennent des tâches dédoublonnées (id gh-…/lin-…).
+/// =================================
+lib/views/shared_event_sheet.dart:2	un événement PARTAGÉ (lecture seule) : on ne peut pas
+// le modifier (il appartient au planning du propriétaire), mais o
+lib/views/shared_event_sheet.dart:16	;
+
+/// Ouvre la feuille « événement partagé » + commentaires.
+Future<void> showSharedEventSheet(BuildContext context, St
+lib/views/tasks_extra_tabs.dart:11	appliquer à une autre semaine en un clic.
+class WeekTemplatesTab extends StatelessWidget {
+  const WeekTemplatesTab({sup
+lib/views/tasks_extra_tabs.dart:77	),
+                  onPressed: () => store.deleteWeekTemplate(n),
+                ),
+              ],
+            ),
+  
+lib/views/tasks_sheet.dart:30	une tâche est éditée/cochée
+    builder: (_) => ListenableBuilder(
+      listenable: store,
+      builder: (_, _) => _Ta
+lib/views/tasks_sheet.dart:43	;
+}
+
+/// Temps planifié (en minutes) par catégorie sur la semaine [weekStart..+7[.
+Map<String, int> categoryMinutesOfWee
+lib/views/tasks_sheet.dart:53	] ?? 0) + dur;
+  }
+  return out;
+}
+
+class _TasksSheet extends StatefulWidget {
+  const _TasksSheet({required this.weekSt
+lib/views/tasks_sheet.dart:124	)),
+                    WeekTemplatesTab(weekStart: widget.weekStart),
+                    const RemindersTab(),
+       
+lib/views/tasks_sheet.dart:161	;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Colum
+lib/views/tasks_sheet.dart:313	, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          ),
+      ],
+    );
+  }
+
+  Widget _chipBody(Planne
+lib/views/tasks_sheet.dart:348	,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontWeight: F
+lib/views/tasks_sheet.dart:529	Méditation
+lib/views/tasks_sheet.dart:529	Boire de l’eau
+lib/views/tasks_sheet.dart:529	Dormir tôt
+lib/views/tasks_sheet.dart:529	Soir sans écran
+lib/views/tasks_sheet.dart:604	)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(IconData icon, String label) {
+    return
+lib/views/tasks_sheet.dart:662	))),
+      ],
+    ),
+  );
+}
+
+// -------------------------------------------------- tâches prédéfinies (chips)
+
+/// Tâche
+lib/views/tasks_sheet.dart:691	, 0xFF2563EB),
+];
+
+/// Crée rapidement une tâche à partir d
+lib/views/week_strip.dart:12	événements
+/// se lit en pastilles. Un tap sur un rectangle ouvre ce jour.
+class WeekStrip extends StatelessWidget {
+  c
+lib/views/week_strip.dart:91	),
+        child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Animated
+lib/views/week_strip.dart:113	hui = ombre couleur du jour plus discrète
+            boxShadow: isSelected
+                ? [
+                    BoxS
+lib/views/week_view.dart:16	export PNG).
+final weekBoundaryKey = GlobalKey();
+
+/// Vue semaine façon planner papier : toute la semaine (ou 4/2/1 jou
+lib/views/week_view.dart:65	invité
+  /// (adresse, téléphone, date de naissance → anniversaire 🎂 auto, notes).
+  Future<void> _renameProfiles(BuildC
+lib/views/week_view.dart:72	 : _fmtBirthFr(s.moiBirthdate!));
+    final moiEmergency = TextEditingController(text: s.moiEmergency);
+    final moiNot
+lib/views/week_view.dart:101	)), maxLines: 2),
+      ]);
+    }
+
+    // fenêtre de personnalisation PLEIN ÉCRAN (appui long sur le sélecteur de planni
+lib/views/week_view.dart:125	👥 RUBRIQUE « INVITÉ »
+lib/views/week_view.dart:163	invité (idem)
+      final invName = invite.text.trim().isEmpty ? 
+lib/views/week_view.dart:188	), onPressed: () => _shift(-1)),
+              Expanded(
+                child: InkWell(
+                  onTap: () => 
+lib/views/week_view.dart:212	), onPressed: () => _shift(1)),
+              // switch de style : Time Blocking ⇄ Calendrier (glisse gauche/droite)
+   
+lib/views/week_view.dart:233	)),
+                  ),
+                ),
+              ),
+              // menu compact (responsif) : jours affichés,
+lib/views/week_view.dart:244	:
+                      // « Vue agenda classique » : on délègue au shell (change de page + fil d
+lib/views/week_view.dart:272	actions) pour gagner de la place
+        // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
+
+lib/views/week_view.dart:348	), duration: const Duration(seconds: 2)),
+          );
+        }
+      },
+      builder: (context, candidate, rejected) 
+lib/views/week_view.dart:399	,
+                                style: TextStyle(
+                                  fontSize: 13 * s.fontScale,
+      
+lib/views/week_view.dart:412	),
+                        iconSize: 18,
+                        visualDensity: VisualDensity.compact,
+                 
+lib/views/week_view.dart:447	, style: TextStyle(color: Colors.grey)),
+                        ),
+                    ],
+                  ),
+        
+lib/views/week_view.dart:482	),
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
+            )
+lib/views/week_view.dart:506	Sans catégorie
+lib/views/widgets.dart:19	appui, la tuile se rétrécit légèrement
+/// (scale 0.92) et émet un halo de la couleur d
+lib/views/widgets.dart:70	arène de gestes et volent les
+/// swipes légèrement diagonaux → le swipe "ne marche pas". Ici, le [Listener]
+/// reçoit 
+lib/views/widgets.dart:259	événement > couleur de catégorie > gris
+    final base = event.customColor != null
+        ? Color(event.customColor!)
+ 
+lib/views/widgets.dart:283	); // son de tap
+                  onTap!();
+                },
+          onLongPress: onTap == null
+              ? nul
+lib/views/widgets.dart:308	); // coche = confirmation douce
+                        store.toggleDone(event.id);
+                      },
+          
+lib/views/widgets.dart:361	,
+                          style: TextStyle(fontSize: 10 * s.fontScale * zoom, color: Colors.black54),
+                
+lib/views/widgets.dart:377	,
+                    child: const Icon(Icons.notifications_active_outlined, size: 11, color: Colors.black45),
+         
+lib/views/widgets.dart:400	),
+              onTap: () { Navigator.pop(ctx); onTap?.call(); },
+            ),
+            // découper une grosse tâc
+lib/views/widgets.dart:472	),
+                        onPressed: () => store.undoRemove(),
+                      ),
+                    ),
+        
+lib/views/widgets.dart:491	emoji choisi (ou null si fermé sans choix).
+/// ========================================================================
+lib/views/widgets.dart:511	;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _pick(String em) {
+    // mémo
+lib/views/widgets.dart:550	),
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+        
+lib/views/widgets.dart:591	,
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
+      
+lib/views/widgets.dart:600	), style: TextStyle(color: Colors.grey)))
+                  : GridView.count(
+                      crossAxisCount: 8,
+ 
+lib/views/widgets.dart:667	;
+  }
+
+  @override
+  void dispose() {
+    _totalCtrl.dispose();
+    _totalFocus.dispose();
+    super.dispose();
+  }
+
+  i
+lib/views/widgets.dart:720	)),
+      ]),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+   
+lib/views/widgets.dart:748	, _m, (v) => _set(_j, _h, v)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            // sai
+lib/views/widgets.dart:846	un produit personnalisé (magasin ou global).
+  CustomProduct? _metaOf(String name) {
+    for (final p in widget.store.us
+lib/views/widgets.dart:876	);
+    // émoji en tête → champ emoji, le reste = nom du produit
+    String? emoji;
+    var name = t;
+    final em = Reg
+lib/views/widgets.dart:908	);
+    final items = _selected.toList()..sort();
+    for (final p in items) {
+      final meta = _metaOf(p);
+      // sa
+lib/views/widgets.dart:992	))),
+      ],
+    );
+  }
+
+  /// Page 1 : saisie libre + liste des rubriques du catalogue + « Mes produits personnalisés 
+lib/views/widgets.dart:1022	),
+              icon: const Icon(Icons.add),
+              onPressed: _addManual,
+            ),
+          ]),
+        
+lib/views/widgets.dart:1104	);
+            setState(() {
+              _showPerso = false;
+              _open = c;
+            });
+          },
+   
+lib/views/widgets.dart:1195	), style: TextStyle(color: Colors.grey, fontSize: 12)),
+          ),
+      ],
+    );
+  }
+
+  /// Formulaire d’ajout/éditi
+lib/views/widgets.dart:1347	);
+                setState(() {
+                  if (v) {
+                    _selected.add(p.name);
+                 
+lib/views/widgets.dart:1365	infos (catégorie, horaires,
+/// rappel, priorité, magasin, récurrence…), note, checklist de sous-tâches
+/// interactive,
+lib/views/widgets.dart:1369	éditeur (voir _EventBlock / tuiles).
+/// ============================================================================
+Fu
+lib/views/widgets.dart:1410	Tâche (hors planning)
+lib/views/widgets.dart:1417	🔁 Chaque année
+lib/views/widgets.dart:1482	),
+                      ],
+                    ),
+                    // ---- visio : bouton « Rejoindre » si un lien M
+lib/views/widgets.dart:1505	), style: TextStyle(fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),
+                      
+lib/views/widgets.dart:1533	);
+                              final updated = [for (final x in e.subtasks) x.id == st.id ? x.copyWith(done: v ?? fals
+lib/views/widgets.dart:1553	) {
+                              // image : aperçu en grand dans une boîte de dialogue
+                              sh
+lib/views/widgets.dart:1575	);
+                      final hasLink = link != null && !link.isVideo; // visio déjà géré plus haut
+                   
+lib/views/widgets.dart:1595	);
+                              // même heure, même durée, même contenu : J+7 (pratique pour
+                          
+lib/views/widgets.dart:1638	); // suppression = son de dépose
+                            final ok = await showDialog<bool>(
+                       
+lib/views/widgets.dart:1668	)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+ 
+lib/views/widgets.dart:1701	activité existante, ou en créer une nouvelle (créneau partagé).
+enum SlotChoice { editExisting, createNew }
+
+/// Événeme
+lib/views/widgets.dart:1807	), overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w800 : FontW
+lib/views/widgets.dart:1845	Aujourd’hui
+lib/views/year_view.dart:12	année. Chaque jour = un petit rectangle de sa couleur de semaine,
+/// dont l
+lib/views/year_view.dart:13	événements du jour ;
+/// aujourd
+lib/views/year_view.dart:15	un mois → ouvre la vue Mois de ce mois.
+/// Un bandeau de stats résume l
+lib/views/year_view.dart:108	),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+       
+lib/views/year_view.dart:223	;
+              final isToday = day == today;
+              final evts = store.eventsOn(day);
+              final color 

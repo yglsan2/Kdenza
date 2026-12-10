@@ -28,6 +28,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
+import 'views/tasks_sheet.dart';
 import 'views/widgets.dart' show Pressable, ViewModeSwitch, viewModeOf, flagFor;
 import 'export.dart';
 import 'log.dart';
@@ -344,9 +345,9 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       // style calendrier activé → la vue « Semaine » devient aussi l'agenda classique
       s.acalendarMode
-          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth, onModeChanged: _setViewMode)
-          : WeekView(onOpenDay: _goToDay, onOpenAgenda: () => _goTo(1), onModeChanged: _setViewMode), // « Vue agenda classique » du menu de la semaine
-      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth, onModeChanged: _setViewMode), // agenda classique façon calendrier classique (switchable avec le time-blocking)
+          ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
+          : WeekView(onOpenDay: _goToDay), // le switch Time Blocking ⇄ Calendrier est dans la barre du haut
+      AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique (switchable avec le time-blocking)
       DayView(focusedDay: _focusedDay, onDayChanged: (d) => setState(() => _focusedDay = d)),
       MonthView(
         initialMonth: _focusedMonth,
@@ -496,9 +497,21 @@ class _HomeShellState extends State<HomeShell> {
         ),
         // chaque bouton est enveloppé dans le « néon » violet si le thème l'exige
         actions: [
-          SingleChildScrollView(
+          // largeur PLAFONNÉE (62 % de l'écran) : sinon la barre d'actions déborde
+          // à droite sur les petits écrans (le slot « trailing » de l'AppBar est non borné)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.62),
+            child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [for (final a in <Widget>[
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+          // ===== SWITCH DE STYLE (Time Blocking ⇄ Calendrier), toujours visible
+          // en haut à droite du logo : la barre persiste entre les vues, donc le
+          // pouce du switch glisse VRAIMENT (pas recréé à chaque changement de page).
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ViewModeSwitch(mode: viewModeOf(s, _index), onMode: _setViewMode),
+          ),
+          for (final a in <Widget>[
           // ===== VISUALISATION : regroupe les 3 anciennes rubriques =====
           // (vue de l'agenda + zoom jours + focus) sous un même bouton parlant.
           PopupMenuButton<String>(
@@ -531,9 +544,24 @@ class _HomeShellState extends State<HomeShell> {
                     child: Text(txt, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
                   );
               return [
-                // --- rubrique 1 : la vue de l'agenda (ex « Changer de visualisation »)
-                header(T('VUE DE L’AGENDA')),
+                // --- rubrique 1 : le style d'affichage, EN PREMIER (choix immédiat)
+                // switch 2 positions : Time Blocking | Calendrier
+                // (le switch gère ses propres taps : item désactivé pour ne pas fermer le menu)
+                header(T('STYLE D’AFFICHAGE')),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  value: 'style:switch',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                // --- rubrique 2 : la vue (Semaine / Jour / Calendrier / Année / Notes / Recherche)
+                // NB : la vue « Agenda » n'est plus listée ici — le switch ci-dessus fait la même chose.
+                header(T('VUE')),
                 for (var i = 0; i < 7; i++)
+                  if (i != 1) // « Agenda » = redondant avec le switch Time Blocking ⇄ Calendrier
                   PopupMenuItem<String>(
                     key: ValueKey('view_$i'), // clé stable pour les tests (évite les ambiguïtés de texte)
                     value: 'view:$i',
@@ -544,19 +572,6 @@ class _HomeShellState extends State<HomeShell> {
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ),
-                // switch 2 positions global : Time Blocking | Calendrier
-                // (remplace les anciens boutons « Vue colonnes » / « Style Calendrier » ;
-                // le switch gère ses propres taps : item désactivé pour ne pas fermer le menu)
-                PopupMenuItem<String>(
-                  enabled: false,
-                  value: 'style:switch',
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    // compact dans le menu (petit écran) : 3 icônes nettes + tooltips ;
-                    // en clair (labels) dans l'en-tête des vues, là où la place le permet
-                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
-                  ),
-                ),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
                 header(T('ZOOM SUR LES JOURS (vue semaine)')),
@@ -633,12 +648,22 @@ class _HomeShellState extends State<HomeShell> {
             icon: flagFor(s.locale, size: 19),
           ),
           PopupMenuButton<String>(
-            tooltip: T('Plus d’options (export, statistiques, verrouillage, réglages)'),
-            icon: const Icon(Icons.more_vert),
+            tooltip: T('Options (réglages, export, statistiques, tâches, rappels…)'),
+            icon: const Icon(Icons.settings), // roue crantée = parlant : ce sont les options
             onSelected: (v) async {
               final now = appNow();
               try {
                 switch (v) {
+                  case 'sheet0':
+                  case 'sheet1':
+                  case 'sheet2':
+                  case 'sheet3':
+                  case 'sheet4':
+                  case 'sheet5':
+                  case 'sheet6':
+                    showTasksSheet(context, startOfWeekFor(now, store.settings.startOfWeek), _goToDay,
+                        initialTab: int.parse(v.substring(5)));
+                    break;
                   case 'png':
                     final f = await exportWeekPng(weekBoundaryKey, now);
                     log.info('export PNG: ${f.path}');
@@ -649,8 +674,6 @@ class _HomeShellState extends State<HomeShell> {
                     log.info('export PDF: ${f.path}');
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('PDF exporté ✓'))));
                     break;
-                  case 'search': _goTo(6); break; // vue Recherche (index 6)
-                  case 'month': _goTo(3); break; // vue Calendrier/Mois (index 3)
                   case 'stats': showStatsSheet(context); break;
                   case 'lock':
                     if (store.settings.appLockPin != null) {
@@ -677,8 +700,16 @@ class _HomeShellState extends State<HomeShell> {
             itemBuilder: (_) {
               final loc = s.locale;
               return [
-                PopupMenuItem(value: 'search', child: Text('🔍 ${t('menuSearch', loc)}')),
-                PopupMenuItem(value: 'month', child: Text('📅 ${t('menuMonthView', loc)}')),
+                // --- rubrique : panneau tâches (répartition, tâches, objectifs, factures, anniversaires, semaines types, rappels)
+                PopupMenuItem(value: 'sheet0', child: Text('📊 ${T('RÉPARTITION DU TEMPS')}')),
+                PopupMenuItem(value: 'sheet1', child: Text('✅ ${T('TÂCHES')}')),
+                PopupMenuItem(value: 'sheet2', child: Text('🎯 ${T('OBJECTIFS & ROUTINES')}')),
+                PopupMenuItem(value: 'sheet3', child: Text('🧾 ${T('Factures')}')),
+                PopupMenuItem(value: 'sheet4', child: Text('🎂 ${T('Anniversaires')}')),
+                PopupMenuItem(value: 'sheet5', child: Text('🗓️ ${T('Semaines types')}')),
+                PopupMenuItem(value: 'sheet6', child: Text('🔔 ${t('remindersTitle', loc)}')),
+                const PopupMenuDivider(),
+                // NB : « Recherche » et « Calendrier (mois) » sont déjà dans le menu Visualisation (pas de doublon ici)
                 const PopupMenuDivider(),
                 PopupMenuItem(value: 'png', child: Text('🖼 ${t('menuExportPng', loc)}')),
                 PopupMenuItem(value: 'pdf', child: Text('📄 ${t('menuExportPdf', loc)}')),
@@ -693,8 +724,9 @@ class _HomeShellState extends State<HomeShell> {
               ];
             },
           ),
-        ]) neon(a)]),
+          ]) neon(a)]),
           ),
+            ),
         ],
       ),
       body: Column(

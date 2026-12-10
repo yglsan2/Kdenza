@@ -18,9 +18,8 @@ void main() {
     addTearDown(() => tester.view.reset());
     await tester.pumpWidget(const AgendaLibreApp());
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
-    await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const ValueKey('view_1')), warnIfMissed: false);
+    // passe en vue Calendrier via le switch de la barre du haut
+    await tester.tap(find.byKey(const ValueKey('viewmode_1')), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     // grandes cases = InkWell de hauteur > 100 (les petites = cases du mini-cal)
     final rects = <Rect>[];
