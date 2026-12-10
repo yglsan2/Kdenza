@@ -543,6 +543,24 @@ class _HomeShellState extends State<HomeShell> {
                     enabled: false,
                     child: Text(txt, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
                   );
+              // item « focus » à deux lignes : titre + sous-titre explicatif
+              PopupMenuItem<String> focusItem(String value, IconData icon, String title, String sub) {
+                return PopupMenuItem<String>(
+                  value: value,
+                  child: Row(children: [
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(sub, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                      ],
+                    )),
+                  ]),
+                );
+              }
               return [
                 // --- rubrique 1 : le style d'affichage, EN PREMIER (choix immédiat)
                 // switch 2 positions : Time Blocking | Calendrier
@@ -573,8 +591,8 @@ class _HomeShellState extends State<HomeShell> {
                     ]),
                   ),
                 const PopupMenuDivider(),
-                // --- rubrique 2 : le zoom sur les jours (ex « Affichage des jours »)
-                header(T('ZOOM SUR LES JOURS (vue semaine)')),
+                // --- rubrique 3 : combien de jours dans la vue Semaine
+                header(T('JOURS AFFICHÉS (vue Semaine)')),
                 // libellés dynamiques : ils suivent le 1er jour de semaine choisi dans les réglages
                 for (final span in [7, 5, 3, 2, 1])
                   PopupMenuItem<String>(
@@ -586,12 +604,12 @@ class _HomeShellState extends State<HomeShell> {
                     ]),
                   ),
                 const PopupMenuDivider(),
-                // --- rubrique 3 : focus (inchangé, regroupé ici)
-                header('FOCUS'),
-                 PopupMenuItem(value: 'focus:now', child: Text(T('☀️ Maintenant (prochain créneau, charge du jour)'))),
-                PopupMenuItem(value: 'focus:week', child: Text(t('menuFocusWeek', loc))),
-                PopupMenuItem(value: 'focus:month', child: Text(t('menuFocusMonth', loc))),
-                 PopupMenuItem(value: 'focus:timer', child: Text(T('⏱ Minuteur focus (tâches du jour)'))),
+                // --- rubrique 4 : focus — chaque item a un sous-titre pour dire À QUOI il sert
+                header(T('FOCUS')),
+                focusItem('focus:now', Icons.wb_sunny_outlined, T('☀️ Maintenant'), T('prochain créneau libre + charge du jour')),
+                focusItem('focus:week', Icons.insights_outlined, t('menuFocusWeek', loc), T('à faire vs planifié sur la semaine')),
+                focusItem('focus:month', Icons.bar_chart_outlined, t('menuFocusMonth', loc), T('bilan du mois en cours')),
+                focusItem('focus:timer', Icons.timer_outlined, T('⏱ Minuteur'), T('compte à rebours pour rester concentré')),
               ];
             },
           ),

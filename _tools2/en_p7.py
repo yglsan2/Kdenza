@@ -80,4 +80,12 @@ M = {
     'STYLE D’AFFICHAGE': 'DISPLAY STYLE',
     'VUE': 'VIEW',
     'Options (réglages, export, statistiques, tâches, rappels…)': 'Options (settings, export, stats, tasks, reminders…)',
+    'JOURS AFFICHÉS (vue Semaine)': 'DAYS SHOWN (week view)',
+    'FOCUS': 'FOCUS',
+    '☀️ Maintenant': '☀️ Now',
+    'prochain créneau libre + charge du jour': 'next free slot + today’s load',
+    'à faire vs planifié sur la semaine': 'to-do vs scheduled this week',
+    'bilan du mois en cours': 'current month overview',
+    '⏱ Minuteur': '⏱ Timer',
+    'compte à rebours pour rester concentré': 'countdown to stay focused',
 }
