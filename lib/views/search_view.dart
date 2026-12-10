@@ -57,7 +57,7 @@ class _SearchViewState extends State<SearchView> {
                       ),
                       title: Text(e.title, style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
                       subtitle: Text(
-                        '${DateFormat('EEE d MMM yyyy', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${fmtTime(context, e.startMinutes!, store.settings.use24h)}' : ''}${e.note.isNotEmpty ? ' — ${e.note}' : ''}',
+                        '${DateFormat('EEE d MMM yyyy', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${fmtTime(context, e.startMinutes!, store.settings.use24hEffective)}' : ''}${e.note.isNotEmpty ? ' — ${e.note}' : ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -179,7 +179,7 @@ class _EventEditorState extends State<_EventEditor> {
       ),
       // pas de 15 min de 0 h à 24 h (0..1440) : toute valeur snappée (15/30/60) est dedans
       items: List.generate(97, (i) => i * 15)
-          .map((m) => DropdownMenuItem<int>(value: m, child: Text(fmtTime(context, m, s.use24h))))
+          .map((m) => DropdownMenuItem<int>(value: m, child: Text(fmtTime(context, m, s.use24hEffective))))
           .toList(),
       onChanged: (v) {
         if (v == null) return;
@@ -448,7 +448,7 @@ class _EventEditorState extends State<_EventEditor> {
                   ])
                     ActionChip(
                       label: Text('${tpl.$1} ${tpl.$2} · ${tpl.$3} min'),
-                      tooltip: '${T('Remplit le titre « ')}${tpl.$2} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24h)})',
+                      tooltip: '${T('Remplit le titre « ')}${tpl.$2} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24hEffective)})',
                       avatar: const Icon(Icons.bolt, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
@@ -523,7 +523,7 @@ class _EventEditorState extends State<_EventEditor> {
                   for (final d in const [15, 30, 60, 120])
                     ChoiceChip(
                       // libellé explicite : la puce règle la DURÉE, donc l'heure de FIN résultante
-                      label: Text('+$d min → fin ${fmtTime(context, (_start + d).clamp(0, 1440), s.use24h)}'),
+                      label: Text('+$d min → fin ${fmtTime(context, (_start + d).clamp(0, 1440), s.use24hEffective)}'),
                       selected: (_end - _start) == d,
                       visualDensity: VisualDensity.compact,
                       // re-taper sur la puce sélectionnée = désélection (retour au défaut 1 h)
@@ -675,7 +675,7 @@ class _EventEditorState extends State<_EventEditor> {
               _RecurrencePicker(
                 value: _rec,
                 onChanged: (r) => setState(() => _rec = r),
-                use24h: s.use24h,
+                use24h: s.use24hEffective,
               ),
               const SizedBox(height: 12),
               // priorité façon TickTick (étoile)

@@ -740,7 +740,7 @@ void showNowSheet(BuildContext context) {
                           title: T('Prochain créneau'),
                           body: next == null
                               ? T('Rien de prévu 🎉')
-                              : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24h)}',
+                              : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24hEffective)}',
                           color: accent,
                         ),
                       ),
@@ -779,7 +779,7 @@ void showNowSheet(BuildContext context) {
                         title: T('Prochain créneau libre de 1 h'),
                         body: slot == null
                             ? T('Aucun créneau de 1 h sur 7 jours')
-                            : '${DateFormat('EEE d MMM', gLocale).format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24h)} – ${fmtTime(context, slot.endMinutes, s.use24h)} (tapoter pour y mettre un bloc)',
+                            : '${DateFormat('EEE d MMM', gLocale).format(slot.day)} · ${fmtTime(context, slot.startMinutes, s.use24hEffective)} – ${fmtTime(context, slot.endMinutes, s.use24hEffective)} (tapoter pour y mettre un bloc)',
                         color: currentAccent(),
                       ),
                     ),

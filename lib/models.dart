@@ -512,7 +512,8 @@ class PlannerSettings {
     this.accentColor = 0xFFA855F7, // violet Aviniti : contours, boutons, cases cochées
     this.fontScale = 1.0,
     this.showWeekNumber = true,
-    this.use24h = true,
+    this.use24h = true, // legacy (migration) — voir hourFormat
+    this.hourFormat = 'auto', // 'auto' = 24 h en FR, 12 h (AM/PM) sinon
     this.defaultReminderMinutes = 15,
     this.daySpan = 7, // vue semaine : 7, 4, 2 ou 1 jour(s) affiché(s)
     this.weekdayColors = const [], // 7 couleurs, index = weekday-1 (vide = défauts)
@@ -585,7 +586,11 @@ class PlannerSettings {
   final int accentColor;
   final double fontScale;
   final bool showWeekNumber;
-  final bool use24h;
+  final bool use24h; // legacy, conservé pour la migration
+  final String hourFormat; // 'auto' | '24h' | '12h'
+
+  /// Format d'heure effectif : '24h'/'12h' explicites, sinon auto = 24 h en français, AM/PM en anglais.
+  bool get use24hEffective => hourFormat == '24h' ? true : hourFormat == '12h' ? false : gLocale == 'fr';
   final int defaultReminderMinutes;
   final int daySpan;
   final List<int> weekdayColors; // index = weekday-1 (lundi = 0)
@@ -679,6 +684,7 @@ class PlannerSettings {
     double? fontScale,
     bool? showWeekNumber,
     bool? use24h,
+    String? hourFormat,
     int? defaultReminderMinutes,
     int? daySpan,
     List<int>? weekdayColors,
@@ -751,6 +757,7 @@ class PlannerSettings {
         fontScale: fontScale ?? this.fontScale,
         showWeekNumber: showWeekNumber ?? this.showWeekNumber,
         use24h: use24h ?? this.use24h,
+        hourFormat: hourFormat ?? this.hourFormat,
         defaultReminderMinutes: defaultReminderMinutes ?? this.defaultReminderMinutes,
         daySpan: daySpan ?? this.daySpan,
         weekdayColors: weekdayColors ?? this.weekdayColors,
@@ -830,6 +837,7 @@ class PlannerSettings {
         'fontScale': fontScale,
         'showWeekNumber': showWeekNumber,
         'use24h': use24h,
+        'hourFormat': hourFormat,
         'defaultReminderMinutes': defaultReminderMinutes,
         'daySpan': daySpan,
         'weekdayColors': weekdayColors,
@@ -905,6 +913,8 @@ class PlannerSettings {
         fontScale: (j['fontScale'] as num?)?.toDouble() ?? 1.0,
         showWeekNumber: j['showWeekNumber'] as bool? ?? true,
         use24h: j['use24h'] as bool? ?? true,
+        // migration : hourFormat absent -> '12h' si l'ancien réglage disait AM/PM, sinon 'auto'
+        hourFormat: (j['hourFormat'] as String?) ?? ((j['use24h'] as bool? ?? true) ? 'auto' : '12h'),
         defaultReminderMinutes: (j['defaultReminderMinutes'] as int?) ?? 15,
         daySpan: (j['settingsVersion'] as int? ?? 1) >= 7 ? ((j['daySpan'] as int?) ?? 7) : 7, // migration v7 : 7 jours par défaut
         weekdayColors: ((j['weekdayColors'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const []),

@@ -352,7 +352,7 @@ class EventTile extends StatelessWidget {
                       ),
                       if (!event.isTask && event.startMinutes != null && !compact)
                         Text(
-                          '${fmtTime(context, event.startMinutes!, s.use24h)}${event.endMinutes != null ? ' – ${fmtTime(context, event.endMinutes!, s.use24h)}' : ''}',
+                          '${fmtTime(context, event.startMinutes!, s.use24hEffective)}${event.endMinutes != null ? ' – ${fmtTime(context, event.endMinutes!, s.use24hEffective)}' : ''}',
                           style: TextStyle(fontSize: 10.5 * s.fontScale * zoom, color: Colors.black54),
                         ),
                       // progression de la checklist : ex. « ☑ 2/4 »
@@ -508,7 +508,7 @@ class _EmojiPickerSheet extends StatefulWidget {
 
 class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
   final _search = TextEditingController();
-  String _cat = T('Récents');
+  String _cat = 'Récents'; // sentinelle BRUTE (clé), traduite seulement à l'affichage
 
   @override
   void dispose() {
@@ -531,10 +531,10 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
     final searching = query.isNotEmpty;
     final shown = searching
         ? searchEmojis(query)
-        : _cat == T('Récents')
-            ? (recents.isNotEmpty ? recents : emojiCategories[T('Travail & études')]!)
+        : _cat == 'Récents'
+            ? (recents.isNotEmpty ? recents : emojiCategories['Travail & études']!)
             : (emojiCategories[_cat] ?? emojiCategories.values.first);
-    final cats = [T('Récents'), ...emojiCategories.keys];
+    final cats = ['Récents', ...emojiCategories.keys];
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -588,7 +588,7 @@ class _EmojiPickerSheetState extends State<_EmojiPickerSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  shown.isEmpty ? 'Aucun emoji pour « $query »' : '${shown.length}${T(' résultat(s) pour « ')}$query »',
+                  shown.isEmpty ? '${T('Aucun emoji pour « ')}$query »' : '${shown.length}${T(' résultat(s) pour « ')}$query »',
                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ),
@@ -1408,7 +1408,7 @@ class _EventDetailSheet extends StatelessWidget {
         final dayLabel = DateFormat('EEEE d MMM', gLocale).format(e.date);
         final timeLabel = e.startMinutes == null
             ? T('Tâche (hors planning)')
-            : '${fmtTime(context, e.startMinutes!, s.use24h)}${e.endMinutes != null ? ' – ${fmtTime(context, e.endMinutes!, s.use24h)}' : ''}';
+            : '${fmtTime(context, e.startMinutes!, s.use24hEffective)}${e.endMinutes != null ? ' – ${fmtTime(context, e.endMinutes!, s.use24hEffective)}' : ''}';
         final recLabel = switch (e.recurrence.freq) {
           RecurrenceFreq.none => null,
           RecurrenceFreq.daily => '🔁 Tous les jours',
@@ -1727,7 +1727,7 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
     builder: (ctx) => AlertDialog(
       title:  Text(T('🕒 Créneau déjà occupé')),
       content: Text(
-        '« $label${T(' » occupe déjà ce créneau (')}${fmtTime(ctx, st, s.use24h)}–${fmtTime(ctx, en, s.use24h)}).\n\n'
+        '« $label${T(' » occupe déjà ce créneau (')}${fmtTime(ctx, st, s.use24hEffective)}–${fmtTime(ctx, en, s.use24hEffective)}).\n\n'
         +
         T('Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?'),
       ),

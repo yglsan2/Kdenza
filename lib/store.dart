@@ -28,7 +28,15 @@ late PlannerStore store; // réassignable dans les tests
 DateTime appNowFor(PlannerSettings s) {
   try {
     tz_data.initializeTimeZones(); // idempotent : sûr même si déjà fait
-    final loc = s.timeZoneName.isEmpty ? tz.local : tz.getLocation(s.timeZoneName);
+    if (s.timeZoneName.isEmpty) {
+      // « Fuseau local » = fuseau SYSTÈME (DateTime.now), jamais tz.local :
+      // tz.local peut être UTC dans certains environnements (VM, tests), ce qui
+      // décalait d'un jour l'app entre 00 h et 01 h (bug de minuit).
+      var n = DateTime.now();
+      if (s.clockOffsetMinutes != 0) n = n.add(Duration(minutes: s.clockOffsetMinutes));
+      return n;
+    }
+    final loc = tz.getLocation(s.timeZoneName);
     var n = tz.TZDateTime.now(loc);
     if (s.clockOffsetMinutes != 0) n = n.add(Duration(minutes: s.clockOffsetMinutes));
     return DateTime(n.year, n.month, n.day, n.hour, n.minute, n.second, n.millisecond);
@@ -51,12 +59,19 @@ DateTime appNow() {
 
 /// Nom du fuseau **local** du téléphone, sans jamais planter si la base de
 /// données tz n'est pas encore initialisée (tests, démarrage très précoce).
+/// Nom de la zone "locale" du système, déduit du décalage UTC courant
+/// (tz.local vaut souvent UTC hors Android → mauvais fuseau/pays détecté).
+/// sert à l'affichage ET à la détection de région (effectiveZone).
 String localTzName() {
-  try {
-    return tz.local.name;
-  } catch (_) {
-    return 'local';
-  }
+  final off = DateTime.now().timeZoneOffset.inMinutes;
+  const map = {
+    -720: 'America/Anchorage', -660: 'America/Halifax', -600: 'America/Chicago', -480: 'America/New_York',
+    -300: 'America/Sao_Paulo', -240: 'America/Halifax', -180: 'America/Sao_Paulo', -120: 'America/Denver',
+    -60: 'Atlantic/Azores', 0: 'Europe/London', 60: 'Europe/Paris', 120: 'Europe/Athens', 180: 'Asia/Dubai',
+    240: 'Asia/Dubai', 300: 'Asia/Karachi', 330: 'Asia/Kolkata', 360: 'Asia/Dhaka', 390: 'Asia/Bangkok',
+    480: 'Asia/Shanghai', 540: 'Asia/Tokyo', 570: 'Australia/Sydney', 600: 'Australia/Sydney', 660: 'Pacific/Auckland',
+  };
+  return map[off] ?? 'UTC';
 }
 
 /// Catégories par défaut, façon code couleur papier.

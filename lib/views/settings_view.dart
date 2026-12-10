@@ -301,11 +301,23 @@ class SettingsView extends StatelessWidget {
             value: s.showWeekNumber,
             onChanged: (v) => store.updateSettings(s.copyWith(showWeekNumber: v)),
           ),
-          SoundSwitchListTile(
-            secondary: const Icon(Icons.schedule),
-            title:  Text(T('Format 24 h (sinon AM/PM anglophone)')),
-            value: s.use24h,
-            onChanged: (v) => store.updateSettings(s.copyWith(use24h: v)),
+          ListTile(
+            leading: const Icon(Icons.schedule),
+            title: Text(T('Format des heures')),
+            subtitle: Text(T('Auto = 24 h en français, 12 h (AM/PM) en anglais')),
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
+              child: DropdownButton<String>(
+                value: s.hourFormat,
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem(value: 'auto', child: Text(T('Auto'))),
+                  const DropdownMenuItem(value: '24h', child: Text('24 h')),
+                  const DropdownMenuItem(value: '12h', child: Text('12 h')),
+                ],
+                onChanged: (v) => v != null ? store.updateSettings(s.copyWith(hourFormat: v)) : null,
+              ),
+            ),
           ),
           SoundSwitchListTile(
             secondary: const Icon(Icons.text_rotation_none),

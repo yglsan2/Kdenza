@@ -147,7 +147,7 @@ class _DayViewState extends State<DayView> {
               overflow: TextOverflow.ellipsis,
             ),
             if (s.showWeekNumber)
-              Text('Semaine ${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+              Text('${T('Semaine ')}${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
             if (isToday)
               Text(T('Aujourd’hui'), style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
           ],
@@ -213,7 +213,7 @@ class _DayViewState extends State<DayView> {
                   if (next != null)
                     chip(
                       Icons.arrow_forward,
-                      'prochain : ${next.title}${T(' à ')}${fmtTime(ctx, next.startMinutes!, s.use24h)} (dans ${(next.startMinutes! - nowMin)} min)',
+                      'prochain : ${next.title}${T(' à ')}${fmtTime(ctx, next.startMinutes!, s.use24hEffective)} (dans ${(next.startMinutes! - nowMin)} min)',
                       color: next.customColor != null ? Color(next.customColor!) : null,
                     ),
                 ],
@@ -341,7 +341,7 @@ class _DayViewState extends State<DayView> {
                           child: Padding(
                             padding: const EdgeInsets.only(top: 4, right: 6),
                             child: Text(
-                              fmtTime(context, h * 60, s.use24h),
+                              fmtTime(context, h * 60, s.use24hEffective),
                               style: TextStyle(
                                 fontSize: 11 * s.fontScale * s.dayZoom,
                                 fontWeight: isCurrentHour ? FontWeight.w900 : FontWeight.w500,
@@ -371,7 +371,7 @@ class _DayViewState extends State<DayView> {
                                     ? Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 1.5),
                                         child: Text(
-                                          '↳ ${e.title}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24h)})',
+                                          '↳ ${e.title}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24hEffective)})',
                                           style: TextStyle(
                                             fontSize: 11 * s.fontScale * s.dayZoom,
                                             fontStyle: FontStyle.italic,
@@ -447,7 +447,7 @@ class _DayViewState extends State<DayView> {
           const SizedBox(width: 8),
           if (e.startMinutes != null) ...[
             Text(
-              '${fmtTime(context, e.startMinutes!, s.use24h)}${e.endMinutes != null ? '–${fmtTime(context, e.endMinutes!, s.use24h)}' : ''}',
+              '${fmtTime(context, e.startMinutes!, s.use24hEffective)}${e.endMinutes != null ? '–${fmtTime(context, e.endMinutes!, s.use24hEffective)}' : ''}',
               style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(width: 8),

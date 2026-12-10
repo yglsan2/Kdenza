@@ -98,7 +98,7 @@ class _AgendaViewState extends State<AgendaView> {
             ),
             Expanded(
               child: Text(
-                'Semaine ${DateFormat('w', gLocale).format(_weekStart(_page))} · '
+                '${T('Semaine ')}${DateFormat('w', gLocale).format(_weekStart(_page))} · '
                 '${DateFormat('d MMM', gLocale).format(_weekStart(_page))} – '
                 '${DateFormat('d MMM y', gLocale).format(addDays(_weekStart(_page), 6))}',
                 textAlign: TextAlign.center,
@@ -313,7 +313,7 @@ class _AgendaViewState extends State<AgendaView> {
                     Expanded(
                       child: Text(
                         _miniCalWeekMode
-                            ? 'Semaine ${DateFormat('w', gLocale).format(weekStart)} · ${DateFormat('d MMM', gLocale).format(weekStart)}'
+                            ? '${T('Semaine ')}${DateFormat('w', gLocale).format(weekStart)} · ${DateFormat('d MMM', gLocale).format(weekStart)}'
                             : DateFormat('MMMM yyyy', gLocale).format(month),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
                         overflow: TextOverflow.ellipsis,

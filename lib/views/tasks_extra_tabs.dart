@@ -109,7 +109,7 @@ class RemindersTab extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.notifications_active_outlined),
             title: Text(e.title),
-            subtitle: Text('${DateFormat('EEE d MMM', gLocale).format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24h)} · rappel ${formatReminder(e.reminderMinutes)} avant'),
+            subtitle: Text('${DateFormat('EEE d MMM', gLocale).format(e.date)} · ${fmtTime(context, e.startMinutes!, store.settings.use24hEffective)} · rappel ${formatReminder(e.reminderMinutes)} avant'),
             onTap: () => showEventEditor(context, store, event: e, onOpenDay: (_) {}),
           ),
       ],

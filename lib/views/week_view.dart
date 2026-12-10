@@ -255,7 +255,7 @@ class _WeekViewState extends State<WeekView> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? 'Vue colonnes' : T('Vue time-blocking (blocs)'))),
+                  PopupMenuItem(value: 'layout', child: Text(s.weekBlockMode ? T('Vue colonnes') : T('Vue time-blocking (blocs)'))),
                   // le style Calendrier se met DANS les vues, juste sous « Vue colonnes »
                    PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),

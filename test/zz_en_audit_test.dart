@@ -1,0 +1,76 @@
+import 'package:agenda_libre/main.dart';
+import 'package:agenda_libre/store.dart';
+import 'package:agenda_libre/i18n.dart';
+import 'package:agenda_libre/views/settings_view.dart';
+import 'package:agenda_libre/views/block_week_view.dart';
+import 'package:agenda_libre/views/widgets.dart' show Pressable;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Audit EN : après bascule FR→EN, AUCUN texte affiché ne doit rester une clé FR
+/// (toute chaîne encore en français = traduction manquante).
+List<String> frRestants(WidgetTester tester) {
+  final keys = enLiterals.keys.toSet();
+  return tester
+      .widgetList<Text>(find.byType(Text))
+      .map((t) => t.data ?? '')
+      .where((s) => s.isNotEmpty && keys.contains(s) && enLiterals[s] != s) // traduction identique = OK
+      .toSet()
+      .toList();
+}
+
+void main() {
+  testWidgets('audit EN complet : accueil + éditeur + sélecteur emoji + réglages', (tester) async {
+    await initializeDateFormatting('fr', null);
+    await initializeDateFormatting('en', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    gLocale = 'fr';
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+
+    // bascule EN
+    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(gLocale, 'en');
+    expect(frRestants(tester), isEmpty,
+        reason: 'accueil: textes FR non traduits: ${frRestants(tester)}');
+
+    // ouvre l'éditeur (tap sur une case de la grille)
+    final grid = find.byType(BlockWeekGrid);
+    await tester.tapAt(tester.getCenter(grid) + const Offset(24, 100));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(tester.takeException(), isNull, reason: 'éditeur: exception à l’ouverture');
+    expect(find.byType(TextField), findsWidgets, reason: 'éditeur non ouvert');
+    final editorFr = frRestants(tester);
+    expect(editorFr, isEmpty, reason: 'éditeur: textes FR non traduits: $editorFr');
+
+    // ouvre le sélecteur d'emoji depuis l'éditeur : AUCUNE erreur, la feuille s'ouvre
+    await tester.tap(find.byIcon(Icons.emoji_emotions_outlined), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(tester.takeException(), isNull, reason: 'sélecteur emoji: exception (bug _cat traduit)');
+    expect(find.text('Choose an emoji'), findsWidgets, reason: 'sélecteur emoji non ouvert');
+    // choisit le 1er emoji de la grille du sélecteur
+    await tester.tap(find.byType(Pressable).first);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull, reason: 'sélecteur emoji: exception au choix');
+
+    // ferme l'éditeur
+    await tester.tap(find.byIcon(Icons.close).last, warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+
+    // panneau réglages en EN
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    final settingsFr = frRestants(tester);
+    expect(settingsFr, isEmpty, reason: 'réglages: textes FR non traduits: $settingsFr');
+    expect(tester.takeException(), isNull);
+  });
+}
