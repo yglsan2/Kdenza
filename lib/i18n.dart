@@ -123,6 +123,25 @@ String ordinalSuffixEn(int n) {
   return switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
 }
 
+/// Map inverse EN→FR (construite paresseusement) pour re-canonicaliser une saisie.
+Map<String, String>? _revEn;
+
+/// Re-canonicalise un texte saisi dans la langue active vers sa clé FR :
+/// « Meeting » (saisi en EN) → « Réunion », « 👥 Meeting » → « 👥 Réunion ».
+/// Si aucune correspondance, renvoie la chaîne telle quelle (texte libre de l'utilisateur).
+String canonicalFr(String s) {
+  if (gLocale == 'fr') return s;
+  _revEn ??= {for (final e in enLiterals.entries) e.value: e.key};
+  final direct = _revEn![s];
+  if (direct != null) return direct;
+  final m = RegExp(r'^(\p{So}\uFE0F?\s+)(.+)$', unicode: true).firstMatch(s);
+  if (m != null) {
+    final r = _revEn![m.group(2)];
+    if (r != null) return '${m.group(1)}$r';
+  }
+  return s;
+}
+
 /// Libellé localisé d'une semaine numérotée : « Semaine 50 » (FR) / « 50th week » (EN).
 String weekOfLabel(int weekNumber) {
   if (gLocale == 'en') return '$weekNumber${ordinalSuffixEn(weekNumber)} week';

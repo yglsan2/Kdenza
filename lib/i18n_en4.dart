@@ -40,6 +40,7 @@ const Map<String, String> enLiteralsD = {
   ' produit(s)': ' product(s)',
   ' produit(s) ajouté(s)': ' product(s) added',
   ' produit(s) ajouté(s) à la boîte de réception': ' product(s) added to the inbox',
+  ' produit(s) perso — catalogue & ajouts perso…': ' personal product(s) — catalog & custom adds…',
   ' produits)': ' products)',
   ' résultat(s) pour « ': ' result(s) for “',
   ' sous-tâches': ' subtasks',

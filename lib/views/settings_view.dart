@@ -659,9 +659,9 @@ class SettingsView extends StatelessWidget {
           ...store.shops.map(
             (sh) => ListTile(
               leading: CircleAvatar(backgroundColor: Color(sh.color), radius: 12),
-              title: Text(sh.name),
+              title: Text(T(sh.name)),
               // sous-titre : accès direct au catalogue du magasin (produits conseillés + produits perso ⭐)
-              subtitle: Text('${sh.customProducts.length} produit(s) perso — catalogue & ajouts perso…'),
+              subtitle: Text('${sh.customProducts.length}${T(' produit(s) perso — catalogue & ajouts perso…')}'),
               isThreeLine: true,
               onTap: () => showProductCatalogDialog(context, store, sh.id),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1165,7 +1165,7 @@ class SettingsView extends StatelessWidget {
   }
 
   Future<void> _editCategory(BuildContext context, Category? existing) async {
-    final name = TextEditingController(text: existing?.name ?? '');
+    final name = TextEditingController(text: T(existing?.name ?? ''));
     var color = existing?.color ?? Palette.categoryColors.first;
     final isNew = existing == null;
     await showDialog<void>(
@@ -1209,7 +1209,7 @@ class SettingsView extends StatelessWidget {
                 if (name.text.trim().isEmpty) return;
                 final c = Category(
                   id: existing?.id ?? appNow().millisecondsSinceEpoch.toString(),
-                  name: name.text.trim(),
+                  name: canonicalFr(name.text.trim()), // saisie éventuellement traduite → re-stockée en FR
                   color: color,
                 );
                 if (isNew) {

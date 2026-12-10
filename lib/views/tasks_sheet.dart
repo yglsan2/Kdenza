@@ -282,7 +282,7 @@ class _TasksTab extends StatelessWidget {
           if (groups[id] != null && groups[id]!.isNotEmpty)
             Builder(builder: (context) {
               final cat = store.categories.where((c) => c.id == id).firstOrNull;
-              final name = cat?.name ?? T('Sans catégorie');
+              final name = cat != null ? T(cat.name) : T('Sans catégorie');
               final color = cat != null ? Color(cat.color) : const Color(0xFF90A4AE);
               return Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -526,9 +526,11 @@ class _GoalsTabState extends State<_GoalsTab> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final r in [('🧘', T('Méditation')), ('🏃', T('Sport')), ('📚', T('Lecture')), ('💧', T('Boire de l’eau')), ('😴', T('Dormir tôt')), ('📵', T('Soir sans écran'))])
+            // libellés FR canoniques dans le tuple (jamais T() ici, évalué une seule fois) ;
+            // affichage via T(r.$2), stockage en FR, re-canonicalisé si saisi à la main.
+            for (final r in [('🧘', 'Méditation'), ('🏃', 'Sport'), ('📚', 'Lecture'), ('💧', 'Boire de l’eau'), ('😴', 'Dormir tôt'), ('📵', 'Soir sans écran')])
               ActionChip(
-                label: Text('${r.$1} ${r.$2}', style: const TextStyle(fontSize: 11)),
+                label: Text('${r.$1} ${T(r.$2)}', style: const TextStyle(fontSize: 11)),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   if (!store.habits.any((h) => h.name == r.$2)) {
@@ -547,7 +549,7 @@ class _GoalsTabState extends State<_GoalsTab> {
               dense: true,
               value: store.habitDoneToday(h.id),
               onChanged: (_) => store.toggleHabitToday(h.id),
-              title: Text('${h.emoji != null ? '${h.emoji} ' : ''}${h.name}', style: const TextStyle(fontSize: 13)),
+              title: Text('${h.emoji != null ? '${h.emoji} ' : ''}${T(h.name)}', style: const TextStyle(fontSize: 13)),
               subtitle: Text('${T('série ')}${store.habitStreak(h.id)} 🔥 · record ${store.habitRecord(h.id)}'),
               secondary: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
@@ -597,7 +599,7 @@ class _GoalsTabState extends State<_GoalsTab> {
             FilledButton(
               onPressed: () {
                 if (ctrl.text.trim().isNotEmpty) {
-                  store.addHabit(Habit(id: 'h_${appNow().microsecondsSinceEpoch}', name: ctrl.text.trim(), emoji: emoji));
+                  store.addHabit(Habit(id: 'h_${appNow().microsecondsSinceEpoch}', name: canonicalFr(ctrl.text.trim()), emoji: emoji));
                 }
                 Navigator.pop(ctx);
               },
@@ -677,18 +679,18 @@ class TaskChip {
 }
 
 final defaultTaskChips = <TaskChip>[
-  TaskChip(T('Travail'), '💼', 0xFFEA580C),
-  TaskChip(T('Sport'), '🏃', 0xFF16A34A),
+  TaskChip('Travail', '💼', 0xFFEA580C),
+  TaskChip('Sport', '🏃', 0xFF16A34A),
   TaskChip('Lectures', '📚', 0xFF7C3AED),
   TaskChip('Piscine', '🏊', 0xFF0EA5E9),
-  TaskChip(T('Épicerie'), '🛒', 0xFF2563EB),
-  TaskChip(T('RDV'), '📅', 0xFF9F1239),
-  TaskChip(T('Entretien d’embauche'), '🤝', 0xFFDB2777),
-  TaskChip(T('Ménage'), '🧹', 0xFF0D9488),
-  TaskChip(T('Shopping'), '🛍️', 0xFFEA580C),
-  TaskChip(T('Coiffeur'), '💇', 0xFF7C3AED),
-  TaskChip(T('Courses alimentaires'), '🧺', 0xFF16A34A),
-  TaskChip(T('Courses'), '🛒', 0xFF2563EB),
+  TaskChip('Épicerie', '🛒', 0xFF2563EB),
+  TaskChip('RDV', '📅', 0xFF9F1239),
+  TaskChip('Entretien d’embauche', '🤝', 0xFFDB2777),
+  TaskChip('Ménage', '🧹', 0xFF0D9488),
+  TaskChip('Shopping', '🛍️', 0xFFEA580C),
+  TaskChip('Coiffeur', '💇', 0xFF7C3AED),
+  TaskChip('Courses alimentaires', '🧺', 0xFF16A34A),
+  TaskChip('Courses', '🛒', 0xFF2563EB),
 ];
 
 /// Crée rapidement une tâche à partir d'un chip prédéfini (catégorie créée si besoin).
@@ -707,14 +709,14 @@ Future<void> _quickTaskFromChip(BuildContext context, TaskChip t, DateTime weekS
 Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
   final cat = store.categories.where((c) => c.name.toLowerCase() == t.name.toLowerCase()).firstOrNull;
   if (cat == null) return;
-  final name = TextEditingController(text: cat.name);
+  final name = TextEditingController(text: T(cat.name)); // affiché traduit ; canonicalFr au save
   var color = cat.color;
   var sound = cat.sound;
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: Text('${T('Modifier « ')}${cat.name} »'),
+        title: Text('${T('Modifier « ')}${T(cat.name)} »'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -758,7 +760,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
           TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Annuler'))),
           FilledButton(
             onPressed: () {
-              store.updateCategory(cat.copyWith(name: name.text.trim(), color: color, sound: sound));
+              store.updateCategory(cat.copyWith(name: canonicalFr(name.text.trim()), color: color, sound: sound));
               Navigator.pop(ctx);
             },
             child:  Text(T('Modifier')),

@@ -144,7 +144,7 @@ class _InboxPanelState extends State<InboxPanel> {
                                       final t = store.listTemplates[i];
                                       return ListTile(
                                         leading: const Icon(Icons.shopping_basket_outlined),
-                                        title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                        title: Text(T(t.name), style: const TextStyle(fontWeight: FontWeight.w700)),
                                         subtitle: Text('${t.items.length}${T(' produit(s)')}'),
                                         onTap: () async {
                                           Navigator.pop(mctx);
@@ -230,7 +230,7 @@ class _InboxPanelState extends State<InboxPanel> {
                           child: Row(children: [
                             Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
                             const SizedBox(width: 8),
-                            Text(sh.name),
+                            Text(T(sh.name)),
                           ]),
                         ),
                     ],
@@ -484,7 +484,7 @@ Future<void> showEditShopDialog(BuildContext context) async {
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child:  Text(T('Annuler'))),
           FilledButton(
             onPressed: () {
-              if (name.text.trim().isNotEmpty) store.addShop(name.text.trim(), color);
+              if (name.text.trim().isNotEmpty) store.addShop(canonicalFr(name.text.trim()), color);
               Navigator.of(ctx).pop();
             },
             child:  Text(T('Ajouter')),

@@ -75,13 +75,15 @@ String localTzName() {
 }
 
 /// Catégories par défaut, façon code couleur papier.
+/// Noms en FR CANONIQUE (jamais T() ici : la liste serait figée dans la langue du 1er appel) ;
+/// traduction à l'affichage via T(cat.name), re-canonicalisation à la sauvegarde via canonicalFr.
 List<Category> defaultCategories() => [
-      Category(id: 'perso', name: T('Perso'), color: 0xFF1E40AF),
-      Category(id: 'pro', name: T('Pro'), color: 0xFFEA580C),
-      Category(id: 'famille', name: T('Famille'), color: 0xFF16A34A),
-      Category(id: 'sante', name: T('Santé'), color: 0xFF9F1239),
-      Category(id: 'loisirs', name: T('Loisirs'), color: 0xFF7C3AED),
-      Category(id: 'divers', name: T('Divers'), color: 0xFF90A4AE),
+      Category(id: 'perso', name: 'Perso', color: 0xFF1E40AF),
+      Category(id: 'pro', name: 'Pro', color: 0xFFEA580C),
+      Category(id: 'famille', name: 'Famille', color: 0xFF16A34A),
+      Category(id: 'sante', name: 'Santé', color: 0xFF9F1239),
+      Category(id: 'loisirs', name: 'Loisirs', color: 0xFF7C3AED),
+      Category(id: 'divers', name: 'Divers', color: 0xFF90A4AE),
     ];
 
 /// Store central : événements, notes, catégories, réglages + persistance

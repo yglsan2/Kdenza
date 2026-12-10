@@ -292,7 +292,8 @@ class _EventEditorState extends State<_EventEditor> {
       return;
     }
     // un emoji en tête du titre est extrait dans le champ dédié (affiché une seule fois)
-    var title = _title.text.trim();
+    // canonicalFr : une saisie faite en EN (« Meeting ») est re-stockée en FR (« Réunion »)
+    var title = canonicalFr(_title.text.trim());
     String? emoji = _emoji;
     final (em, rest) = splitLeadingEmoji(title);
     if (em != null) {
@@ -459,7 +460,9 @@ class _EventEditorState extends State<_EventEditor> {
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
                         // l'emoji en tête du titre sera extrait dans le champ emoji à l'enregistrement
-                        _title.text = '${tpl.$1} ${tpl.$2}'; // libellé FR canonique stocké
+                        // on met le libellé TRADUIT dans le champ (sinon « Réunion » s'affiche en EN) ;
+                        // à l'enregistrement, canonicalFr() re-stocke la clé FR.
+                        _title.text = '${tpl.$1} ${T(tpl.$2)}';
                         _title.selection = TextSelection.collapsed(offset: _title.text.length);
                         _timed = true;
                         _end = (_start + tpl.$3).clamp(0, 1440);
@@ -470,7 +473,7 @@ class _EventEditorState extends State<_EventEditor> {
                       label: Text(T(rt), overflow: TextOverflow.ellipsis), // titres stockés : traduits à l'affichage
                       avatar: const Icon(Icons.history, size: 14),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => _title.text = rt),
+                      onPressed: () => setState(() => _title.text = T(rt)), // récent affiché traduit, re-canonicalisé au save
                     ),
                   // pack info hiérarchique : rubrique -> sous-catégorie -> puces (2 niveaux, inline)
                   if (s.infoPack != 0) ...[
@@ -517,7 +520,8 @@ class _EventEditorState extends State<_EventEditor> {
                                     visualDensity: VisualDensity.compact,
                                     tooltip: '${T('Remplit le titre « ')}${j.label} » ${j.emoji}',
                                     onPressed: () => setState(() {
-                                      _title.text = '${j.emoji} ${j.label}';
+                                      // libellé traduit dans le champ ; canonicalFr() au save
+                                      _title.text = '${j.emoji} ${T(j.label)}';
                                       _title.selection = TextSelection.collapsed(offset: _title.text.length);
                                       if (_emoji == null) _emoji = j.emoji;
                                     }),
@@ -607,7 +611,7 @@ class _EventEditorState extends State<_EventEditor> {
                       value: sh.id,
                       child: Row(children: [
                         Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Color(sh.color), shape: BoxShape.circle)),
-                        Text(sh.name),
+                        Text(T(sh.name)),
                       ]),
                     ),
                    DropdownMenuItem<String?>(value: '__new__', child: Text(T('＋ Nouveau magasin…'))),

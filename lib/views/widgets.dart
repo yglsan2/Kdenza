@@ -1205,7 +1205,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
   /// Formulaire d’ajout/édition d’un produit personnalisé (nom, émoji, couleur, rubrique).
   /// [toShop] = produit rattaché au magasin choisi (sinon : produit global mémorisé).
   Future<void> _showCustomProductForm({CustomProduct? existing, bool toShop = false}) async {
-    final name = TextEditingController(text: existing?.name ?? '');
+    final name = TextEditingController(text: T(existing?.name ?? ''));
     String? emoji = existing?.emoji;
     int? color = existing?.color;
     String? category = existing?.category ?? (name.text.isNotEmpty ? guessProductCategory(name.text) : null);
@@ -1285,7 +1285,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
     );
     if (ok == true && name.text.trim().isNotEmpty) {
       SoundService.instance.playUi('confirm');
-      final clean = name.text.trim();
+      final clean = canonicalFr(name.text.trim()); // nom saisi dans la langue active → clé FR
       // le produit est reconstruit via les appels au store ci-dessous
       // (addCustomProduct / addUserProduct / update*), pas besoin d'objet local
       if (existing == null) {
@@ -1479,7 +1479,7 @@ class _EventDetailSheet extends StatelessWidget {
                           _infoChip(context, e.priority >= 2 ? Icons.star : Icons.star_outline,
                               e.priority >= 2 ? T('Priorité haute') : T('Priorité basse'),
                               color: const Color(0xFFFFB300)),
-                        if (shop != null) _infoChip(context, Icons.storefront, shop.name, color: Color(shop.color)),
+                        if (shop != null) _infoChip(context, Icons.storefront, T(shop.name), color: Color(shop.color)),
                         if (recLabel != null) _infoChip(context, Icons.repeat, recLabel),
                         _infoChip(context, Icons.person_outline, ownerLabel),
                         if (e.isTask)
