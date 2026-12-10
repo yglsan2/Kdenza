@@ -358,11 +358,15 @@ class _MonthViewState extends State<MonthView> {
         final misc = _miscOn(day);
         final dayColor = Color(s.weekdayColor(day.weekday));
         return InkWell(
-          onTap: () => widget.onOpenDay(day),
+          // tap = éditeur de tâche en modal (on reste en vue calendrier) ; appui long = vue Jour
+          onTap: () {
+            SoundService.instance.playUi('click');
+            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+          },
           onLongPress: () {
             HapticFeedback.mediumImpact();
             SoundService.instance.playUi('longpress');
-            showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
+            widget.onOpenDay(day);
           },
           borderRadius: BorderRadius.circular(10),
           child: Container(

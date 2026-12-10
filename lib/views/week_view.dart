@@ -352,7 +352,10 @@ class _DayColumn extends StatelessWidget {
       builder: (context, candidate, rejected) {
         final hovering = candidate.isNotEmpty;
         return InkWell(
-          onTap: () => onOpenDay(day),
+          // tap = fenêtre d'édition de tâche EN MODAL (on reste dans la vue colonnes) ;
+          // appui long = vue jour détaillée (time-block du jour)
+          onTap: () => showEventEditor(context, store, initialDay: day, onOpenDay: onOpenDay),
+          onLongPress: () => onOpenDay(day),
           borderRadius: BorderRadius.circular(14),
           child: Container(
             margin: const EdgeInsets.all(3),

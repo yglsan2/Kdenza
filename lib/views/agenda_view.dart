@@ -195,6 +195,9 @@ class _AgendaViewState extends State<AgendaView> {
             widget.onOpenDay(day);
           },
           child: Container(
+            // width: double.infinity -> la carte occupe TOUTE la largeur de la case
+            // (sinon le Container rétrécit à son contenu et la case paraît plus étroite)
+            width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: dayColor.withValues(alpha: isToday ? 0.9 : 0.45), width: isToday ? 1.6 : 0.8),
@@ -296,6 +299,7 @@ class _AgendaViewState extends State<AgendaView> {
             _controller.animateToPage(_basePage, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
           },
           child: Container(
+            width: double.infinity, // la 8e case occupe aussi toute la largeur
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: accent.withValues(alpha: 0.4), width: 0.8),
