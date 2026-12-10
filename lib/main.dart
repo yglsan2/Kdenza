@@ -748,7 +748,15 @@ class _HomeShellState extends State<HomeShell> {
                           if (_index == 0) _goTo(1);
                         }),
                   },
-                  child: IndexedStack(index: _index, children: pages),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    // grand écran (PC) : largeur max centrée -> les vues gardent les mêmes
+                    // proportions qu'au téléphone (pas de cases étirées à 600+ px de large)
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: IndexedStack(index: _index, children: pages),
+                    ),
+                  ),
                 ),
               ),
               // grand écran : panneau latéral rétractable fixe à droite

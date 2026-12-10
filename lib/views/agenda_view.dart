@@ -244,7 +244,10 @@ class _AgendaViewState extends State<AgendaView> {
                                     ),
                                   ),
                                   if (e.startMinutes != null)
-                                    Text('${_hm(e.startMinutes!)}${e.endMinutes != null ? '–${_hm(e.endMinutes!)}' : ''} ', style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
+                                    // Flexible : l'heure peut rétrécir si le texte est agrandi (textScale)
+                                    Flexible(
+                                      child: Text('${_hm(e.startMinutes!)}${e.endMinutes != null ? '–${_hm(e.endMinutes!)}' : ''} ', style: const TextStyle(fontSize: 9.5, color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    ),
                                   Expanded(
                                     child: Text(
                                       '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}',
