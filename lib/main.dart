@@ -28,7 +28,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
-import 'views/widgets.dart' show Pressable, ViewModeSlider, viewModeOf, flagFor;
+import 'views/widgets.dart' show Pressable, ViewModeSwitch, viewModeOf, flagFor;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -234,19 +234,16 @@ class _HomeShellState extends State<HomeShell> {
   /// - vraie navigation (drill-down : ouvrir un jour depuis la semaine,
   ///   un mois depuis l'année…) : [drill] = true → on empile dans le fil
   ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
-  /// Switch 3 positions : 0 = Time Blocking (semaine blocs), 1 = Calendrier, 2 = Colonnes.
+  /// Switch 2 positions : 0 = Time Blocking (semaine blocs), 1 = Calendrier (agenda).
   void _setViewMode(int m) {
     final s = store.settings;
     SoundService.instance.playUi('toggle');
     if (m == 1) {
+      // Calendrier (vue agenda classique)
       store.updateSettings(s.copyWith(acalendarMode: true));
       _goTo(1);
-    } else if (m == 2) {
-      // Colonnes : weekBlockMode=false -> _DayColumn
-      store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: false));
-      _goTo(0);
     } else {
-      // Time Blocking : weekBlockMode=true -> BlockWeekGrid (blocs)
+      // Time Blocking (grille de blocs)
       store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: true));
       _goTo(0);
     }
@@ -547,7 +544,7 @@ class _HomeShellState extends State<HomeShell> {
                       if (_index == i) ...[const Spacer(), Icon(Icons.check, size: 18, color: accent)],
                     ]),
                   ),
-                // switch 3 positions global : Time Blocking | Calendrier | Colonnes
+                // switch 2 positions global : Time Blocking | Calendrier
                 // (remplace les anciens boutons « Vue colonnes » / « Style Calendrier » ;
                 // le switch gère ses propres taps : item désactivé pour ne pas fermer le menu)
                 PopupMenuItem<String>(
@@ -557,7 +554,7 @@ class _HomeShellState extends State<HomeShell> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     // compact dans le menu (petit écran) : 3 icônes nettes + tooltips ;
                     // en clair (labels) dans l'en-tête des vues, là où la place le permet
-                    child: ViewModeSlider(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
+                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
                   ),
                 ),
                 const PopupMenuDivider(),

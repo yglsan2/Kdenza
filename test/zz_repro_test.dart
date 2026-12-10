@@ -35,7 +35,9 @@ void main() {
     final en = texts();
     final enVals = enLiterals.values.toSet();
     final renderedEn = en.where(enVals.contains).length;
-    final stillFr = en.where(enLiterals.containsKey).length;
+    // un texte est « resté en FR » seulement si sa traduction EN existe ET diffère du texte rendu
+    // (ex. « Time Blocking » a la même traduction EN : ce n'est pas un oubli)
+    final stillFr = en.where((s) => enLiterals.containsKey(s) && enLiterals[s] != s).length;
     // la majorité des libellés traduits doivent être rendus en anglais
     debugPrint('EN rendus: ${en.where(enVals.contains).toList()}');
     debugPrint('FR restants: ${en.where(enLiterals.containsKey).toList()}');
@@ -44,7 +46,7 @@ void main() {
     expect(renderedEn, greaterThanOrEqualTo(3),
         reason: 'trop peu de textes anglais rendus après bascule (EN=$renderedEn)');
     expect(stillFr, 0,
-        reason: 'textes français non traduits après bascule : ${en.where(enLiterals.containsKey).toList()}');
+        reason: 'textes français non traduits après bascule : ${en.where((s) => enLiterals.containsKey(s) && enLiterals[s] != s).toList()}');
     expect(gLocale, 'en');
     // les noms de jours passent en anglais (DateFormat avec gLocale)
     final enDays = en.where((s) => RegExp(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)', caseSensitive: false).hasMatch(s)).toList();

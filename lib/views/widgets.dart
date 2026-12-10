@@ -1834,21 +1834,18 @@ class StyleSwitch extends StatelessWidget {
   }
 }
 
-/// Mode d'affichage courant : 0 = Time Blocking (semaine BLOCS), 1 = Calendrier
-/// (agenda), 2 = Colonnes (semaine en colonnes de jours).
-/// NB : weekBlockMode == true -> BlockWeekGrid (blocs) ; false -> colonnes _DayColumn.
-int viewModeOf(PlannerSettings s, int index) {
-  if (s.acalendarMode || index == 1) return 1;
-  return s.weekBlockMode ? 0 : 2;
-}
+/// Mode d'affichage courant : 0 = Time Blocking (semaine blocs), 1 = Calendrier (agenda).
+/// (La vue « colonnes » a été supprimée : peu lisible.)
+int viewModeOf(PlannerSettings s, int index) => (s.acalendarMode || index == 1) ? 1 : 0;
 
-/// Switch segmenté à 3 positions pour choisir la vue :
-/// GAUCHE = Time Blocking · CENTRE = Calendrier · DROITE = Colonnes.
-/// Remplace les anciens boutons « Vue colonnes / time-blocking / Style Calendrier ».
+/// ============================================================================
+/// Switch NORMAL à 2 choix pour la vue : GAUCHE = Time Blocking, DROITE = Calendrier.
+/// Chaque choix a son icône et son nom juste en dessous, pour bien voir ce qu'on choisit.
+/// ============================================================================
 class ViewModeSwitch extends StatelessWidget {
   const ViewModeSwitch({super.key, required this.mode, required this.onMode, this.compact = false});
 
-  final int mode; // 0 = Time Blocking, 1 = Calendrier, 2 = Colonnes
+  final int mode; // 0 = Time Blocking, 1 = Calendrier
   final void Function(int mode) onMode;
   final bool compact;
 
@@ -1856,190 +1853,35 @@ class ViewModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final items = <int, (IconData, String)>{
-      0: (Icons.grid_view, T('Time Blocking')),
-      1: (Icons.calendar_month, T('Calendrier')),
-      2: (Icons.view_column, T('Colonnes')),
-    };
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
-      ),
-      padding: const EdgeInsets.all(2),
+    final on = mode == 1;
+    Widget side(int m, IconData icon, String label) => GestureDetector(
+          key: ValueKey('viewmode_$m'),
+          onTap: () {
+            SoundService.instance.playUi('toggle');
+            onMode(m);
+          },
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 15, color: on == (m == 1) ? accent : (dark ? Colors.white54 : Colors.black45)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 8.5,
+                    fontWeight: on == (m == 1) ? FontWeight.w800 : FontWeight.w500,
+                    color: on == (m == 1) ? accent : (dark ? Colors.white54 : Colors.black45))),
+          ]),
+        );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final e in items.entries)
-          Tooltip(
-            message: e.value.$2, // libellé complet en bulle d'aide même en mode compact
-            child: GestureDetector(
-            key: ValueKey('viewmode_${e.key}'),
-            onTap: () {
-              SoundService.instance.playUi('toggle');
-              onMode(e.key);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: mode == e.key ? accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(e.value.$1, size: 13, color: mode == e.key ? Colors.white : (dark ? Colors.white70 : Colors.black54)),
-                if (!compact) ...[
-                  const SizedBox(width: 4),
-                  Text(e.value.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10.5, fontWeight: mode == e.key ? FontWeight.w800 : FontWeight.w500, color: mode == e.key ? Colors.white : (dark ? Colors.white70 : Colors.black54))),
-                ],
-              ]),
-            ),
-          ),
-          ),
+        side(0, Icons.grid_view, T('Time Blocking')),
+        Switch(
+          value: on,
+          onChanged: (v) {
+            SoundService.instance.playUi('toggle');
+            onMode(v ? 1 : 0);
+          },
+        ),
+        side(1, Icons.calendar_month, T('Calendrier')),
       ]),
     );
-  }
-}
-
-/// ============================================================================
-/// Slider à 3 crans pour choisir la vue : GAUCHE = Time Blocking, CENTRE = Calendrier,
-/// DROITE = Colonnes. Le pouce GLISSE (drag horizontal) et se cale sur le cran le plus
-/// proche au relâché ; un tap sur un cran y va directement. Pensé pour le tactile
-/// (téléphone) — remplace le segmented à 3 boutons.
-/// ============================================================================
-class ViewModeSlider extends StatefulWidget {
-  const ViewModeSlider({super.key, required this.mode, required this.onMode, this.compact = false});
-
-  final int mode; // 0 = Time Blocking, 1 = Calendrier, 2 = Colonnes
-  final void Function(int mode) onMode;
-  final bool compact;
-
-  @override
-  State<ViewModeSlider> createState() => _ViewModeSliderState();
-}
-
-class _ViewModeSliderState extends State<ViewModeSlider> with SingleTickerProviderStateMixin {
-  static const double _thumbW = 58;
-  late final AnimationController _anim;
-  double _pos = 0; // position du pouce en "crans" : 0.0 .. 2.0
-  double _trackW = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _pos = widget.mode.toDouble();
-    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 170));
-  }
-
-  @override
-  void didUpdateWidget(covariant ViewModeSlider oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.mode != widget.mode) _goTo(widget.mode, notify: false);
-  }
-
-  void _goTo(int m, {bool notify = true}) {
-    final from = _pos;
-    final tween = Tween<double>(begin: from, end: m.toDouble())
-        .animate(CurvedAnimation(parent: _anim, curve: Curves.easeOut));
-    tween.addListener(() => setState(() => _pos = tween.value));
-    _anim.forward(from: 0);
-    setState(() => _pos = m.toDouble());
-    if (notify) {
-      // on notifie même si widget.mode == m : la prop peut être périmée (menu pas reconstruit)
-      SoundService.instance.playUi('toggle');
-      widget.onMode(m);
-    }
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final items = <int, (IconData, String)>{
-      0: (Icons.grid_view, T('Time Blocking')),
-      1: (Icons.calendar_month, T('Calendrier')),
-      2: (Icons.view_column, T('Colonnes')),
-    };
-    // largeur fixe (pas de LayoutBuilder : casse la mesure intrinsèque des menus popup)
-    final trackW = (widget.compact ? 186.0 : 300.0) - 2; // -2 = bordure 1 px de chaque côté
-    _trackW = trackW;
-    final stopW = (trackW - _thumbW) / 2; // 2 intervalles entre 3 crans
-    return SizedBox(
-      width: trackW + 2, // +2 = bordure
-      child: GestureDetector(
-        // drag horizontal : le pouce suit le doigt, puis se cale au relâché
-        onHorizontalDragUpdate: (d) {
-          if (stopW <= 0) return;
-          setState(() => _pos = (_pos + d.delta.dx / stopW).clamp(0.0, 2.0));
-        },
-        onHorizontalDragEnd: (d) {
-          final m = _pos.round().clamp(0, 2);
-          _goTo(m);
-        },
-        // tap n'importe où sur la piste : on cale sur le cran le plus proche du point touché
-        onTapUp: (d) {
-          if (stopW <= 0) return;
-          final m = (((d.localPosition.dx - _thumbW / 2) / stopW).round()).clamp(0, 2);
-          _goTo(m);
-        },
-        child: Container(
-          height: widget.compact ? 30 : 36,
-          decoration: BoxDecoration(
-            color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: accent.withValues(alpha: 0.35)),
-          ),
-          child: Stack(children: [
-            // libellés des 3 crans
-            Row(children: [
-              for (final e in items.entries)
-                SizedBox(
-                  key: ValueKey('viewmode_${e.key}'), // clé de test (le tap est géré par la piste)
-                  width: trackW / 3, // 3 crans égaux sur toute la piste
-                  child: Tooltip(
-                      message: e.value.$2,
-                      child: Center(
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(e.value.$1, size: 13,
-                              color: _pos.round() == e.key ? accent : (dark ? Colors.white54 : Colors.black45)),
-                          if (!widget.compact) ...[
-                            const SizedBox(width: 3),
-                            Text(e.value.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 9.5,
-                                    fontWeight: _pos.round() == e.key ? FontWeight.w800 : FontWeight.w500,
-                                    color: _pos.round() == e.key ? accent : (dark ? Colors.white54 : Colors.black45))),
-                          ],
-                        ]),
-                      ),
-                      ),
-                ),
-            ]),
-            // pouce coulissant
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
-              left: _pos * stopW,
-              top: 2,
-              bottom: 2,
-              width: _thumbW,
-              child: Container(
-                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(999)),
-                child: Center(
-                  child: Icon(items[_pos.round()]!.$1, size: 14, color: Colors.white),
-                ),
-              ),
-            ),
-          ]),
-        ),
-      ),
-      );
   }
 }
 

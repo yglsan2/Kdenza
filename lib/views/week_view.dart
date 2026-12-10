@@ -7,7 +7,6 @@ import '../models.dart';
 import 'quick_add_bar.dart';
 import '../sounds.dart';
 import '../store.dart';
-import 'event_editor.dart';
 import 'block_week_view.dart';
 import 'tasks_sheet.dart';
 import 'widgets.dart';
@@ -25,7 +24,7 @@ class WeekView extends StatefulWidget {
   final void Function(DateTime day) onOpenDay;
   /// Ouvre la vue « Agenda classique » (style calendrier) — fourni par le shell principal.
   final void Function()? onOpenAgenda;
-  /// Switch 3 positions (Time Blocking / Calendrier / Colonnes) — fourni par le shell.
+  /// Switch 2 positions (Time Blocking / Calendrier) — fourni par le shell.
   final void Function(int mode)? onModeChanged;
 
   @override
@@ -175,8 +174,6 @@ class _WeekViewState extends State<WeekView> {
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
-    final now = appNow();
-    final today = DateTime(now.year, now.month, now.day);
     final days = visibleDaysFor(_weekStart, s.daySpan.clamp(1, 7), s.startOfWeek);
     final weekNum = isoWeekNumber(addDays(_weekStart, 3));
 
@@ -212,10 +209,10 @@ class _WeekViewState extends State<WeekView> {
                 ),
               ),
               IconButton(icon: const Icon(Icons.chevron_right), tooltip: T('Semaine suivante'), onPressed: () => _shift(1)),
-              // switch 3 positions : Time Blocking | Calendrier | Colonnes
+              // switch 2 positions : Time Blocking | Calendrier
               // (visible seulement si la barre tient — évite le débordement à 360 px)
               if (MediaQuery.of(context).size.width >= 430)
-                ViewModeSlider(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
+                ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged ?? (_) {}),
               const SizedBox(width: 2),
               // Deux plannings locaux indépendants (ex. « Moi » / « Sarah ») :
               // chaque événement est enregistré dans le planning actif.
@@ -243,28 +240,19 @@ class _WeekViewState extends State<WeekView> {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (v) {
                   switch (v) {
-                    case 'agenda':
-                      // « Vue agenda classique » : on délègue au shell (change de page + fil d'Ariane)
-                      if (widget.onOpenAgenda != null) {
-                        widget.onOpenAgenda!();
-                      } else {
-                        store.updateSettings(s.copyWith(acalendarMode: true));
-                      }
-                      break;
                     case 'sheet': showTasksSheet(context, _weekStart, widget.onOpenDay); break;
                     case 'w1': _shift(1); break; // semaine prochaine (+7 j)
                     case 'w2': _shift(2); break; // dans 2 semaines (+14 j)
                   }
                 },
                 itemBuilder: (_) => [
-                  // « Vue colonnes / time-blocking / calendrier » = le switch 3 positions dans l'en-tête
+                  // switch 2 choix (Time Blocking | Calendrier) — remplace l'ancien item « Style Calendrier (vue agenda) »
                   if (widget.onModeChanged != null)
                     PopupMenuItem<String>(
                       enabled: false,
                       value: 'modeswitch',
-                      child: ViewModeSlider(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
+                      child: ViewModeSwitch(compact: true, mode: viewModeOf(s, 0), onMode: widget.onModeChanged!),
                     ),
-                  PopupMenuItem(value: 'agenda', child: Text(T('🗓️ Style Calendrier (vue agenda)'))),
                   const PopupMenuDivider(),
                    PopupMenuItem(value: 'w1', child: Text(T('Semaine prochaine (+7 j)'))),
                    PopupMenuItem(value: 'w2', child: Text(T('Dans 2 semaines (+14 j)'))),
@@ -298,24 +286,10 @@ class _WeekViewState extends State<WeekView> {
             },
             itemBuilder: (context, index) {
               final ws = _weekStartOf(index);
-              final pageDays = visibleDaysFor(ws, s.daySpan.clamp(1, 7), s.startOfWeek);
               return RepaintBoundary(
                 key: index == _page ? weekBoundaryKey : null,
-                child: s.weekBlockMode
-                    ? BlockWeekGrid(weekStart: ws, onOpenDay: widget.onOpenDay)
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final d in pageDays)
-                            Expanded(
-                              child: _DayColumn(
-                                day: d,
-                                isToday: d == today,
-                                onOpenDay: widget.onOpenDay,
-                              ),
-                            ),
-                        ],
-                      ),
+                // la vue « colonnes » a été supprimée (peu lisible) : toujours la grille time-blocking
+                child: BlockWeekGrid(weekStart: ws, onOpenDay: widget.onOpenDay),
               );
             },
           ),
@@ -325,152 +299,6 @@ class _WeekViewState extends State<WeekView> {
   }
 }
 
-class _DayColumn extends StatelessWidget {
-  const _DayColumn({required this.day, required this.isToday, required this.onOpenDay});
-
-  final DateTime day;
-  final bool isToday;
-  final void Function(DateTime) onOpenDay;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = store.settings;
-    final events = store.eventsOn(day);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = currentAccent();
-    // la carte prend la couleur du jour (code couleur personnalisable)
-    final cardTint = s.weekdayColor(day.weekday);
-    return DragTarget<DragPayload>(
-      onAcceptWithDetails: (details) {
-        final p = details.data;
-        if (p.inboxId != null) {
-          // élément de la boîte de réception déposé sur un jour = tâche planifiée ce jour
-          store.moveInboxToAgenda(p.inboxId!, day);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${T(p.event.title)}${T(' » ajouté au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
-          );
-        } else if (p.event.date != day) {
-          store.moveEventTo(p.event.id, day);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${T(p.event.title)}${T(' » déplacé au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
-          );
-        }
-      },
-      builder: (context, candidate, rejected) {
-        final hovering = candidate.isNotEmpty;
-        return InkWell(
-          // tap = fenêtre d'édition de tâche EN MODAL (on reste dans la vue colonnes) ;
-          // appui long = vue jour détaillée (time-block du jour)
-          onTap: () => showEventEditor(context, store, initialDay: day, onOpenDay: onOpenDay),
-          onLongPress: () => onOpenDay(day),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            margin: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: isToday
-                  ? accent.withValues(alpha: dark ? 0.30 : 0.18)
-                  : hovering
-                      ? accent.withValues(alpha: 0.10)
-                      : dark
-                          ? Color(cardTint).withValues(alpha: 1).withValues(alpha: 0.06)
-                          : Color(cardTint).withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(14),
-              border: isToday ? Border.all(color: accent, width: 1.5) : null,
-            ),
-            child: Column(
-              children: [
-                // en-tête du jour pastel + bouton d'ajout rapide
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: BoxDecoration(
-                    // bandeau plein de la couleur du jour, façon bloc Wickely
-                    color: Color(cardTint),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Flexible : en vue colonnes étroites (7 colonnes à 360 px), l'en-tête
-                      // ne déborde jamais (sinon RenderFlex overflow de ~25 px)
-                      Flexible(
-                      child: Column(
-                        children: [
-                          Text(
-                            DateFormat('E', gLocale).format(day).substring(0, 3).toUpperCase(),
-                            style: TextStyle(fontSize: 10 * s.fontScale, color: Colors.white.withValues(alpha: 0.9), fontWeight: FontWeight.w700),
-                          ),
-                          Container(
-                            margin: const EdgeInsets.only(top: 2),
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: isToday ? Colors.white : Colors.white.withValues(alpha: 0.25),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${day.day}',
-                                style: TextStyle(
-                                  fontSize: 13 * s.fontScale,
-                                  fontWeight: FontWeight.bold,
-                                  color: isToday ? Color(cardTint) : Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      ),
-                      // ajout rapide : + une tâche ce jour-là
-                      IconButton(
-                        tooltip: T('Ajouter à ce jour'),
-                        iconSize: 18,
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.add_circle_outline, color: Colors.white),
-                        onPressed: () => showEventEditor(context, store, initialDay: day, onOpenDay: onOpenDay),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                // événements du jour (glissables)
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    children: [
-                      for (final e in events)
-                        LongPressDraggable<DragPayload>(
-                          data: DragPayload(e),
-                          onDragStarted: () => SoundService.instance.playUi('pickup'), // prise en main
-                          feedback: Material(
-                            elevation: 4,
-                            borderRadius: BorderRadius.circular(8),
-                            child: SizedBox(width: 120, child: EventTile(event: e, store: store, compact: true)),
-                          ),
-                          childWhenDragging: Opacity(opacity: 0.3, child: EventTile(event: e, store: store, compact: true)),
-                          child: EventTile(
-                            event: e,
-                            store: store,
-                            compact: true,
-                            onTap: () => showEventDetailSheet(context, store, e, onEdit: () => showEventEditor(context, store, event: e, onOpenDay: onOpenDay)),
-                          ),
-                        ),
-                      if (events.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Text('+', style: TextStyle(color: Colors.grey)),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
 
 /// Bandeau façon Aviniti : une pastille colorée par catégorie avec le temps
 /// prévu cette semaine (« Pro · 6 h »). Un tap ouvre l'onglet RÉPARTITION

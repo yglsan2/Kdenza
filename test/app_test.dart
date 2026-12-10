@@ -27,7 +27,7 @@ import 'package:agenda_libre/products_catalog.dart';
 import 'package:agenda_libre/product_suggestions.dart';
 import 'package:agenda_libre/engine.dart';
 import 'package:agenda_libre/views/inbox_panel.dart';
-import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog, ViewModeSlider;
+import 'package:agenda_libre/views/widgets.dart' show showEmojiPicker, showReminderPicker, showEventDetailSheet, showProductCatalogDialog, ViewModeSwitch;
 import 'package:agenda_libre/views/panels.dart' show showRemindersSheet;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
@@ -2821,7 +2821,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('menu de la vue semaine : « Style Calendrier (vue agenda) » juste sous « Vue colonnes » bascule bien la page', (tester) async {
+    testWidgets('menu de la vue semaine : le switch 2 positions (Time Blocking | Calendrier) bascule bien la page', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
@@ -2829,9 +2829,9 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       await tester.tap(find.byTooltip('Options de la vue semaine'));
       await tester.pumpAndSettle();
-      expect(find.text('🗓️ Style Calendrier (vue agenda)'), findsOneWidget); // dans le menu des vues
-      expect(find.byType(ViewModeSlider), findsWidgets); // switch 3 positions dans le menu (à la place de « Vue colonnes »)
-      await tester.tap(find.text('🗓️ Style Calendrier (vue agenda)'));
+      expect(find.byType(ViewModeSwitch), findsWidgets); // switch 2 positions dans le menu
+      expect(find.text('🗓️ Style Calendrier (vue agenda)'), findsNothing); // ancien item supprimé
+      await tester.tap(find.byKey(const ValueKey('viewmode_1')).last); // droite = Calendrier (celui du menu ouvert, au-dessus de l'en-tête)
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget); // page agenda affichée
       expect(find.byType(BlockWeekGrid), findsNothing);
