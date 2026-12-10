@@ -85,6 +85,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('switch_track')));
     await tester.pump(const Duration(milliseconds: 100)); // milieu d'animation : une frame est prévue
     expect(tester.binding.hasScheduledFrame, isTrue, reason: "l'animation du pouce doit être en cours");
+    // le menu est OUVERT : le widget switch doit déjà refléter le nouveau mode (ListenableBuilder)
+    expect(tester.widget<ViewModeSwitch>(find.byType(ViewModeSwitch)).mode, 1,
+        reason: 'le switch du menu ouvert doit suivre le réglage en direct');
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(store.settings.acalendarMode, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

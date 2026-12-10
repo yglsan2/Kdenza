@@ -237,17 +237,24 @@ class _HomeShellState extends State<HomeShell> {
   ///   (ex. « Semaine › Jour », « Année › Agenda »), max 6 étapes.
   /// Switch 2 positions : 0 = Time Blocking (semaine blocs), 1 = Calendrier (agenda).
   void _setViewMode(int m) {
-    final s = store.settings;
-    SoundService.instance.playUi('toggle');
-    if (m == 1) {
-      // Calendrier (vue agenda classique)
-      store.updateSettings(s.copyWith(acalendarMode: true));
-      _goTo(1);
-    } else {
-      // Time Blocking (grille de blocs)
-      store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: true));
-      _goTo(0);
-    }
+    // Pattern 4 blocs via Safe.run : try / catch typé / catch général / finally.
+    // Toute erreur est loguée (log.error avec stack) + SnackBar discret,
+    // et ne bloque JAMAIS le reste de l'app. Un log.info trace chaque bascule.
+    Safe.run('switch de style (Time Blocking ⇄ Calendrier)', () {
+      log.info('switch de style demandé: mode=$m (acalendarMode=${store.settings.acalendarMode})');
+      final s = store.settings;
+      SoundService.instance.playUi('toggle');
+      if (m == 1) {
+        // Calendrier (vue agenda classique)
+        store.updateSettings(s.copyWith(acalendarMode: true));
+        _goTo(1);
+      } else {
+        // Time Blocking (grille de blocs)
+        store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: true));
+        _goTo(0);
+      }
+      log.info('switch de style appliqué: mode=$m OK');
+    }, context: context);
   }
 
   void _goTo(int i, {DateTime? day, DateTime? month, DateTime? agendaMonth, bool drill = false}) {
@@ -707,8 +714,19 @@ class _HomeShellState extends State<HomeShell> {
                       const SizedBox(height: 2),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
-                        // mode par défaut = Time Blocking (gauche) tant que acalendarMode est faux
-                        child: ViewModeSwitch(mode: s.acalendarMode ? 1 : 0, onMode: _setViewMode),
+                        // ListenableBuilder : le contenu du menu popup n'est PAS reconstruit
+                        // quand le store change -> sans ça, le switch gardait l'ancienne valeur
+                        // (page changée mais bouton figé). Ici il suit le réglage en direct.
+                        // stretch: true -> le toggle occupe toute la largeur du menu.
+                        // mode par défaut = Time Blocking (gauche) tant que acalendarMode est faux.
+                        child: ListenableBuilder(
+                          listenable: store,
+                          builder: (_, __) => ViewModeSwitch(
+                            mode: store.settings.acalendarMode ? 1 : 0,
+                            onMode: _setViewMode,
+                            stretch: true,
+                          ),
+                        ),
                       ),
                     ],
                   ),

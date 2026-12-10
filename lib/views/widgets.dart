@@ -13,6 +13,7 @@ import '../sounds.dart';
 import '../store.dart';
 import '../integrations/links.dart';
 import '../safe.dart';
+import '../log.dart';
 import 'color_picker.dart';
 import '../i18n.dart';
 
@@ -1839,11 +1840,14 @@ class StyleSwitch extends StatelessWidget {
 /// Chaque choix a son icône et son nom juste en dessous, pour bien voir ce qu'on choisit.
 /// ============================================================================
 class ViewModeSwitch extends StatefulWidget {
-  const ViewModeSwitch({super.key, required this.mode, required this.onMode, this.compact = false});
+  const ViewModeSwitch({super.key, required this.mode, required this.onMode, this.compact = false, this.stretch = false});
 
   final int mode; // 0 = Time Blocking, 1 = Calendrier
   final void Function(int mode) onMode;
   final bool compact;
+  /// true = le track occupe toute la largeur disponible (menu options) :
+  /// le toggle est étiré, plus de « vide à droite ».
+  final bool stretch;
 
   @override
   State<ViewModeSwitch> createState() => _ViewModeSwitchState();
@@ -1883,8 +1887,18 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
 
   void _go(int m) {
     if (m == widget.mode) return; // déjà actif : aucun son, aucun changement
-    SoundService.instance.playUi('toggle'); // son AVANT le changement d'état
-    widget.onMode(m);
+    // Pattern 4 blocs : une erreur du son ou du callback est loguée et absorbée,
+    // elle ne bloque jamais le geste de l'utilisateur.
+    Safe.run('toggle vue mode=$m', () {
+      try {
+        SoundService.instance.playUi('toggle'); // son AVANT le changement d'état
+      } catch (e, st) {
+        log.error('playUi toggle', e, st); // le son ne doit jamais bloquer la bascule
+      } finally {
+        // rien à nettoyer, bloc présent pour la symétrie du pattern
+      }
+      widget.onMode(m);
+    });
   }
 
   @override
@@ -1909,13 +1923,12 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
                       color: on == (m == 1) ? curColor : muted)),
           ]),
         );
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        side(0, Icons.grid_view, T('Time Blocking')),
-        const SizedBox(width: 6),
-        // track du toggle : tap = bascule, le pouce glisse via AnimatedBuilder
-        GestureDetector(
+    // track du toggle : tap = bascule, le pouce glisse via AnimatedBuilder.
+    // LayoutBuilder : la largeur réelle (étirée ou non) pilote la course du pouce.
+    // PAS de LayoutBuilder ici : il plante les mesures intrinsèques du menu popup
+    // (« LayoutBuilder does not support returning intrinsic dimensions »).
+    // Le pouce est centré par Align animé (Alignment.lerp) : aucune largeur à mesurer.
+    Widget track() => GestureDetector(
           key: const ValueKey('switch_track'),
           onTap: () => _go(on ? 0 : 1),
           child: AnimatedBuilder(
@@ -1923,7 +1936,7 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
             builder: (context, _) {
               final t = _anim.value; // 0 = gauche (TB), 1 = droite (Calendrier)
               return Container(
-                width: _trackW,
+                width: widget.stretch ? double.infinity : _trackW,
                 height: _trackH,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(_trackH / 2),
@@ -1931,29 +1944,35 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
                   border: Border.all(
                       color: Color.lerp(accent, muted, t)!.withValues(alpha: 0.9), width: 1.2),
                 ),
-                child: Stack(children: [
-                  Positioned(
-                    left: _pad + t * (_trackW - 2 * _pad - _thumb),
-                    top: (_trackH - _thumb) / 2,
-                    child: Container(
-                      width: _thumb,
-                      height: _thumb,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color.lerp(accent, muted, t),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 3, offset: const Offset(0, 1))],
-                      ),
+                child: Align(
+                  alignment: Alignment.lerp(Alignment.centerLeft, Alignment.centerRight, t)!,
+                  child: Container(
+                    width: _thumb,
+                    height: _thumb,
+                    margin: const EdgeInsets.symmetric(horizontal: _pad),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color.lerp(accent, muted, t),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 3, offset: const Offset(0, 1))],
                     ),
                   ),
-                ]),
+                ),
               );
             },
           ),
-        ),
+        );
+    final row = Row(
+      mainAxisSize: widget.stretch ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        side(0, Icons.grid_view, T('Time Blocking')),
+        const SizedBox(width: 6),
+        if (widget.stretch) Expanded(child: track()) else track(),
         const SizedBox(width: 6),
         side(1, Icons.calendar_month, T('Calendrier')),
-      ]),
+      ],
     );
+    // stretch = pleine largeur (menu) ; sinon FittedBox anti-débordement
+    return widget.stretch ? SizedBox(width: double.infinity, child: row) : FittedBox(fit: BoxFit.scaleDown, child: row);
   }
 }
 
