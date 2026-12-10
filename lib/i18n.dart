@@ -117,15 +117,16 @@ String T(String fr) {
   return fr;
 }
 
+/// Suffixe ordinal anglais : 1st, 2nd, 3rd, 4th… 11th/12th/13th (règle spéciale), 21st…
+String ordinalSuffixEn(int n) {
+  if (n % 100 >= 11 && n % 100 <= 13) return 'th';
+  return switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
+}
+
 /// Libellé localisé d'une semaine numérotée : « Semaine 50 » (FR) / « 50th week » (EN).
-/// Le suffixe ordinal anglais suit la règle usuelle (1st, 2nd, 3rd, 11th–13th, 21st…).
 String weekOfLabel(int weekNumber) {
-  if (gLocale == 'en') {
-    final n = weekNumber;
-    final suf = (n % 100 >= 11 && n % 100 <= 13)
-        ? 'th'
-        : switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
-    return '$n$suf week';
-  }
+  if (gLocale == 'en') return '$weekNumber${ordinalSuffixEn(weekNumber)} week';
   return '${T('Semaine ')}$weekNumber';
 }
+
+

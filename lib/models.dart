@@ -330,14 +330,14 @@ String profileMoiLabel(PlannerSettings s) => s.profileNameMoi.trim() == 'Toi' ? 
 /// Formate un délai de rappel (en minutes) en texte humain :
 /// null/0 → « Aucun », 90 → « 1 h 30 », 3075 → « 2 j 3 h 15 min ».
 String formatReminder(int? minutes) {
-  if (minutes == null || minutes <= 0) return 'Aucun';
+  if (minutes == null || minutes <= 0) return T('Aucun');
   final j = minutes ~/ 1440;
   final h = (minutes % 1440) ~/ 60;
   final m = minutes % 60;
   final parts = <String>[];
-  if (j > 0) parts.add('$j j');
-  if (h > 0) parts.add('$h h');
-  if (m > 0) parts.add('$m min');
+  if (j > 0) parts.add('$j ${T('j')}'); // unité traduite : « j » FR → « d » EN
+  if (h > 0) parts.add('$h ${T('h')}');
+  if (m > 0) parts.add('$m ${T('min')}');
   return parts.join(' ');
 }
 
@@ -1096,6 +1096,25 @@ int isoWeekNumber(DateTime date) {
   final firstMonday = startOfWeekFor(firstThursday, 1);
   return 1 + thursday.difference(firstMonday).inDays ~/ 7;
 }
+
+/// Libellé de jour localisé à partir d'un pattern FR (ex. 'EEE d MMM yyyy') :
+/// en EN, le numéro du jour prend l'ordinal anglais (« Tue 8th Dec 2026 »).
+String dayLabel(DateTime d, String frPattern) {
+  if (gLocale != 'en') return DateFormat(frPattern, gLocale).format(d);
+  final parts = <String>[];
+  if (frPattern.contains('E')) {
+    parts.add(frPattern.contains('EEEE') ? DateFormat('EEEE', 'en').format(d) : DateFormat('EEE', 'en').format(d));
+  }
+  if (frPattern.contains('d')) parts.add('${d.day}${ordinalSuffixEn(d.day)}');
+  if (frPattern.contains('MMMM')) parts.add(DateFormat('MMMM', 'en').format(d));
+  else if (frPattern.contains('MMM')) parts.add(DateFormat('MMM', 'en').format(d));
+  if (frPattern.contains('yyyy')) parts.add('${d.year}');
+  return parts.join(' ');
+}
+
+/// Libellé de jour pour les puces/bandeaux de jour : « mar. 8 déc. » (FR) /
+/// « TUE 8TH DECEMBER » (EN, avec ordinal anglais sur le numéro du jour).
+String dayChipLabel(DateTime d) => dayLabel(d, gLocale == 'en' ? 'E d MMMM' : 'E d MMM');
 
 /// Élément divers daté : facture (amount, échéance) ou anniversaire (date annuelle).
 class MiscItem {

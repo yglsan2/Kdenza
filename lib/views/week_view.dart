@@ -340,12 +340,12 @@ class _DayColumn extends StatelessWidget {
           // élément de la boîte de réception déposé sur un jour = tâche planifiée ce jour
           store.moveInboxToAgenda(p.inboxId!, day);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${p.event.title}${T(' » ajouté au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
+            SnackBar(content: Text('« ${T(p.event.title)}${T(' » ajouté au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
           );
         } else if (p.event.date != day) {
           store.moveEventTo(p.event.id, day);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('« ${p.event.title}${T(' » déplacé au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
+            SnackBar(content: Text('« ${T(p.event.title)}${T(' » déplacé au ')}${DateFormat('d MMM', gLocale).format(day)}'), duration: const Duration(seconds: 2)),
           );
         }
       },

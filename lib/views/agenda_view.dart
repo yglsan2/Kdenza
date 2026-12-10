@@ -483,7 +483,7 @@ class _AgendaViewState extends State<AgendaView> {
     );
   }
 
-  static String _hm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+  static String _hm(int m) => fmtMinutes(m, store.settings.use24hEffective); // AM/PM en EN auto
 
   static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 

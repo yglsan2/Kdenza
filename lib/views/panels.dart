@@ -12,7 +12,7 @@ import '../sounds.dart' show SoundService, availableSounds;
 import '../store.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
-import 'widgets.dart' show fmtTime;
+import 'widgets.dart' show fmtTime, fmtMinutes;
 import '../i18n.dart';
 
 /// Panneau « Rappels » (icône cloche), version visuelle : en-tête en dégradé,
@@ -55,7 +55,7 @@ void showRemindersSheet(BuildContext context) {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                        Text(T('Rappels'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-                      Text('${reminders.length} rappel(s) actif(s)${s.notificationsEnabled ? '' : T(' — notifications désactivées')}',
+                      Text('${reminders.length} ${T('rappel(s) actif(s)')}${s.notificationsEnabled ? '' : T(' — notifications désactivées')}',
                           style: const TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
@@ -85,7 +85,7 @@ void showRemindersSheet(BuildContext context) {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: dayColor, borderRadius: BorderRadius.circular(10)),
-                                child: Text(DateFormat('E d MMM', gLocale).format(d).toUpperCase(),
+                                child: Text(dayChipLabel(d).toUpperCase(),
                                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                               ),
                             ),
@@ -104,7 +104,7 @@ void showRemindersSheet(BuildContext context) {
                                     const SizedBox(width: 10),
                                     Expanded(child: Text(T(e.title), style: const TextStyle(fontWeight: FontWeight.w700))),
                                     Chip(
-                                      label: Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : '—'),
+                                      label: Text(e.startMinutes != null ? fmtMinutes(e.startMinutes!, s.use24hEffective) : '—'),
                                       visualDensity: VisualDensity.compact,
                                     ),
                                     const SizedBox(width: 6),
@@ -367,7 +367,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                               Expanded(child: Text(T(e.title), style: const TextStyle(fontWeight: FontWeight.w600))),
                               if (e.startMinutes != null)
                                 Chip(
-                                  label: Text('${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}${e.endMinutes != null ? '–${(e.endMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.endMinutes! % 60).toString().padLeft(2, '0')}' : ''}', style: const TextStyle(fontSize: 10)),
+                                  label: Text('${fmtMinutes(e.startMinutes!, store.settings.use24hEffective)}${e.endMinutes != null ? '–${fmtMinutes(e.endMinutes!, store.settings.use24hEffective)}' : ''}', style: const TextStyle(fontSize: 10)),
                                   visualDensity: VisualDensity.compact,
                                 ),
                             ]),
@@ -650,7 +650,7 @@ class _FocusTimerState extends State<_FocusTimer> {
                         value: e.done,
                         onChanged: (_) => store.toggleDone(e.id),
                         title: Text('${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}', style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
-                        subtitle: e.isTask ? null : Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : ''),
+                        subtitle: e.isTask ? null : Text(e.startMinutes != null ? fmtMinutes(e.startMinutes!, store.settings.use24hEffective) : ''),
                       ),
                   ],
                 ),

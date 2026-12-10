@@ -544,7 +544,7 @@ class _EventEditorState extends State<_EventEditor> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today, size: 18),
-                    label: Text(DateFormat('EEE d MMM yyyy', gLocale).format(_day)),
+                    label: Text(dayLabel(_day, 'EEE d MMM yyyy')),
                     onPressed: _pickDay,
                   ),
                 ),
@@ -990,7 +990,7 @@ class _EventEditorState extends State<_EventEditor> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('« ${removed.title}${T(' » supprimé')}'),
+                              content: Text('« ${T(removed.title)}${T(' » supprimé')}'),
                               action: SnackBarAction(
                                 label: T('Annuler'),
                                 onPressed: () => widget.store.undoRemove(),

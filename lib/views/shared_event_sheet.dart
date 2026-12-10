@@ -14,6 +14,7 @@ import '../safe.dart';
 import '../store.dart';
 import '../sync/share_service.dart';
 import '../i18n.dart';
+import 'widgets.dart' show fmtMinutes;
 
 /// Ouvre la feuille « événement partagé » + commentaires.
 Future<void> showSharedEventSheet(BuildContext context, String ownerId, PlannerEvent e) {
@@ -75,7 +76,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
   @override
   Widget build(BuildContext context) {
     final e = widget.event;
-    final hm = (int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+    final hm = (int m) => fmtMinutes(m, store.settings.use24hEffective); // AM/PM en EN auto
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -107,7 +108,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
               ]),
               const SizedBox(height: 6),
               Text(
-                '${DateFormat('EEEE d MMMM', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!) : ''}' : T(' · toute la journée')}',
+                '${dayLabel(e.date, 'EEEE d MMMM')}${e.startMinutes != null ? ' · ${hm(e.startMinutes!)}–${e.endMinutes != null ? hm(e.endMinutes!) : ''}' : T(' · toute la journée')}',
                 style: TextStyle(fontSize: 13, color: dark ? Colors.white70 : Colors.black54),
               ),
               if (e.note.isNotEmpty) ...[

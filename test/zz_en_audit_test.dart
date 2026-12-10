@@ -155,6 +155,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     expect(find.text('NTR'), findsWidgets, reason: 'cases vides doivent afficher « NTR » en EN');
     expect(rasRestants(tester), isEmpty, reason: '« RAS » affiché en EN dans les menus: ${rasRestants(tester)}');
+    // numéros de jour avec ordinal anglais : « 8th », « 9th »…
+    final allTexts = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').toList();
+    expect(allTexts.any((s) => RegExp(r'^\d{1,2}(st|nd|rd|th)$', caseSensitive: false).hasMatch(s)), isTrue,
+        reason: 'pas de jour ordinal EN dans les menus: $allTexts');
     expect(tester.takeException(), isNull);
   });
 }

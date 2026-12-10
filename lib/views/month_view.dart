@@ -76,7 +76,7 @@ class _MonthViewState extends State<MonthView> {
       final c = store.eventsOn(day).length;
       if (c > busiestCount) {
         busiestCount = c;
-        busiestLabel = '${DateFormat('E d', gLocale).format(day)} ($c)';
+        busiestLabel = '${dayLabel(day, 'E d')} ($c)';
       }
     }
 
@@ -378,7 +378,7 @@ class _MonthViewState extends State<MonthView> {
               children: [
                 Row(children: [
                   Text(
-                    '${DateFormat('EEEE d MMM', gLocale).format(day)}${isToday(day) ? T(' · aujourd’hui') : ''}',
+                    '${dayLabel(day, 'EEEE d MMM')}${isToday(day) ? T(' · aujourd’hui') : ''}',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12 * s.fontScale, color: dayColor),
                   ),
                   const Spacer(),

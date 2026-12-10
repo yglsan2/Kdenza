@@ -114,7 +114,9 @@ class _MenusViewState extends State<MenusView> {
               children: [
                 Text(DateFormat('EEE', gLocale).format(day).toUpperCase().substring(0, 3),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
-                Text('${day.day}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                // en EN, le numéro du jour prend l'ordinal anglais (« 8th »)
+                Text(gLocale == 'en' ? '${day.day}${ordinalSuffixEn(day.day)}' : '${day.day}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
               ],
             ),
           ),
@@ -200,7 +202,7 @@ class _MenusViewState extends State<MenusView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('Menu — ${DateFormat('EEE d MMM', gLocale).format(day)} ($slot)'),
+          title: Text('Menu — ${dayLabel(day, 'EEE d MMM')} ($slot)'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

@@ -140,7 +140,7 @@ class _DayViewState extends State<DayView> {
         child: Column(
           children: [
             Text(
-              DateFormat('EEEE d MMMM yyyy', gLocale).format(day),
+              dayLabel(day, 'EEEE d MMMM yyyy'),
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
               maxLines: 1,
@@ -209,7 +209,7 @@ class _DayViewState extends State<DayView> {
                 runSpacing: 2,
                 children: [
                   if (tasks.isNotEmpty) chip(Icons.check_circle_outline, '${T('tâches ')}$tasksDone/${tasks.length}'),
-                  if (load.fixedMinutes > 0) chip(Icons.schedule, '${plannedH > 0 ? '${plannedH} h ' : ''}${plannedM > 0 ? '${plannedM} min' : ''}${T(' planifié')}${plannedH > 1 ? 's' : ''}'.trim()),
+                  if (load.fixedMinutes > 0) chip(Icons.schedule, '${plannedH > 0 ? '$plannedH ${T('h')} ' : ''}${plannedM > 0 ? '$plannedM ${T('min')}' : ''}${plannedH > 1 ? T(' planifiés') : T(' planifié')}'.trim()),
                   if (next != null)
                     chip(
                       Icons.arrow_forward,

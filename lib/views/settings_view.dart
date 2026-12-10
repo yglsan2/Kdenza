@@ -475,7 +475,8 @@ class SettingsView extends StatelessWidget {
             trailing: _cap(DropdownButton<String>(
                 isExpanded: true,
               value: s.locale,
-              items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text('${e.value} ${e.key.toUpperCase()}'))).toList(),
+              // drapeau seul (pas de code « FR »/« GB » à côté : redondant et moins joli)
+              items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 20)))).toList(),
               onChanged: (v) {
                 if (v == null) return;
                 store.updateSettings(s.copyWith(locale: v));
@@ -740,7 +741,7 @@ class SettingsView extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.model_training_outlined),
             title:  Text(T('Modèle IA')),
-            subtitle: Text(s.aiModel.isEmpty ? '${T('par défaut : ')}${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'} (gratuit)' : s.aiModel),
+            subtitle: Text(s.aiModel.isEmpty ? '${T('par défaut : ')}${s.aiProvider == 'mistral' ? 'mistral-small-latest' : 'gemini-3.1-flash-lite'}${T(' (gratuit)')}' : s.aiModel),
             onTap: () async {
               final ctrl = TextEditingController(text: s.aiModel);
               final ok = await showDialog<bool>(

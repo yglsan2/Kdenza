@@ -5,6 +5,7 @@ import '../assistant/assistant.dart';
 import '../assistant/ai_client.dart';
 import '../models.dart';
 import '../store.dart';
+import 'widgets.dart' show fmtMinutes;
 import '../i18n.dart';
 
 /// Champ de saisie rapide affiché au-dessus de la grille semaine.
@@ -94,8 +95,8 @@ class _QuickAddBarState extends State<QuickAddBar> {
           content: Text(created.length > 1
               ? '${created.length}${T(' entrées ajoutées ✓')}'
               : first.startMinutes != null
-                  ? '${T('Ajouté : ')}${first.title} — ${first.startMinutes! ~/ 60}h${(first.startMinutes! % 60).toString().padLeft(2, '0')}'
-                  : '${T('Ajouté : ')}${first.title}'),
+                  ? '${T('Ajouté : ')}${T(first.title)} — ${fmtMinutes(first.startMinutes!, store.settings.use24hEffective)}'
+                  : '${T('Ajouté : ')}${T(first.title)}'),
           duration: const Duration(seconds: 2),
         ),
       );
