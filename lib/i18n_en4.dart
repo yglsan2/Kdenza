@@ -1119,6 +1119,7 @@ const Map<String, String> enLiteralsD = {
   'Quinoa': 'Quinoa',
   'Québec': 'Quebec',
   'RAPPELS': 'REMINDERS',
+  'RAS': 'NTR',
   'RD Congo': 'DR Congo',
   'RDV': 'Appointment',
   'Rabat-Salé-Kénitra': 'Rabat-Salé-Kénitra',

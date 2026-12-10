@@ -164,7 +164,7 @@ class _MenusViewState extends State<MenusView> {
                   ),
                   Expanded(
                     child: Text(
-                      isEmpty ? 'RAS' : text,
+                      isEmpty ? T('RAS') : text, // « NTR » en EN (Nothing To Report)
                       style: TextStyle(
                         fontSize: 11.5,
                         fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,

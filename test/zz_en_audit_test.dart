@@ -34,6 +34,18 @@ List<String> reunionRestants(WidgetTester tester) {
       .toList();
 }
 
+/// En mode EN, aucun texte rendu ne doit contenir « RAS » (abbréviation FR de
+/// « Rien à Signaler ») : elle doit être traduite (« NTR » en anglais).
+List<String> rasRestants(WidgetTester tester) {
+  final re = RegExp(r'\bRAS\b');
+  return tester
+      .widgetList<Text>(find.byType(Text))
+      .map((t) => t.data ?? '')
+      .where((s) => re.hasMatch(s))
+      .toSet()
+      .toList();
+}
+
 void main() {
   testWidgets('audit EN complet : accueil + éditeur + sélecteur emoji + réglages', (tester) async {
     await initializeDateFormatting('fr', null);
@@ -74,6 +86,8 @@ void main() {
       expect(rest, isEmpty, reason: 'vue $i: textes FR non traduits: $rest');
       final reunions = reunionRestants(tester);
       expect(reunions, isEmpty, reason: 'vue $i: « réunion » non traduit: $reunions');
+      final ras = rasRestants(tester);
+      expect(ras, isEmpty, reason: 'vue $i: « RAS » non traduit: $ras');
       expect(tester.takeException(), isNull, reason: 'vue $i: exception');
     }
     // retour à la vue semaine pour la suite
@@ -92,6 +106,8 @@ void main() {
     expect(editorFr, isEmpty, reason: 'éditeur: textes FR non traduits: $editorFr');
     final editorReunions = reunionRestants(tester);
     expect(editorReunions, isEmpty, reason: 'éditeur: « réunion » non traduit: $editorReunions');
+    final editorRas = rasRestants(tester);
+    expect(editorRas, isEmpty, reason: 'éditeur: « RAS » non traduit: $editorRas');
 
     // ouvre le sélecteur d'emoji depuis l'éditeur : AUCUNE erreur, la feuille s'ouvre
     await tester.tap(find.byIcon(Icons.emoji_emotions_outlined), warnIfMissed: false);
@@ -116,6 +132,29 @@ void main() {
     expect(settingsFr, isEmpty, reason: 'réglages: textes FR non traduits: $settingsFr');
     final settingsReunions = reunionRestants(tester);
     expect(settingsReunions, isEmpty, reason: 'réglages: « réunion » non traduit: $settingsReunions');
+    final settingsRas = rasRestants(tester);
+    expect(settingsRas, isEmpty, reason: 'réglages: « RAS » non traduit: $settingsRas');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Menus de la semaine EN : case vide = « NTR », jamais « RAS »', (tester) async {
+    await initializeDateFormatting('fr', null);
+    await initializeDateFormatting('en', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    gLocale = 'fr';
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.reset());
+    await tester.pumpWidget(const AgendaLibreApp());
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    // bascule EN puis ouvre la vue Menus (semaine vide → toutes les cases = RAS)
+    await tester.tap(find.byKey(const ValueKey('lang_button')), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.restaurant_menu), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(find.text('NTR'), findsWidgets, reason: 'cases vides doivent afficher « NTR » en EN');
+    expect(rasRestants(tester), isEmpty, reason: '« RAS » affiché en EN dans les menus: ${rasRestants(tester)}');
     expect(tester.takeException(), isNull);
   });
 }
