@@ -497,21 +497,9 @@ class _HomeShellState extends State<HomeShell> {
         ),
         // chaque bouton est enveloppé dans le « néon » violet si le thème l'exige
         actions: [
-          // largeur PLAFONNÉE (62 % de l'écran) : sinon la barre d'actions déborde
-          // à droite sur les petits écrans (le slot « trailing » de l'AppBar est non borné)
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.62),
-            child: SingleChildScrollView(
+          SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-          // ===== SWITCH DE STYLE (Time Blocking ⇄ Calendrier), toujours visible
-          // en haut à droite du logo : la barre persiste entre les vues, donc le
-          // pouce du switch glisse VRAIMENT (pas recréé à chaque changement de page).
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ViewModeSwitch(mode: viewModeOf(s, _index), onMode: _setViewMode),
-          ),
-          for (final a in <Widget>[
+            child: Row(mainAxisSize: MainAxisSize.min, children: [for (final a in <Widget>[
           // ===== VISUALISATION : regroupe les 3 anciennes rubriques =====
           // (vue de l'agenda + zoom jours + focus) sous un même bouton parlant.
           PopupMenuButton<String>(
@@ -562,21 +550,9 @@ class _HomeShellState extends State<HomeShell> {
                 );
               }
               return [
-                // --- rubrique 1 : le style d'affichage, EN PREMIER (choix immédiat)
-                // switch 2 positions : Time Blocking | Calendrier
-                // (le switch gère ses propres taps : item désactivé pour ne pas fermer le menu)
-                header(T('STYLE D’AFFICHAGE')),
-                PopupMenuItem<String>(
-                  enabled: false,
-                  value: 'style:switch',
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: ViewModeSwitch(compact: true, mode: viewModeOf(s, _index), onMode: _setViewMode),
-                  ),
-                ),
-                const PopupMenuDivider(),
-                // --- rubrique 2 : la vue (Semaine / Jour / Calendrier / Année / Notes / Recherche)
-                // NB : la vue « Agenda » n'est plus listée ici — le switch ci-dessus fait la même chose.
+                // --- rubrique 1 : la vue (Semaine / Jour / Calendrier / Année / Notes / Recherche)
+                // NB : le switch Time Blocking ⇄ Calendrier est dans les OPTIONS (roue crantée),
+                // rubrique « STYLE D'AFFICHAGE » — un seul système de sélection.
                 header(T('VUE')),
                 for (var i = 0; i < 7; i++)
                   if (i != 1) // « Agenda » = redondant avec le switch Time Blocking ⇄ Calendrier
@@ -718,7 +694,26 @@ class _HomeShellState extends State<HomeShell> {
             itemBuilder: (_) {
               final loc = s.locale;
               return [
-                // --- rubrique : panneau tâches (répartition, tâches, objectifs, factures, anniversaires, semaines types, rappels)
+                // --- rubrique 1 : STYLE D'AFFICHAGE (titre du switch) — Time Blocking ⇄ Calendrier
+                // item désactivé : le switch gère ses propres taps et ne ferme pas le menu
+                PopupMenuItem<String>(
+                  enabled: false,
+                  value: 'style:switch',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(T('STYLE D’AFFICHAGE'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent, letterSpacing: 0.8)),
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: ViewModeSwitch(mode: viewModeOf(s, _index), onMode: _setViewMode),
+                      ),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                // --- rubrique 2 : panneau tâches (répartition, tâches, objectifs, factures, anniversaires, semaines types, rappels)
                 PopupMenuItem(value: 'sheet0', child: Text('📊 ${T('RÉPARTITION DU TEMPS')}')),
                 PopupMenuItem(value: 'sheet1', child: Text('✅ ${T('TÂCHES')}')),
                 PopupMenuItem(value: 'sheet2', child: Text('🎯 ${T('OBJECTIFS & ROUTINES')}')),
@@ -742,9 +737,8 @@ class _HomeShellState extends State<HomeShell> {
               ];
             },
           ),
-          ]) neon(a)]),
+        ]) neon(a)]),
           ),
-            ),
         ],
       ),
       body: Column(

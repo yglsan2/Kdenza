@@ -2,9 +2,23 @@ import 'package:agenda_libre/main.dart';
 import 'package:agenda_libre/store.dart';
 import 'package:agenda_libre/i18n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Le switch Time Blocking ⇄ Calendrier vit dans les OPTIONS (roue crantée),
+/// rubrique « STYLE D'AFFICHAGE » : on ouvre le menu, on tape la position, on referme.
+Future<void> switchMode(WidgetTester tester, int m) async {
+  await tester.scrollUntilVisible(find.byIcon(Icons.settings), 60, scrollable: find.byType(Scrollable).first);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.byIcon(Icons.settings));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.tap(find.byKey(ValueKey('viewmode_$m')));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape); // referme le menu
+  await tester.pumpAndSettle(const Duration(milliseconds: 300));
+}
 
 void main() {
   for (final size in [const Size(360, 740), const Size(1280, 800)]) {
@@ -19,7 +33,7 @@ void main() {
     await tester.pumpWidget(const AgendaLibreApp());
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     // passe en vue Calendrier via le switch de la barre du haut
-    await tester.tap(find.byKey(const ValueKey('viewmode_1')), warnIfMissed: false);
+    await switchMode(tester, 1);
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     // grandes cases = InkWell de hauteur > 100 (les petites = cases du mini-cal)
     final rects = <Rect>[];

@@ -5,9 +5,23 @@ import 'package:agenda_libre/views/settings_view.dart';
 import 'package:agenda_libre/views/block_week_view.dart';
 import 'package:agenda_libre/views/widgets.dart' show Pressable;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Le switch Time Blocking ⇄ Calendrier vit dans les OPTIONS (roue crantée),
+/// rubrique « STYLE D'AFFICHAGE » : on ouvre le menu, on tape la position, on referme.
+Future<void> switchMode(WidgetTester tester, int m) async {
+  await tester.scrollUntilVisible(find.byIcon(Icons.settings), 60, scrollable: find.byType(Scrollable).first);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.byIcon(Icons.settings));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.tap(find.byKey(ValueKey('viewmode_$m')));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape); // referme le menu
+  await tester.pumpAndSettle(const Duration(milliseconds: 300));
+}
 
 /// La barre d'actions est scrollable horizontalement (cap 62 % de l'écran) :
 /// on scrolle jusqu'au bouton avant de taper (petits écrans).
@@ -97,10 +111,10 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$nom: exception');
     }
     // vue Agenda via le switch de la barre du haut
-    await tester.tap(find.byKey(const ValueKey('viewmode_1')), warnIfMissed: false);
+    await switchMode(tester, 1);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     await checkVue('vue Agenda (switch)');
-    await tester.tap(find.byKey(const ValueKey('viewmode_0')), warnIfMissed: false);
+    await switchMode(tester, 0);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     for (var i = 0; i < 7; i++) {
       if (i == 1) continue; // « Agenda » : atteinte via le switch (testé juste au-dessus)

@@ -33,10 +33,24 @@ import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/palette.dart';
 import 'package:agenda_libre/sounds.dart';
 import 'dart:typed_data';
-import 'package:flutter/services.dart' show MethodChannel, rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle, LogicalKeyboardKey;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Le switch Time Blocking ⇄ Calendrier vit dans les OPTIONS (roue crantée),
+/// rubrique « STYLE D'AFFICHAGE » : on ouvre le menu, on tape la position, on referme.
+Future<void> switchMode(WidgetTester tester, int m) async {
+  await tester.scrollUntilVisible(find.byIcon(Icons.settings), 60, scrollable: find.byType(Scrollable).first);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.byIcon(Icons.settings));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.tap(find.byKey(ValueKey('viewmode_$m')));
+  await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape); // referme le menu
+  await tester.pumpAndSettle(const Duration(milliseconds: 300));
+}
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1554,8 +1568,8 @@ group('thèmes nommés', () {
       await pumpPhone(tester);
       for (final kv in [0, 1, 2, 3, 4, 5, 6]) {
         if (kv == 1) {
-          // la vue « Agenda » n'est plus dans le menu : on y va via le switch de la barre du haut
-          await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+          // la vue « Agenda » n'est plus dans le menu : on y va via le switch des options
+          await switchMode(tester, 1);
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
         } else if (kv != 0) {
           await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
@@ -1645,8 +1659,8 @@ group('thèmes nommés', () {
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       if (view == 1) {
-        // vue « Agenda » via le switch de la barre du haut (plus dans le menu)
-        await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+        // vue « Agenda » via le switch des options (plus dans le menu)
+        await switchMode(tester, 1);
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
       } else if (view != 0) {
         await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
@@ -2678,7 +2692,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(chip('Semaine'), findsNothing);
 
       // 2) switch de style via le switch de l'en-tête (Time Blocking → Calendrier)
-      await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+      await switchMode(tester, 1);
       await tester.pumpAndSettle();
       expect(store.settings.acalendarMode, isTrue); // style Calendrier activé
       expect(find.byType(AgendaView), findsOneWidget); // page 0 = agenda
@@ -2693,7 +2707,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpAndSettle();
       expect(find.textContaining('Ajout depuis agenda'), findsWidgets);
       // retour au style Time Blocking via le switch (dans l'en-tête de l'agenda)
-      await tester.tap(find.byKey(const ValueKey('viewmode_0')));
+      await switchMode(tester, 0);
       await tester.pumpAndSettle();
       expect(store.settings.acalendarMode, isFalse);
       expect(find.byType(BlockWeekGrid), findsOneWidget);
@@ -2704,7 +2718,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await store.toggleDone('sync2');
       await tester.pumpAndSettle();
       expect(store.eventsOn(day).singleWhere((e) => e.id == 'sync2').done, isTrue);
-      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // repasse en style Calendrier
+      await switchMode(tester, 1); // repasse en style Calendrier
       await tester.pumpAndSettle();
       expect(
         find.byWidgetPredicate((w) => w is Text && (w.data?.contains('Tâche à cocher') ?? false) && w.style?.decoration == TextDecoration.lineThrough),
@@ -2738,7 +2752,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
         findsWidgets,
         reason: 'couleur du jour appliquée dans le style Calendrier',
       );
-      await tester.tap(find.byKey(const ValueKey('viewmode_0'))); // retour Time Blocking
+      await switchMode(tester, 0); // retour Time Blocking
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(
@@ -2836,7 +2850,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.textContaining('Event de Moi'), findsWidgets);
       expect(find.textContaining('Event invité'), findsNothing);
       // switch de style Calendrier : même filtrage
-      await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+      await switchMode(tester, 1);
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget);
       expect(find.textContaining('Event de Moi'), findsWidgets);
@@ -2846,7 +2860,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpAndSettle();
       expect(find.textContaining('Event invité'), findsWidgets);
       expect(find.textContaining('Event de Moi'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('viewmode_0'))); // retour Time Blocking
+      await switchMode(tester, 0); // retour Time Blocking
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(find.textContaining('Event invité'), findsWidgets); // la grille aussi filtrée
@@ -2855,18 +2869,18 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('switch de la barre du haut (Time Blocking | Calendrier) bascule bien la page, dans les deux sens', (tester) async {
+    testWidgets('switch des options (Time Blocking | Calendrier) bascule bien la page, dans les deux sens', (tester) async {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
-      expect(find.byType(ViewModeSwitch), findsOneWidget); // un seul switch : barre du haut (menu fermé)
-      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // droite = Calendrier
+      expect(find.byType(ViewModeSwitch), findsNothing); // menu fermé : le switch n'est que dans les options
+      await switchMode(tester, 1); // droite = Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget); // page agenda affichée
       expect(find.byType(BlockWeekGrid), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('viewmode_0'))); // retour Time Blocking
+      await switchMode(tester, 0); // retour Time Blocking
       await tester.pumpAndSettle();
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(find.byType(AgendaView), findsNothing);
@@ -2886,7 +2900,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // mode Calendrier
+      await switchMode(tester, 1); // mode Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget);
       // tap sur la ligne du RDV → fiche détail en modal, PAS de navigation vers la vue Jour time-block
@@ -2917,7 +2931,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
       // mode Calendrier + vue Jour
-      await tester.tap(find.byKey(const ValueKey('viewmode_1')));
+      await switchMode(tester, 1);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byTooltip('Visualisation — vue de l’agenda, zoom sur les jours, focus'), 60, scrollable: find.byType(Scrollable).first);
       await tester.pump(const Duration(milliseconds: 200));
@@ -2980,7 +2994,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // mode Calendrier
+      await switchMode(tester, 1); // mode Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget);
       expect(store.settings.acalendarMode, isTrue);
@@ -3020,7 +3034,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(const AgendaLibreApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('viewmode_1'))); // mode Calendrier
+      await switchMode(tester, 1); // mode Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget);
       // mois en cours : la grille complète déborde sur les mois voisins
@@ -3150,6 +3164,7 @@ group('ICS (pont Google/Outlook/Apple)', () {
   });
 
   test('réimport du même fichier = dédoublonné par UID', () {
+
     final e = PlannerEvent(id: 'ev2', title: 'Doc', date: DateTime(2026, 3, 10), startMinutes: 8 * 60, endMinutes: 9 * 60);
     final ics = buildIcs([e]);
     final a = parseIcs(ics);
