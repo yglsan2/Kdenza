@@ -1837,7 +1837,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
                           selected.remove(t);
                         }
                       }),
-                      title: Text('${t.emoji} ${t.title}', style: const TextStyle(fontSize: 13)),
+                      title: Text('${t.emoji} ${T(t.title)}', style: const TextStyle(fontSize: 13)),
                       subtitle: Text('${t.service == 'github' ? 'GitHub' : 'Linear'} · ${t.state}'),
                     );
                   },

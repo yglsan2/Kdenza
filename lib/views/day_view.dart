@@ -213,7 +213,7 @@ class _DayViewState extends State<DayView> {
                   if (next != null)
                     chip(
                       Icons.arrow_forward,
-                      'prochain : ${next.title}${T(' à ')}${fmtTime(ctx, next.startMinutes!, s.use24hEffective)} (dans ${(next.startMinutes! - nowMin)} min)',
+                      'prochain : ${T(next.title)}${T(' à ')}${fmtTime(ctx, next.startMinutes!, s.use24hEffective)} (dans ${(next.startMinutes! - nowMin)} min)',
                       color: next.customColor != null ? Color(next.customColor!) : null,
                     ),
                 ],
@@ -371,7 +371,7 @@ class _DayViewState extends State<DayView> {
                                     ? Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 1.5),
                                         child: Text(
-                                          '↳ ${e.title}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24hEffective)})',
+                                          '↳ ${T(e.title)}${T(' (jusqu’à ')}${fmtTime(context, e.endMinutes ?? e.startMinutes ?? 0, s.use24hEffective)})',
                                           style: TextStyle(
                                             fontSize: 11 * s.fontScale * s.dayZoom,
                                             fontStyle: FontStyle.italic,
@@ -454,7 +454,7 @@ class _DayViewState extends State<DayView> {
           ],
           Expanded(
             child: Text(
-              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+              '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontWeight: FontWeight.w700, decoration: e.done ? TextDecoration.lineThrough : null),

@@ -244,7 +244,7 @@ class _AgendaViewState extends State<AgendaView> {
                                     Text('${_hm(e.startMinutes!)}${e.endMinutes != null ? '–${_hm(e.endMinutes!)}' : ''} ', style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
                                   Expanded(
                                     child: Text(
-                                      '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+                                      '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(

@@ -344,7 +344,7 @@ class EventTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${event.carried ? '↷ ' : ''}${event.emoji != null ? '${event.emoji} ' : ''}${event.title}',
+                        '${event.carried ? '↷ ' : ''}${event.emoji != null ? '${event.emoji} ' : ''}${T(event.title)}',
                         maxLines: compact ? 2 : 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -401,7 +401,7 @@ class EventTile extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: Text('${T('Éditer « ')}${event.title} »'),
+              title: Text('${T('Éditer « ')}${T(event.title)} »'),
               onTap: () { Navigator.pop(ctx); onTap?.call(); },
             ),
             // découper une grosse tâche en sous-blocs répartis sur la semaine
@@ -415,7 +415,7 @@ class EventTile extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (dctx) => AlertDialog(
-                    title: Text('${T('Découper « ')}${event.title} »'),
+                    title: Text('${T('Découper « ')}${T(event.title)} »'),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1446,7 +1446,7 @@ class _EventDetailSheet extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${e.carried ? '↷ ' : ''}${e.title}',
+                            '${e.carried ? '↷ ' : ''}${T(e.title)}',
                             style: TextStyle(
                               fontSize: 24 * s.fontScale,
                               fontWeight: FontWeight.w800,
@@ -1488,7 +1488,7 @@ class _EventDetailSheet extends StatelessWidget {
                     ),
                     // ---- visio : bouton « Rejoindre » si un lien Meet/Zoom/Teams est présent ----
                     Builder(builder: (ctx) {
-                      final link = e.videoLink ?? videoLinkIn('${e.title} ${e.note}');
+                      final link = e.videoLink ?? videoLinkIn('${T(e.title)} ${e.note}');
                       if (link == null) return const SizedBox.shrink();
                       final info = classifyUrl(link);
                       return Padding(
@@ -1576,7 +1576,7 @@ class _EventDetailSheet extends StatelessWidget {
                     const SizedBox(height: 14),
                     // ---- actions contextuelles (lien, duplication) ----
                     Builder(builder: (ctx) {
-                      final link = detectLink('${e.title} ${e.note}');
+                      final link = detectLink('${T(e.title)} ${e.note}');
                       final hasLink = link != null && !link.isVideo; // visio déjà géré plus haut
                       return Wrap(
                         spacing: 8,
@@ -1610,7 +1610,7 @@ class _EventDetailSheet extends StatelessWidget {
                               if (context.mounted) {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                  content: Text('« ${e.title}${T(' » dupliqué dans 7 jours ✓')}'),
+                                  content: Text('« ${T(e.title)}${T(' » dupliqué dans 7 jours ✓')}'),
                                   duration: const Duration(seconds: 3),
                                 ));
                               }
@@ -1643,7 +1643,7 @@ class _EventDetailSheet extends StatelessWidget {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (dctx) => AlertDialog(
-                                title: Text('${T('Supprimer « ')}${e.title} » ?'),
+                                title: Text('${T('Supprimer « ')}${T(e.title)} » ?'),
                                 content:  Text(T('Le bloc sera retiré du planning (récurrence comprise).')),
                                 actions: [
                                   TextButton(onPressed: () => Navigator.pop(dctx, false), child:  Text(T('Annuler'))),
@@ -1725,7 +1725,7 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
   final s = store.settings;
   final st = existing.startMinutes!;
   final en = existing.endMinutes ?? st;
-  final label = '${existing.emoji != null ? '${existing.emoji} ' : ''}${existing.title}';
+  final label = '${existing.emoji != null ? '${existing.emoji} ' : ''}${T(existing.title)}';
   return showDialog<SlotChoice>(
     context: context,
     builder: (ctx) => AlertDialog(

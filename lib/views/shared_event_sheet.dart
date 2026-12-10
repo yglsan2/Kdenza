@@ -91,7 +91,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}${e.title}',
+                    '${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}${T(e.title)}',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   ),
                 ),

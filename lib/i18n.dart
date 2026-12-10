@@ -103,9 +103,18 @@ final Map<String, Map<String, String>> literalTables = <String, Map<String, Stri
 
 /// Traduit un littéral français selon [gLocale] avec repli langue → anglais → français
 /// (aucune traduction manquante ne fait jamais planter l'app).
+/// Si la chaîne commence par un emoji suivi d'un espace (ex. titre stocké « 👥 Réunion »),
+/// on traduit la partie texte et on réattache l'emoji (la clé exacte est essayée d'abord).
 String T(String fr) {
   if (gLocale == 'fr') return fr;
-  return literalTables[gLocale]?[fr] ?? enLiterals[fr] ?? fr;
+  final direct = literalTables[gLocale]?[fr] ?? enLiterals[fr];
+  if (direct != null) return direct;
+  final m = RegExp(r'^(\p{So}\uFE0F?\s+)(.+)$', unicode: true).firstMatch(fr);
+  if (m != null) {
+    final rest = m.group(2)!;
+    return '${m.group(1)}${literalTables[gLocale]?[rest] ?? enLiterals[rest] ?? rest}';
+  }
+  return fr;
 }
 
 /// Libellé localisé d'une semaine numérotée : « Semaine 50 » (FR) / « 50th week » (EN).

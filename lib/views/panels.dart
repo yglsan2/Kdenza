@@ -102,7 +102,7 @@ void showRemindersSheet(BuildContext context) {
                                   children: [
                                     CircleAvatar(radius: 16, backgroundColor: dayColor, child: const Icon(Icons.alarm, size: 16, color: Colors.white)),
                                     const SizedBox(width: 10),
-                                    Expanded(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700))),
+                                    Expanded(child: Text(T(e.title), style: const TextStyle(fontWeight: FontWeight.w700))),
                                     Chip(
                                       label: Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : '—'),
                                       visualDensity: VisualDensity.compact,
@@ -330,7 +330,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                         tileColor: accent.withValues(alpha: 0.07),
                         value: false,
                         onChanged: (_) => store.toggleDone(e.id),
-                        title: Text('${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'),
+                        title: Text('${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}'),
                         secondary: Text(DateFormat('d MMM', gLocale).format(e.date), style: const TextStyle(fontSize: 10)),
                       ),
                     const SizedBox(height: 8),
@@ -364,7 +364,7 @@ void showFocusSheet(BuildContext context, {required bool month}) {
                             child: Row(children: [
                               Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                               const SizedBox(width: 10),
-                              Expanded(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600))),
+                              Expanded(child: Text(T(e.title), style: const TextStyle(fontWeight: FontWeight.w600))),
                               if (e.startMinutes != null)
                                 Chip(
                                   label: Text('${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}${e.endMinutes != null ? '–${(e.endMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.endMinutes! % 60).toString().padLeft(2, '0')}' : ''}', style: const TextStyle(fontSize: 10)),
@@ -591,7 +591,7 @@ class _FocusTimerState extends State<_FocusTimer> {
               children: [
                 for (final e in [...timed, ...tasks])
                   ChoiceChip(
-                    label: Text('${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'),
+                    label: Text('${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}'),
                     selected: _taskId == e.id,
                     onSelected: (_) => setState(() => _taskId = e.id),
                   ),
@@ -649,7 +649,7 @@ class _FocusTimerState extends State<_FocusTimer> {
                         dense: true,
                         value: e.done,
                         onChanged: (_) => store.toggleDone(e.id),
-                        title: Text('${e.emoji != null ? '${e.emoji} ' : ''}${e.title}', style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
+                        title: Text('${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}', style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
                         subtitle: e.isTask ? null : Text(e.startMinutes != null ? '${(e.startMinutes! ~/ 60).toString().padLeft(2, '0')}:${(e.startMinutes! % 60).toString().padLeft(2, '0')}' : ''),
                       ),
                   ],
@@ -740,7 +740,7 @@ void showNowSheet(BuildContext context) {
                           title: T('Prochain créneau'),
                           body: next == null
                               ? T('Rien de prévu 🎉')
-                              : '${next.title} · ${fmtTime(context, next.startMinutes!, s.use24hEffective)}',
+                              : '${T(next.title)} · ${fmtTime(context, next.startMinutes!, s.use24hEffective)}',
                           color: accent,
                         ),
                       ),
@@ -814,7 +814,7 @@ void showNowSheet(BuildContext context) {
                             ? const Icon(Icons.star, color: Color(0xFFFFB300), size: 18)
                             : null,
                         title: Text(
-                          '${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+                          '${e.carried ? '↷ ' : ''}${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}',
                           style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null),
                         ),
                         subtitle: Text(e.date == today ? T('aujourd’hui') : DateFormat('d MMM', gLocale).format(e.date)),

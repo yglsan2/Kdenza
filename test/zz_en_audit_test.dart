@@ -21,6 +21,19 @@ List<String> frRestants(WidgetTester tester) {
       .toList();
 }
 
+/// En mode EN, aucun texte rendu ne doit contenir le mot « réunion » (sauf le nom
+/// propre « La Réunion », nom de région à ne PAS traduire). attrape les libellés
+/// oubliés même à l'intérieur de phrases plus longues.
+List<String> reunionRestants(WidgetTester tester) {
+  final re = RegExp(r'réunion', caseSensitive: false);
+  return tester
+      .widgetList<Text>(find.byType(Text))
+      .map((t) => t.data ?? '')
+      .where((s) => re.hasMatch(s) && !s.contains('La Réunion'))
+      .toSet()
+      .toList();
+}
+
 void main() {
   testWidgets('audit EN complet : accueil + éditeur + sélecteur emoji + réglages', (tester) async {
     await initializeDateFormatting('fr', null);
@@ -59,6 +72,8 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 500));
       final rest = frRestants(tester);
       expect(rest, isEmpty, reason: 'vue $i: textes FR non traduits: $rest');
+      final reunions = reunionRestants(tester);
+      expect(reunions, isEmpty, reason: 'vue $i: « réunion » non traduit: $reunions');
       expect(tester.takeException(), isNull, reason: 'vue $i: exception');
     }
     // retour à la vue semaine pour la suite
@@ -75,6 +90,8 @@ void main() {
     expect(find.byType(TextField), findsWidgets, reason: 'éditeur non ouvert');
     final editorFr = frRestants(tester);
     expect(editorFr, isEmpty, reason: 'éditeur: textes FR non traduits: $editorFr');
+    final editorReunions = reunionRestants(tester);
+    expect(editorReunions, isEmpty, reason: 'éditeur: « réunion » non traduit: $editorReunions');
 
     // ouvre le sélecteur d'emoji depuis l'éditeur : AUCUNE erreur, la feuille s'ouvre
     await tester.tap(find.byIcon(Icons.emoji_emotions_outlined), warnIfMissed: false);
@@ -97,6 +114,8 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 600));
     final settingsFr = frRestants(tester);
     expect(settingsFr, isEmpty, reason: 'réglages: textes FR non traduits: $settingsFr');
+    final settingsReunions = reunionRestants(tester);
+    expect(settingsReunions, isEmpty, reason: 'réglages: « réunion » non traduit: $settingsReunions');
     expect(tester.takeException(), isNull);
   });
 }

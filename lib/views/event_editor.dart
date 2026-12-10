@@ -446,17 +446,20 @@ class _EventEditorState extends State<_EventEditor> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
+                  // tuples (emoji, libellé FR canonique, durée) : on STOCKE le libellé FR
+                  // (neutre de langue) et on ne traduit qu'à l'AFFICHAGE via T(tpl.$2),
+                  // sinon le titre enregistré dépendrait de la langue active au moment du tap.
                   for (final tpl in [
-                    ('👥', T('Réunion'), 30), ('🎯', T('Focus'), 120), ('📞', T('Appel'), 15), ('🔒', T('Perso'), 60),
+                    ('👥', 'Réunion', 30), ('🎯', 'Focus', 120), ('📞', 'Appel', 15), ('🔒', 'Perso', 60),
                   ])
                     ActionChip(
-                      label: Text('${tpl.$1} ${tpl.$2} · ${tpl.$3} min'),
-                      tooltip: '${T('Remplit le titre « ')}${tpl.$2} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24hEffective)})',
+                      label: Text('${tpl.$1} ${T(tpl.$2)} · ${tpl.$3} min'),
+                      tooltip: '${T('Remplit le titre « ')}${T(tpl.$2)} » ${tpl.$1}${T(' et règle la durée à ')}${tpl.$3}${T(' min (fin ')}${fmtTime(context, (_start + tpl.$3).clamp(0, 1440), s.use24hEffective)})',
                       avatar: const Icon(Icons.bolt, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
                         // l'emoji en tête du titre sera extrait dans le champ emoji à l'enregistrement
-                        _title.text = '${tpl.$1} ${tpl.$2}';
+                        _title.text = '${tpl.$1} ${tpl.$2}'; // libellé FR canonique stocké
                         _title.selection = TextSelection.collapsed(offset: _title.text.length);
                         _timed = true;
                         _end = (_start + tpl.$3).clamp(0, 1440);
@@ -464,7 +467,7 @@ class _EventEditorState extends State<_EventEditor> {
                     ),
                   for (final rt in widget.store.recentTitles.take(8))
                     ActionChip(
-                      label: Text(rt, overflow: TextOverflow.ellipsis),
+                      label: Text(T(rt), overflow: TextOverflow.ellipsis), // titres stockés : traduits à l'affichage
                       avatar: const Icon(Icons.history, size: 14),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _title.text = rt),

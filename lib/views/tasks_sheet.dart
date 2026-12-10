@@ -345,7 +345,7 @@ class _TasksTab extends StatelessWidget {
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}',
+              '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
             ),
@@ -800,7 +800,7 @@ class _MiscTab extends StatelessWidget {
           CheckboxListTile(
             value: m.done,
             onChanged: (_) => store.toggleMiscDone(m.id),
-            title: Text(m.title, style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
+            title: Text(T(m.title), style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
             subtitle: Text([
               if (m.amount != null) '${m.amount!.toStringAsFixed(2)} €',
               if (m.date != null) DateFormat('d MMM yyyy', gLocale).format(m.date!),

@@ -229,7 +229,7 @@ class _BlockColumnState extends State<_BlockColumn> {
         SoundService.instance.playUi('drop'); // bloc déposé = son de pose
         // (plus de son joué au dépôt : bruit de geste « drop » uniquement)
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('« ${e.title}${T(' » planifié à ')}${_hm(context, start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}'), duration: const Duration(seconds: 2)),
+          SnackBar(content: Text('« ${T(e.title)}${T(' » planifié à ')}${_hm(context, start)} le ${DateFormat('d MMM', gLocale).format(widget.day)}'), duration: const Duration(seconds: 2)),
         );
       },
       builder: (context, candidate, rejected) {
@@ -438,7 +438,7 @@ class _EventBlockState extends State<_EventBlock> {
             final narrow = bc.maxWidth < 46;
             final vertical = store.settings.adaptiveText && narrow && height >= 58;
             // picto visio si le bloc embarque un lien Meet/Zoom/Teams
-            final hasVisio = e.videoLink != null || videoLinkIn('${e.title} ${e.note}') != null;
+            final hasVisio = e.videoLink != null || videoLinkIn('${T(e.title)} ${e.note}') != null;
             return Stack(
               children: [
                 Container(
@@ -455,7 +455,7 @@ class _EventBlockState extends State<_EventBlock> {
                           child: RotatedBox(
                             quarterTurns: 3,
                             child: Text(
-                              '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(context, start)}–${_hm(context, end)}',
+                              '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)} · ${_hm(context, start)}–${_hm(context, end)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700, decoration: e.done ? TextDecoration.lineThrough : null),
@@ -472,7 +472,7 @@ class _EventBlockState extends State<_EventBlock> {
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      '${e.emoji != null ? '${e.emoji} ' : ''}${e.title}'
+                                      '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}'
                                       // progression de la checklist, ex. « · ☑ 2/4 »
                                       '${e.subtasks.isNotEmpty ? ' · ☑ ${e.subtaskProgress.$1}/${e.subtaskProgress.$2}' : ''}',
                                       maxLines: 2,
@@ -499,7 +499,7 @@ class _EventBlockState extends State<_EventBlock> {
                           // bloc court : titre + plage horaire sur une ligne
                           : Center(
                               child: Text(
-                                '${e.emoji != null ? '${e.emoji} ' : ''}${e.title} · ${_hm(context, start)}–${_hm(context, end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
+                                '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)} · ${_hm(context, start)}–${_hm(context, end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -600,7 +600,7 @@ class _SharedBlock extends StatelessWidget {
                 const SizedBox(width: 2),
                 Expanded(
                   child: Text(
-                    '${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}${e.title}',
+                    '${e.emoji != null && e.emoji!.isNotEmpty ? '${e.emoji} ' : ''}${T(e.title)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white),

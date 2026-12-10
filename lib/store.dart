@@ -1067,7 +1067,7 @@ class PlannerStore extends ChangeNotifier {
       if (trigger.isBefore(appNowFor(settings))) return;
       await plugin.zonedSchedule(
         _notifId(e.id),
-        'Rappel : ${e.title}',
+        '${T('Rappel : ')}${T(e.title)}',
         '${T('Prévu à ')}${_fmtTime(e.startMinutes!)}',
         _tzDateTime(trigger),
         NotificationDetails(android: _reminderDetails(e)),
@@ -1115,21 +1115,21 @@ class PlannerStore extends ChangeNotifier {
     switch (settings.notifStyle) {
       case 'neon':
         return AndroidNotificationDetails(
-          'rappels', 'Rappels',
+          'rappels', T('Rappels'),
           channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
           sound: _alarmSound(),
           audioAttributesUsage: AudioAttributesUsage.alarm,
           styleInformation: BigTextStyleInformation(
-            '${e.title}\n${_fmtTime(e.startMinutes!)} – ${_fmtTime(e.endMinutes ?? e.startMinutes! + 60)}',
-            contentTitle: e.title,
-            summaryText: 'Il reste ${_fmtDur(dur)}',
+            '${T(e.title)}\n${_fmtTime(e.startMinutes!)} – ${_fmtTime(e.endMinutes ?? e.startMinutes! + 60)}',
+            contentTitle: T(e.title),
+            summaryText: '${T('Il reste ')}${_fmtDur(dur)}',
           ),
         );
       case 'cadran':
         return AndroidNotificationDetails(
-          'rappels', 'Rappels',
+          'rappels', T('Rappels'),
           channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
@@ -1142,15 +1142,15 @@ class PlannerStore extends ChangeNotifier {
         );
       default: // 'ligne'
         return AndroidNotificationDetails(
-          'rappels', 'Rappels',
+          'rappels', T('Rappels'),
           channelDescription: T('Rappels de vos événements'),
           enableVibration: settings.vibrate,
           playSound: true,
           sound: _alarmSound(),
           audioAttributesUsage: AudioAttributesUsage.alarm,
           styleInformation: BigTextStyleInformation(
-            '${T('Prévu à ')}${_fmtTime(e.startMinutes!)} — ${e.title}',
-            contentTitle: 'Rappel : ${e.title}',
+            '${T('Prévu à ')}${_fmtTime(e.startMinutes!)} — ${T(e.title)}',
+            contentTitle: '${T('Rappel : ')}${T(e.title)}',
           ),
         );
     }
@@ -1275,8 +1275,8 @@ class PlannerStore extends ChangeNotifier {
       final total = (lastEnd - first).clamp(1, 24 * 60);
       final elapsed = (nowMin - first).clamp(0, total);
       final remaining = total - elapsed;
-      final title = cur != null ? 'Maintenant : ${cur.title}${T(' jusqu’à ')}${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}' : T('Journée en cours');
-      final body = '${cur != null ? '⏳ $remaining ${T('min restantes · ')}' : ''}${nx != null ? '${T('Prochaine : ')}${nx.title}${T(' à ')}${_fmtTime(nx.startMinutes!)}' : T('Dernière tâche de la journée')}';
+      final title = cur != null ? '${T('Maintenant : ')}${T(cur.title)}${T(' jusqu’à ')}${_fmtTime(cur.endMinutes ?? cur.startMinutes! + 60)}' : T('Journée en cours');
+      final body = '${cur != null ? '⏳ $remaining ${T('min restantes · ')}' : ''}${nx != null ? '${T('Prochaine : ')}${T(nx.title)}${T(' à ')}${_fmtTime(nx.startMinutes!)}' : T('Dernière tâche de la journée')}';
       // persistante, silencieuse, avec barre de progression de la journée
       await plugin.show(
         _ongoingId,

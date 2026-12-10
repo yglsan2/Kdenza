@@ -55,7 +55,7 @@ class _SearchViewState extends State<SearchView> {
                         backgroundColor: Color(store.categoryOf(e)?.color ?? 0xFF90A4AE).withValues(alpha: 0.25),
                         child: Icon(Icons.event, color: Color(store.categoryOf(e)?.color ?? 0xFF90A4AE), size: 18),
                       ),
-                      title: Text(e.title, style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
+                      title: Text(T(e.title), style: TextStyle(decoration: e.done ? TextDecoration.lineThrough : null)),
                       subtitle: Text(
                         '${DateFormat('EEE d MMM yyyy', gLocale).format(e.date)}${e.startMinutes != null ? ' · ${fmtTime(context, e.startMinutes!, store.settings.use24hEffective)}' : ''}${e.note.isNotEmpty ? ' — ${e.note}' : ''}',
                         maxLines: 1,
