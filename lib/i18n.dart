@@ -107,3 +107,16 @@ String T(String fr) {
   if (gLocale == 'fr') return fr;
   return literalTables[gLocale]?[fr] ?? enLiterals[fr] ?? fr;
 }
+
+/// Libellé localisé d'une semaine numérotée : « Semaine 50 » (FR) / « 50th week » (EN).
+/// Le suffixe ordinal anglais suit la règle usuelle (1st, 2nd, 3rd, 11th–13th, 21st…).
+String weekOfLabel(int weekNumber) {
+  if (gLocale == 'en') {
+    final n = weekNumber;
+    final suf = (n % 100 >= 11 && n % 100 <= 13)
+        ? 'th'
+        : switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
+    return '$n$suf week';
+  }
+  return '${T('Semaine ')}$weekNumber';
+}

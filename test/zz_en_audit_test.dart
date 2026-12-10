@@ -45,6 +45,27 @@ void main() {
     final ampm = all.where((s) => RegExp(r'^\d{1,2}:\d{2} (AM|PM)$').hasMatch(s)).toList();
     debugPrint('Heures AM/PM rendues: $ampm');
     expect(ampm, isNotEmpty, reason: 'gouttière 24 h en mode EN (devrait être AM/PM)');
+    // « Semaine 50 » -> « Week 50 » (jamais « Week w » : DateFormat('w') seul ne marche pas)
+    final weekLabel = all.where((s) => RegExp(r'^(Week \d+|\d+(st|nd|rd|th) week)').hasMatch(s)).toList();
+    debugPrint('Label semaine EN: $weekLabel');
+    expect(weekLabel, isNotEmpty, reason: '« Week N » introuvable (bug DateFormat w ?)');
+
+    // parcourt TOUTES les vues via le menu Visualisation en EN : 0 texte FR restant partout
+    // (les clés view_$i n'existent que quand le menu popup est ouvert)
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(ValueKey('view_$i')), warnIfMissed: false);
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      final rest = frRestants(tester);
+      expect(rest, isEmpty, reason: 'vue $i: textes FR non traduits: $rest');
+      expect(tester.takeException(), isNull, reason: 'vue $i: exception');
+    }
+    // retour à la vue semaine pour la suite
+    await tester.tap(find.byIcon(Icons.dashboard_customize_rounded), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const ValueKey('view_0')), warnIfMissed: false);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
     // ouvre l'éditeur (tap sur une case de la grille)
     final grid = find.byType(BlockWeekGrid);

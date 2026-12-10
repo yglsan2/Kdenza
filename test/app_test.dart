@@ -3005,7 +3005,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(find.text(monthTitle), findsNothing); // le mini-mois est masqué
       // re-tap sur le titre de la frise (dans la 8e case) → retour au mini-mois
       final weekStart = startOfWeekFor(now, 1);
-      final friseTitle = 'Semaine ${DateFormat('w', 'fr').format(weekStart)} · ${DateFormat('d MMM', 'fr').format(weekStart)}';
+      final friseTitle = 'Semaine ${isoWeekNumber(weekStart)} · ${DateFormat('d MMM', 'fr').format(weekStart)}';
       await tester.tap(find.text(friseTitle));
       await tester.pumpAndSettle();
       expect(find.text(monthTitle), findsOneWidget);

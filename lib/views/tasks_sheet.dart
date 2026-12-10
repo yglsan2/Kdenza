@@ -677,18 +677,18 @@ class TaskChip {
 }
 
 final defaultTaskChips = <TaskChip>[
-  TaskChip('Travail', '💼', 0xFFEA580C),
+  TaskChip(T('Travail'), '💼', 0xFFEA580C),
   TaskChip(T('Sport'), '🏃', 0xFF16A34A),
   TaskChip('Lectures', '📚', 0xFF7C3AED),
   TaskChip('Piscine', '🏊', 0xFF0EA5E9),
   TaskChip(T('Épicerie'), '🛒', 0xFF2563EB),
-  TaskChip('RDV', '📅', 0xFF9F1239),
+  TaskChip(T('RDV'), '📅', 0xFF9F1239),
   TaskChip(T('Entretien d’embauche'), '🤝', 0xFFDB2777),
   TaskChip(T('Ménage'), '🧹', 0xFF0D9488),
-  TaskChip('Shopping', '🛍️', 0xFFEA580C),
-  TaskChip('Coiffeur', '💇', 0xFF7C3AED),
+  TaskChip(T('Shopping'), '🛍️', 0xFFEA580C),
+  TaskChip(T('Coiffeur'), '💇', 0xFF7C3AED),
   TaskChip(T('Courses alimentaires'), '🧺', 0xFF16A34A),
-  TaskChip('Courses', '🛒', 0xFF2563EB),
+  TaskChip(T('Courses'), '🛒', 0xFF2563EB),
 ];
 
 /// Crée rapidement une tâche à partir d'un chip prédéfini (catégorie créée si besoin).
@@ -714,7 +714,7 @@ Future<void> _editTaskChip(BuildContext context, TaskChip t) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: Text('Modifier « ${cat.name} »'),
+        title: Text('${T('Modifier « ')}${cat.name} »'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -831,7 +831,7 @@ class _MiscTab extends StatelessWidget {
               if (kind == 'facture') TextField(controller: amount, decoration:  InputDecoration(labelText: T('Montant (€)')), keyboardType: TextInputType.number),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today, size: 16),
-                label: Text(date == null ? 'Date' : DateFormat('d MMM yyyy', gLocale).format(date!)),
+                label: Text(date == null ? T('Date') : DateFormat('d MMM yyyy', gLocale).format(date!)),
                 onPressed: () async {
                   final p = await showDatePicker(context: ctx, initialDate: date ?? appNow(), firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('fr'));
                   if (p != null) setState(() => date = p);

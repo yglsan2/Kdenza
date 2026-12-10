@@ -147,7 +147,7 @@ class _DayViewState extends State<DayView> {
               overflow: TextOverflow.ellipsis,
             ),
             if (s.showWeekNumber)
-              Text('${T('Semaine ')}${isoWeekNumber(day)}', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+              Text(weekOfLabel(isoWeekNumber(day)), style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
             if (isToday)
               Text(T('Aujourd’hui'), style: TextStyle(fontSize: 10, color: currentAccent(), fontWeight: FontWeight.w600)),
           ],

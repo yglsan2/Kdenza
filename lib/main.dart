@@ -340,8 +340,10 @@ class _HomeShellState extends State<HomeShell> {
       ),
       // Année juste après Mois ; clic sur un mini-mois → ouvre l'agenda classique (style calendrier) sur ce mois
       YearView(onOpenDay: _goToDay, onOpenMonth: (m) => _goTo(1, agendaMonth: m, drill: true)),
-      const NotesView(),
-      const SearchView(),
+      // PAS de const ici : une instance const identique n'est jamais reconstruite
+      // par Flutter → la page resterait dans la langue affichée au premier build.
+      NotesView(),
+      SearchView(),
     ];
     final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
     final accent = Color(th.accent);
@@ -598,8 +600,12 @@ class _HomeShellState extends State<HomeShell> {
               // cycle dans supportedLocales : fr → en → langue suivante → … → fr
               final codes = supportedLocales.keys.toList();
               final next = codes[(codes.indexOf(s.locale) + 1) % codes.length];
-              store.updateSettings(s.copyWith(locale: next));
-              gLocale = next; // T() lit cette variable globale
+              // setState indispensable : sans lui, le scaffold (et les pages const
+              // de l'IndexedStack) ne se reconstruisent pas dans la nouvelle langue.
+              setState(() {
+                store.updateSettings(s.copyWith(locale: next));
+                gLocale = next; // T() lit cette variable globale
+              });
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(t('soundLangNote', next)),
                 duration: const Duration(seconds: 2),

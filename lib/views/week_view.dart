@@ -199,7 +199,7 @@ class _WeekViewState extends State<WeekView> {
                     children: [
                       Text(
                         s.showWeekNumber
-                            ? '${T('Semaine ')}$weekNum · ${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}'
+                            ? '${weekOfLabel(weekNum)} · ${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}'
                             : '${DateFormat('d MMM', gLocale).format(days.first)} – ${DateFormat('d MMM', gLocale).format(days.last)}',
                         style: Theme.of(context).textTheme.titleMedium,
                         textAlign: TextAlign.center,

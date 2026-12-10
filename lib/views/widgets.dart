@@ -773,7 +773,7 @@ class _ReminderPickerDialogState extends State<_ReminderPickerDialog> {
             const SizedBox(height: 10),
             Center(
               child: Text(
-                _total == 0 ? T('Aucun rappel') : 'Rappel ${formatReminder(_total)} avant',
+                _total == 0 ? T('Aucun rappel') : '${T('Rappel ')}${formatReminder(_total)}${T(' avant')}',
                 style: TextStyle(fontWeight: FontWeight.w800, color: currentAccent()),
               ),
             ),
@@ -1138,7 +1138,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       ListTile(
                         leading: const Icon(Icons.edit_outlined),
-                        title: Text('Modifier « ${p.name} »'),
+                        title: Text('${T('Modifier « ')}${p.name} »'),
                         onTap: () {
                           Navigator.pop(mctx);
                           _showCustomProductForm(existing: p, toShop: _isShopProduct(p));
@@ -1277,7 +1277,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(T('Annuler'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(existing == null ? 'Ajouter' : T('Enregistrer')),
+              child: Text(existing == null ? T('Ajouter') : T('Enregistrer')),
             ),
           ],
         ),
@@ -1474,7 +1474,7 @@ class _EventDetailSheet extends StatelessWidget {
                         if (cat != null)
                           _infoChip(context, Icons.label_outline, T(cat.name), color: Color(cat.color)),
                         if (e.reminderMinutes != null)
-                          _infoChip(context, Icons.notifications_active, 'Rappel ${formatReminder(e.reminderMinutes)} avant'),
+                          _infoChip(context, Icons.notifications_active, '${T('Rappel ')}${formatReminder(e.reminderMinutes)}${T(' avant')}'),
                         if (e.priority > 0)
                           _infoChip(context, e.priority >= 2 ? Icons.star : Icons.star_outline,
                               e.priority >= 2 ? T('Priorité haute') : T('Priorité basse'),
