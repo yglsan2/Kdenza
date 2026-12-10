@@ -90,8 +90,11 @@ class _MenusViewState extends State<MenusView> {
   Widget _dayRow(BuildContext context, DateTime day, Color accent) {
     final s = store.settings;
     final dayColor = Color(s.weekdayColor(day.weekday));
-    final slots = [T('matin'), T('midi'), T('soir')];
-    final slotLabels = [T('Matin'), T('Midi'), T('Soir')];
+    // slots = CLÉS DE STOCKAGE : jamais de T() ici (en EN la clé deviendrait 'morning' et
+    // casserait la persistance des menus). slotLabels = libellés FR canoniques, traduits
+    // à l'affichage via T(label) dans _mealCell.
+    const slots = ['matin', 'midi', 'soir'];
+    const slotLabels = ['Matin', 'Midi', 'Soir'];
     final today = appNow();
     final isToday = day.year == today.year && day.month == today.month && day.day == today.day;
 
@@ -162,7 +165,7 @@ class _MenusViewState extends State<MenusView> {
                 children: [
                   SizedBox(
                     width: 38,
-                    child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: dayColor)),
+                    child: Text(T(label), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: dayColor)),
                   ),
                   Expanded(
                     child: Text(
@@ -202,7 +205,7 @@ class _MenusViewState extends State<MenusView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('Menu — ${dayLabel(day, 'EEE d MMM')} ($slot)'),
+          title: Text('Menu — ${dayLabel(day, 'EEE d MMM')} (${T(slot)})'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

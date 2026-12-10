@@ -569,6 +569,7 @@ class PlannerSettings {
     this.editorMode = 1, // 0 = minimal, 1 = standard (défaut), 2 = complet (+ magasin)
     this.clockOffsetMinutes = 0, // décalage manuel de l'horloge de l'app
     this.timeZoneName = '', // '' = fuseau local du téléphone
+    this.autoTimezone = true, // détection auto du fuseau par le téléphone (sinon choix manuel)
     this.widgetEnabled = true, // widget d'écran d'accueil Android (agenda du jour)
     this.infoPack = 0, // pack jargon : 0 = off, 1 = Informatique, 2 = Musique & artistes, 3 = Tous
     this.culinaryPrefs = const <String>[], // préférences culinaires (tags affichés dans l'inbox « courses »)
@@ -648,6 +649,8 @@ class PlannerSettings {
   final int clockOffsetMinutes;
   /// Fuseau horaire IANA choisi ('' = fuseau local du téléphone).
   final String timeZoneName;
+  /// true = détection auto du fuseau via le téléphone ; false = fuseau choisi manuellement.
+  final bool autoTimezone;
   final bool aiEnabled;
   final String aiProvider; // 'gemini' | 'mistral'
   final String aiModel; // vide = défaut du fournisseur
@@ -752,6 +755,7 @@ class PlannerSettings {
     int? editorMode,
     int? clockOffsetMinutes,
     String? timeZoneName,
+    bool? autoTimezone,
   }) =>
       PlannerSettings(
         startOfWeek: startOfWeek ?? this.startOfWeek,
@@ -828,6 +832,7 @@ class PlannerSettings {
         editorMode: editorMode?.clamp(0, 2) ?? this.editorMode,
         clockOffsetMinutes: clockOffsetMinutes?.clamp(-720, 720) ?? this.clockOffsetMinutes,
         timeZoneName: timeZoneName ?? this.timeZoneName,
+        autoTimezone: autoTimezone ?? this.autoTimezone,
         widgetEnabled: widgetEnabled ?? this.widgetEnabled,
         infoPack: (infoPack ?? this.infoPack).clamp(0, 3),
         culinaryPrefs: culinaryPrefs ?? this.culinaryPrefs,
@@ -905,6 +910,7 @@ class PlannerSettings {
         'editorMode': editorMode,
         'clockOffsetMinutes': clockOffsetMinutes,
         'timeZoneName': timeZoneName,
+        'autoTimezone': autoTimezone,
         'settingsVersion': 21,
       };
 
@@ -998,6 +1004,7 @@ class PlannerSettings {
         editorMode: (j['editorMode'] is num) ? (j['editorMode'] as num).toInt().clamp(0, 2) : 1,
         clockOffsetMinutes: (j['clockOffsetMinutes'] is num) ? (j['clockOffsetMinutes'] as num).toInt().clamp(-720, 720) : 0,
         timeZoneName: (j['timeZoneName'] is String) ? j['timeZoneName'] as String : '',
+        autoTimezone: (j['autoTimezone'] is bool) ? j['autoTimezone'] as bool : true,
       );
   }
 }

@@ -372,7 +372,7 @@ class _GoalsTabState extends State<_GoalsTab> {
   @override
   void initState() {
     super.initState();
-    _goal = TextEditingController(text: store.weekGoalFor(widget.weekStart));
+    _goal = TextEditingController(text: T(store.weekGoalFor(widget.weekStart)));
   }
 
   @override
@@ -406,9 +406,9 @@ class _GoalsTabState extends State<_GoalsTab> {
                Text(T('OBJECTIF DU JOUR'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               TextField(
-                controller: TextEditingController(text: dayGoal),
+                controller: TextEditingController(text: T(dayGoal)),
                 decoration:  InputDecoration(hintText: T('Aujourd’hui, mon objectif…'), border: OutlineInputBorder(), isDense: true),
-                onChanged: (v) => store.setMonthGoal('day:$dk', v),
+                onChanged: (v) => store.setMonthGoal('day:$dk', canonicalFr(v)),
               ),
               const SizedBox(height: 12),
             ],
@@ -425,9 +425,9 @@ class _GoalsTabState extends State<_GoalsTab> {
                Text(T('OBJECTIF DU MOIS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               TextField(
-                controller: TextEditingController(text: mg),
+                controller: TextEditingController(text: T(mg)),
                 decoration: InputDecoration(hintText: '${T('Mon objectif de ')}${DateFormat('MMMM', gLocale).format(now)}…', border: const OutlineInputBorder(), isDense: true),
-                onChanged: (v) => store.setMonthGoal(mk, v),
+                onChanged: (v) => store.setMonthGoal(mk, canonicalFr(v)),
               ),
               const SizedBox(height: 12),
             ],
@@ -442,7 +442,7 @@ class _GoalsTabState extends State<_GoalsTab> {
             hintText: T('3 objectifs pour cette semaine…'),
             border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
           ),
-          onChanged: (v) => store.setWeekGoal(widget.weekStart, v),
+          onChanged: (v) => store.setWeekGoal(widget.weekStart, canonicalFr(v)),
         ),
         const SizedBox(height: 16),
         Text(

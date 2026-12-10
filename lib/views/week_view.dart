@@ -66,14 +66,14 @@ class _WeekViewState extends State<WeekView> {
   /// (adresse, téléphone, date de naissance → anniversaire 🎂 auto, notes).
   Future<void> _renameProfiles(BuildContext context, PlannerSettings s) async {
     // fiche « Moi »
-    final moi = TextEditingController(text: s.profileNameMoi);
+    final moi = TextEditingController(text: T(s.profileNameMoi));
     final moiAddress = TextEditingController(text: s.moiAddress);
     final moiPhone = TextEditingController(text: s.moiPhone);
     final moiBirth = TextEditingController(text: s.moiBirthdate == null ? '' : _fmtBirthFr(s.moiBirthdate!));
     final moiEmergency = TextEditingController(text: s.moiEmergency);
     final moiNotes = TextEditingController(text: s.moiNotes);
     // fiche « Invité »
-    final invite = TextEditingController(text: s.profileNameInvite);
+    final invite = TextEditingController(text: T(s.profileNameInvite));
     final address = TextEditingController(text: s.inviteAddress);
     final phone = TextEditingController(text: s.invitePhone);
     final birth = TextEditingController(text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!));
@@ -141,8 +141,8 @@ class _WeekViewState extends State<WeekView> {
       final parsedMoi = _parseBirthFr(moiBirth.text);
       final parsedInv = _parseBirthFr(birth.text);
       store.updateSettings(s.copyWith(
-        profileNameMoi: moi.text,
-        profileNameInvite: invite.text,
+        profileNameMoi: canonicalFr(moi.text),
+        profileNameInvite: canonicalFr(invite.text),
         moiAddress: moiAddress.text,
         moiPhone: moiPhone.text,
         moiBirthdate: parsedMoi?.toIso8601String().substring(0, 10),

@@ -271,7 +271,8 @@ class SettingsView extends StatelessWidget {
           // Région / territoire : déduit automatiquement du fuseau horaire choisi
           // (plus de liste française en dur) — subdivisions du pays concerné.
           Builder(builder: (context) {
-            final zone = effectiveZone(s.timeZoneName, localTzName());
+            // auto ON -> fuseau du téléphone ; OFF -> fuseau choisi manuellement
+            final zone = effectiveZone(s.autoTimezone ? '' : s.timeZoneName, localTzName());
             final country = countryForZone(zone);
             final subs = subdivisionsForZone(zone);
             final items = subs.isEmpty ? [country.isEmpty ? zone : country] : subs;
@@ -433,11 +434,25 @@ class SettingsView extends StatelessWidget {
               ),
             ]),
           ),
+          SwitchListTile(
+            key: const ValueKey('tz_auto_switch'),
+            secondary: const Icon(Icons.auto_awesome),
+            title: Text(T('Détection auto du fuseau horaire')),
+            subtitle: Text(T('Utilise le fuseau détecté automatiquement par le téléphone')),
+            value: s.autoTimezone,
+            onChanged: (v) => store.updateSettings(s.copyWith(
+                  autoTimezone: v,
+                  // ON : on repasse en fuseau local auto ; OFF : on garde le dernier choix manuel
+                  timeZoneName: v ? '' : s.timeZoneName,
+                )),
+          ),
           ListTile(
             key: const ValueKey('tz_tile'),
             leading: const Icon(Icons.public),
             title:  Text(T('Fuseau horaire')),
-            subtitle: Text(s.timeZoneName.isEmpty ? '${T('Fuseau local du téléphone (')}${localTzName()})' : s.timeZoneName),
+            subtitle: Text((s.autoTimezone || s.timeZoneName.isEmpty)
+                ? '${T('Fuseau local du téléphone (')}${localTzName()})'
+                : s.timeZoneName),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _pickTimeZone(context, s),
           ),
@@ -1353,6 +1368,7 @@ Future<void> _pickTimeZone(BuildContext context, PlannerSettings s) async {
     final zone = picked.isEmpty ? localTzName() : picked;
     store.updateSettings(store.settings.copyWith(
       timeZoneName: picked,
+      autoTimezone: picked.isEmpty, // choix manuel d'un fuseau précis -> auto OFF ; '' -> auto ON
       region: defaultRegionForZone(zone),
     ));
   }

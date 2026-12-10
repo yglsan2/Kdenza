@@ -41,7 +41,8 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   late TextEditingController _g;
   late TextEditingController _b;
   int _paletteTab = 0; // 0 = presets internes, 1.. = palettes GPL copiées
-  static final _paletteNames = ['Presets', T('Pastels (MyPaint)'), T('Claires (GIMP)'), T('Base (GIMP)')];
+  // noms FR canoniques : JAMAIS de T() dans un static final (évalué une seule fois, locale figée)
+  static const _paletteNames = ['Presets', 'Pastels (MyPaint)', 'Claires (GIMP)', 'Base (GIMP)'];
 
   static const presets = <int>[
     0xFFFFFDF7, 0xFFFBF6EC, 0xFFF9EFEA, 0xFFEFF5EC, 0xFFEDF3F9, 0xFFF3EEF9,
@@ -292,7 +293,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Text(_paletteNames[i], style: const TextStyle(fontSize: 11)),
+                          label: Text(T(_paletteNames[i]), style: const TextStyle(fontSize: 11)),
                           selected: _paletteTab == i,
                           onSelected: (_) => setState(() => _paletteTab = i),
                         ),

@@ -26,9 +26,11 @@ late PlannerStore store; // réassignable dans les tests
 /// En cas de fuseau inconnu → repli robuste sur l'heure locale du téléphone.
 /// ============================================================================
 DateTime appNowFor(PlannerSettings s) {
+  // auto ON -> fuseau du téléphone (timeZoneName forcé à '') ; OFF -> fuseau manuel
+  final zoneName = s.autoTimezone ? '' : s.timeZoneName;
   try {
     tz_data.initializeTimeZones(); // idempotent : sûr même si déjà fait
-    if (s.timeZoneName.isEmpty) {
+    if (zoneName.isEmpty) {
       // « Fuseau local » = fuseau SYSTÈME (DateTime.now), jamais tz.local :
       // tz.local peut être UTC dans certains environnements (VM, tests), ce qui
       // décalait d'un jour l'app entre 00 h et 01 h (bug de minuit).
@@ -36,12 +38,12 @@ DateTime appNowFor(PlannerSettings s) {
       if (s.clockOffsetMinutes != 0) n = n.add(Duration(minutes: s.clockOffsetMinutes));
       return n;
     }
-    final loc = tz.getLocation(s.timeZoneName);
+    final loc = tz.getLocation(zoneName);
     var n = tz.TZDateTime.now(loc);
     if (s.clockOffsetMinutes != 0) n = n.add(Duration(minutes: s.clockOffsetMinutes));
     return DateTime(n.year, n.month, n.day, n.hour, n.minute, n.second, n.millisecond);
   } catch (e) {
-    log.warn('appNow : fuseau « ${s.timeZoneName} » illisible, repli heure locale', e);
+    log.warn('appNow : fuseau « $zoneName » illisible, repli heure locale', e);
     return DateTime.now().add(Duration(minutes: s.clockOffsetMinutes)); // repli brut (évite la récursion)
   }
 }
