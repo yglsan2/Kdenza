@@ -76,6 +76,7 @@ flutter:
   assets:
     - assets/sounds/
     - assets/branding/
+    - assets/flags/
     - assets/sfx/
     - assets/sfx/neon/
     - assets/sfx/meca/

@@ -1,7 +1,7 @@
 import '../palette.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback, Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
@@ -1493,14 +1493,32 @@ class _EventDetailSheet extends StatelessWidget {
                       final info = classifyUrl(link);
                       return Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: FilledButton.icon(
-                          key: const ValueKey('join_visio'),
-                          icon: const Icon(Icons.videocam, size: 18),
-                          label: Text('Rejoindre la visio (${info.label})'),
-                          onPressed: () => Safe.runAsync('visio.join', () async {
-                            await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
-                          }),
-                        ),
+                        // Wrap (pas Row) : sur écran étroit les 2 boutons passent à la ligne sans déborder
+                        child: Wrap(spacing: 8, runSpacing: 8, children: [
+                          FilledButton.icon(
+                            key: const ValueKey('join_visio'),
+                            icon: const Icon(Icons.videocam, size: 18),
+                            label: Text('Rejoindre la visio (${info.label})'),
+                            onPressed: () => Safe.runAsync('visio.join', () async {
+                              await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+                            }),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('copy_visio_link'),
+                            icon: const Icon(Icons.content_copy, size: 16),
+                            label: Text(T('Copier le lien')),
+                            onPressed: () => Safe.runAsync('visio.copy', () async {
+                              await Clipboard.setData(ClipboardData(text: link));
+                              if (ctx.mounted) {
+                                SoundService.instance.playUi('confirm');
+                                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                                  content: Text(T('Lien copié dans le presse-papiers ✓')),
+                                  duration: const Duration(seconds: 2),
+                                ));
+                              }
+                            }),
+                          ),
+                        ]),
                       );
                     }),
                     // ---- note ----
@@ -1530,7 +1548,7 @@ class _EventDetailSheet extends StatelessWidget {
                             contentPadding: EdgeInsets.zero,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
-                              st.text,
+                              T(st.text),
                               style: TextStyle(decoration: st.done ? TextDecoration.lineThrough : null, color: st.done ? Colors.grey : null),
                             ),
                             onChanged: (v) async {
@@ -1909,5 +1927,20 @@ Future<void> showWeekJumpDialog(BuildContext context, DateTime currentWeekStart,
         },
       );
     },
+  );
+}
+
+/// Drapeau d'une locale : image PNG (assets/flags/) avec repli sur l'emoji drapeau
+/// (Windows affiche les emoji 🇫🇷 comme les lettres « FR », d'où l'image).
+/// <code> = 'fr' | 'en' ; image gb.png pour l'anglais. Toute nouvelle langue :
+/// déposer assets/flags/<code>.png + entrée dans supportedLocales.
+Widget flagFor(String code, {double size = 19}) {
+  final file = code == 'en' ? 'gb' : code;
+  return Image.asset(
+    'assets/flags/$file.png',
+    width: size * 4 / 3,
+    height: size,
+    fit: BoxFit.cover,
+    errorBuilder: (_, _, _) => Text(supportedLocales[code] ?? '🏳️', style: TextStyle(fontSize: size)),
   );
 }

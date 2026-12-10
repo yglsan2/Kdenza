@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:flutter/services.dart' show Clipboard;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 
@@ -200,12 +200,13 @@ class _EventEditorState extends State<_EventEditor> {
     );
   }
 
-  /// Ajoute la sous-tâche saisie (checklist du bloc).
+  /// Ajoute la sous-tâche saisie (checklist du bloc). Champ vide + clic sur « + » :
+  /// on ajoute une sous-tâche par défaut (le bouton ne fait jamais « rien »).
   void _addSubtask() {
-    final t = _subtaskCtrl.text.trim();
-    if (t.isEmpty) return;
+    var t = _subtaskCtrl.text.trim();
+    if (t.isEmpty) t = T('Nouvelle sous-tâche');
     setState(() {
-      _subtasks = [..._subtasks, SubTask(id: appNow().millisecondsSinceEpoch.toString(), text: t)];
+      _subtasks = [..._subtasks, SubTask(id: '${appNow().millisecondsSinceEpoch}-$t', text: t)];
       _subtaskCtrl.clear();
     });
   }
@@ -317,7 +318,7 @@ class _EventEditorState extends State<_EventEditor> {
       owner: _owner,
       priority: _priority,
       shopId: _shopId,
-      subtasks: _subtasks,
+      subtasks: [for (final st in _subtasks) st.copyWith(text: canonicalFr(st.text))], // stockage FR canonique
       attachments: _attachments,
       videoLink: _videoLink ?? videoLinkIn('$title ${_note.text}'),
       bufferAfter: _bufferAfter,
@@ -861,6 +862,21 @@ class _EventEditorState extends State<_EventEditor> {
                         child: Text('Lien : $_videoLink', style: const TextStyle(fontSize: 11, color: Colors.blue), overflow: TextOverflow.ellipsis),
                       ),
                       IconButton(
+                        key: const ValueKey('copy_visio_link'),
+                        tooltip: T('Copier le lien'),
+                        icon: const Icon(Icons.content_copy, size: 16),
+                        onPressed: () => Safe.runAsync('visio.copy', () async {
+                          await Clipboard.setData(ClipboardData(text: _videoLink!));
+                          if (mounted) {
+                            SoundService.instance.playUi('confirm');
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(T('Lien copié dans le presse-papiers ✓')),
+                              duration: const Duration(seconds: 2),
+                            ));
+                          }
+                        }),
+                      ),
+                      IconButton(
                         tooltip: T('Ouvrir le lien maintenant'),
                         icon: const Icon(Icons.open_in_new, size: 16),
                         onPressed: () => Safe.runAsync('link.open', () async {
@@ -930,7 +946,7 @@ class _EventEditorState extends State<_EventEditor> {
                       controlAffinity: ListTileControlAffinity.leading,
                       value: _subtasks[i].done,
                       title: Text(
-                        _subtasks[i].text,
+                        T(_subtasks[i].text),
                         style: TextStyle(
                           fontSize: 13,
                           decoration: _subtasks[i].done ? TextDecoration.lineThrough : null,

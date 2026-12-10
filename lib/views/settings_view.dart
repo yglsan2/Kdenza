@@ -484,14 +484,14 @@ class SettingsView extends StatelessWidget {
           // dans `strings` (lib/i18n.dart) + `supportedLocales` — aucune autre modif requise.
           _section(context, T('Langue')),
           ListTile(
-            leading: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 22)),
+            leading: flagFor(s.locale, size: 22),
             title: Text(T('Langue de l’app')),
             subtitle: Text(s.locale == 'en' ? 'English' : T('Français')),
             trailing: _cap(DropdownButton<String>(
                 isExpanded: true,
               value: s.locale,
               // drapeau seul (pas de code « FR »/« GB » à côté : redondant et moins joli)
-              items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 20)))).toList(),
+              items: supportedLocales.entries.map((e) => DropdownMenuItem(value: e.key, child: flagFor(e.key, size: 20))).toList(),
               onChanged: (v) {
                 if (v == null) return;
                 store.updateSettings(s.copyWith(locale: v));

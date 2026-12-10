@@ -28,7 +28,7 @@ import 'views/inbox_panel.dart';
 import 'views/menus_view.dart';
 import 'views/week_view.dart';
 import 'views/agenda_view.dart';
-import 'views/widgets.dart' show Pressable, StyleSwitch;
+import 'views/widgets.dart' show Pressable, StyleSwitch, flagFor;
 import 'export.dart';
 import 'log.dart';
 import 'safe.dart';
@@ -612,7 +612,7 @@ class _HomeShellState extends State<HomeShell> {
               ));
             },
             // drapeau : même taille visuelle que les icônes (22) grâce à la boîte 44×44 de neon()
-            icon: Text(supportedLocales[s.locale] ?? '🇫🇷', style: const TextStyle(fontSize: 19)),
+            icon: flagFor(s.locale, size: 19),
           ),
           PopupMenuButton<String>(
             tooltip: T('Plus d’options (export, statistiques, verrouillage, réglages)'),
