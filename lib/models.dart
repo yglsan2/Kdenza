@@ -164,9 +164,9 @@ class PlannerEvent {
     this.emoji, // emoji facultatif affiché devant le titre (tâches façon planner)
     this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
     this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
-    this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
+    this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile de priorité)
     this.shopId, // magasin associé (listes de courses, pastille de couleur façon la liste de courses maison)
-    this.subtasks = const [], // checklist du bloc (sous-tâches façon TickTick / Todoist)
+    this.subtasks = const [], // checklist du bloc (checklist de sous-tâches)
     this.attachments = const [], // pièces jointes (chemins photo/fichier : 📷 caméra, 🖼️ galerie, 📄 fichier)
     this.videoLink, // lien visio (Meet/Zoom/Teams) : bouton « Rejoindre » sur le bloc
     this.bufferAfter = false, // true = bloquer 10 min de tampon après l'appel visio
@@ -215,7 +215,7 @@ class PlannerEvent {
 
   bool get isTask => startMinutes == null;
 
-  /// Nombre de sous-tâches cochées / total (checklist du bloc, façon TickTick).
+  /// Nombre de sous-tâches cochées / total (checklist du bloc).
   (int, int) get subtaskProgress {
     var done = 0;
     for (final s in subtasks) {
@@ -344,7 +344,7 @@ class PlannerEvent {
   }
 }
 
-/// Sous-tâche d'un bloc (checklist intégrée, façon TickTick / Todoist / Any.do).
+/// Sous-tâche d'un bloc (checklist intégrée).
 class SubTask {
   const SubTask({required this.id, required this.text, this.done = false});
 
@@ -1188,7 +1188,7 @@ DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n, d.ho
 
 /// Calcule les jours de la semaine contenant [date], selon le premier jour
 /// de semaine choisi (lundi=1 … dimanche=7).
-/// Niveaux de zoom discrets de la vue Jour — sauts LARGES (façon concurrents) :
+/// Niveaux de zoom discrets de la vue Jour — sauts LARGES :
 /// pas de petits incréments de 10 %, on passe d'un niveau à l'autre d'un coup.
 const List<double> dayZoomLevels = [0.8, 1.0, 1.3, 1.7, 2.2, 2.5];
 

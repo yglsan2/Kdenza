@@ -89,7 +89,7 @@ class _EventEditorState extends State<_EventEditor> {
   String _owner = 'moi';
   int _priority = 0;
   String? _shopId;
-  List<SubTask> _subtasks = []; // checklist du bloc (sous-tâches façon TickTick)
+  List<SubTask> _subtasks = []; // checklist du bloc (checklist de sous-tâches)
   final _subtaskCtrl = TextEditingController();
   List<String> _attachments = []; // pièces jointes (📷 photo, 🖼️ image galerie, 📄 fichier)
   String? _videoLink; // lien visio (Meet/Zoom/Teams) — bouton « Rejoindre » sur le bloc
@@ -824,7 +824,7 @@ class _EventEditorState extends State<_EventEditor> {
                 use24h: s.use24hEffective,
               ),
               const SizedBox(height: 12),
-              // priorité façon TickTick (étoile)
+              // priorité (étoile)
               DropdownButtonFormField<int>(
                 initialValue: _priority,
                 decoration:  InputDecoration(labelText: T('Priorité'), border: OutlineInputBorder()),

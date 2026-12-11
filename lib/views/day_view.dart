@@ -15,7 +15,7 @@ import '../i18n.dart';
 
 /// Vue jour : timeline horaire + tâches, façon carnet.
 /// Zoom du texte : niveaux discrets à grands sauts (A−/A+), pincement à deux
-/// doigts (tactile) et Ctrl+molette (PC) — façon les zooms des concurrents.
+/// doigts (tactile) et Ctrl+molette (PC) — zoom au doigt et à la molette.
 class DayView extends StatefulWidget {
   const DayView({super.key, required this.focusedDay, required this.onDayChanged});
 
