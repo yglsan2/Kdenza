@@ -898,17 +898,16 @@ class _EventEditorState extends State<_EventEditor> {
               onChanged: (_) => setState(() => _placeKm = null),
             ),
             const SizedBox(height: 6),
-            Row(children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: const ValueKey('travel_mode'),
-                  initialValue: _travelMode ?? store.settings.defaultTravelMode,
-                  decoration: InputDecoration(labelText: T('Mode de locomotion'), isDense: true),
-                  items: [for (final en in travelModeLabels.entries) DropdownMenuItem(value: en.key, child: Text(T(en.value), style: const TextStyle(fontSize: 12)))],
-                  onChanged: (v) => setState(() => _travelMode = v),
-                ),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              DropdownButtonFormField<String>(
+                key: const ValueKey('travel_mode'),
+                isExpanded: true, // jamais de débordement avec un libellé long
+                initialValue: _travelMode ?? store.settings.defaultTravelMode,
+                decoration: InputDecoration(labelText: T('Mode de locomotion'), isDense: true),
+                items: [for (final en in travelModeLabels.entries) DropdownMenuItem(value: en.key, child: Text(T(en.value), style: const TextStyle(fontSize: 12)))],
+                onChanged: (v) => setState(() => _travelMode = v),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 6),
               OutlinedButton.icon(
                 key: const ValueKey('travel_calc'),
                 icon: const Icon(Icons.route, size: 16),

@@ -396,11 +396,16 @@ group('Pack info (jargon Dev/DevOps/AdminSys)', () {
     await tester.pumpAndSettle();
     // ListView lazy : on scrolle jusqu'à la section « Fenêtre d'édition »
     final lv = find.byType(ListView);
-    for (var i = 0; i < 40 && find.byKey(const ValueKey('info_pack')).evaluate().isEmpty; i++) {
+    // ListView lazy : on scrolle d'abord jusqu'à editor_mode, on valide, puis jusqu'à info_pack
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('editor_mode')).evaluate().isEmpty; i++) {
       await tester.drag(lv, const Offset(0, -700));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const ValueKey('editor_mode')), findsOneWidget);
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('info_pack')).evaluate().isEmpty; i++) {
+      await tester.drag(lv, const Offset(0, -700));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    }
     expect(find.byKey(const ValueKey('info_pack')), findsOneWidget);
     expect(find.text('Informatique'), findsOneWidget);
     expect(find.text('Musique & artistes'), findsOneWidget);

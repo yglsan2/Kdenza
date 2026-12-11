@@ -1865,7 +1865,7 @@ group('thèmes nommés', () {
       await initializeDateFormatting('fr', null);
       store = PlannerStore(notifications: null);
       // viewport large et très haut : toute la liste des réglages est rendue d'un coup (pas de lazy scroll)
-      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.physicalSize = const Size(800, 4600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.reset());
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: SettingsView())));
