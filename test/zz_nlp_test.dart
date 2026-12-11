@@ -1,5 +1,5 @@
 import 'package:agenda_libre/assistant/parser.dart';
-import 'package:agenda_libre/engine.dart' show guessCategoryId;
+import 'package:agenda_libre/engine.dart' show guessCategoryId, snapMinutesOf;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:agenda_libre/store.dart';
@@ -228,5 +228,125 @@ void main() {
     final eom = DateTime(now.year, now.month + 1, 0);
     expect(parseLocal('paye eom')!.date, eom);
     expect(parseLocal('sport lundi+1')!.date, nextWd(1).add(const Duration(days: 7)));
+  });
+
+  test('moments : minuit, lunch, dîner, breakfast', () {
+    // minuit (0h) est ramené au début de la grille (comportement sanitizeEvent)
+    expect(parseLocal('coucher minuit')!.startMinutes, store.settings.gridStartHour * 60);
+    expect(parseLocal('midnight snack')!.startMinutes, store.settings.gridStartHour * 60);
+    expect(parseLocal('lunch demain')!.startMinutes, 12 * 60);
+    expect(parseLocal('dîner')!.startMinutes, 20 * 60);
+    expect(parseLocal('breakfast')!.startMinutes, 8 * 60);
+  });
+
+  test('relatif : « dans 30 min », « in 2 hours », « dans une heure » (si ça tient dans la journée)', () {
+    final now = DateTime.now();
+    final nowMin = now.hour * 60 + now.minute;
+    final snap = store.settings.snapMinutes;
+    final a = parseLocal('appel dans 30 min')!;
+    expect(a.date, today());
+    if (nowMin + 30 < 24 * 60) {
+      expect(a.startMinutes, snapMinutesOf(nowMin + 30, snap)); // sanitizeEvent aimante à 15 min
+    } else {
+      expect(a.startMinutes, isNull); // après minuit -> pas d'heure
+    }
+    final b = parseLocal('call in 2 hours')!;
+    if (nowMin + 120 < 24 * 60) {
+      expect(b.startMinutes, snapMinutesOf(nowMin + 120, snap));
+    } else {
+      expect(b.startMinutes, isNull);
+    }
+    final c = parseLocal('réunion dans une heure')!;
+    if (nowMin + 60 < 24 * 60) {
+      expect(c.startMinutes, snapMinutesOf(nowMin + 60, snap));
+    } else {
+      expect(c.startMinutes, isNull);
+    }
+  });
+
+  test('dates relatives : hier, mois prochain, dans 2 mois, dans 1 an', () {
+    expect(parseLocal('note hier')!.date, today().add(const Duration(days: -1)));
+    expect(parseLocal('note yesterday')!.date, today().add(const Duration(days: -1)));
+    final n0 = DateTime.now();
+    var ny = n0.year, nm = n0.month + 1;
+    if (nm > 12) { nm = 1; ny++; }
+    final expMonth = DateTime(ny, nm, today().day.clamp(1, DateTime(ny, nm + 1, 0).day));
+    expect(parseLocal('paye mois prochain')!.date, expMonth);
+    var ny2 = n0.year; var nm2 = n0.month + 2;
+    if (nm2 > 12) { nm2 -= 12; ny2++; }
+    final exp2 = DateTime(ny2, nm2, today().day.clamp(1, DateTime(ny2, nm2 + 1, 0).day));
+    expect(parseLocal('rdv dans 2 mois')!.date, exp2);
+    expect(parseLocal('vacances dans 1 an')!.date.year, today().year + 1);
+    expect(parseLocal('trip next year')!.date.year, today().year + 1);
+  });
+
+  test('durées en lettres : for two hours, pendant une heure, half an hour, une heure et demie', () {
+    final a = parseLocal('revue demain 14h for two hours')!;
+    expect(a.startMinutes, 14 * 60);
+    expect(a.endMinutes, 16 * 60);
+    final b = parseLocal('sport demain 10h pendant une heure')!;
+    expect(b.endMinutes, 11 * 60);
+    final c = parseLocal('call demain 9h half an hour')!;
+    expect(c.endMinutes, 9 * 60 + 30);
+    final d = parseLocal('atelier demain 15h une heure et demie')!;
+    expect(d.endMinutes, 15 * 60 + 90);
+    final e = parseLocal('ménage demain 11h une demi-heure')!;
+    expect(e.endMinutes, 11 * 60 + 30);
+  });
+
+  test('rappels NL : « rappelle-moi 10 min avant », « remind me 1 hour before »', () {
+    final a = parseLocal('dentiste demain 15h rappelle-moi 10 min avant')!;
+    expect(a.reminderMinutes, 10);
+    expect(a.title, isNot(contains('rappelle')));
+    final b = parseLocal('call tomorrow 3pm remind me 1 hour before')!;
+    expect(b.reminderMinutes, 60);
+    expect(b.startMinutes, 15 * 60);
+  });
+
+  test('récurrences avancées : every other week, tous les 2 jours, chaque week-end, annuel, 1er lundi du mois, lundis et vendredis', () {
+    var ev = parseLocal('standup every other week monday 9h')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.weekly);
+    expect(ev.recurrence.interval, 2);
+    ev = parseLocal('ménage tous les 2 jours')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.daily);
+    expect(ev.recurrence.interval, 2);
+    ev = parseLocal('brunch chaque week-end')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.weekly);
+    expect(ev.recurrence.weekdays, [6, 7]);
+    ev = parseLocal('bilan annuel')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.yearly);
+    ev = parseLocal('revue premier lundi du mois 10h')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.monthly);
+    expect(ev.recurrence.monthlyMode, MonthlyMode.nthWeekday);
+    expect(ev.recurrence.nth, 1);
+    expect(ev.recurrence.weekdays, [1]);
+    ev = parseLocal('sport tous les lundis et vendredis 18h')!;
+    expect(ev.recurrence.freq, RecurrenceFreq.weekly);
+    expect(ev.recurrence.weekdays, [1, 5]);
+    expect(ev.startMinutes, 18 * 60);
+  });
+
+  test('lieu en fin de saisie : « dîner à chez Marco », « meeting at HQ » -> note 📍', () {
+    final a = parseLocal('dîner à chez Marco')!;
+    expect(a.note, contains('📍'));
+    expect(a.note, contains('Marco'));
+    expect(a.title, isNot(contains('Marco')));
+    final b = parseLocal('meeting at HQ tomorrow 2pm')!;
+    expect(b.note, contains('📍 HQ'));
+    expect(b.startMinutes, 14 * 60);
+  });
+
+  test('toute la journée / all day -> tâche sans heure', () {
+    expect(parseLocal('démenagement toute la journée samedi')!.startMinutes, isNull);
+    expect(parseLocal('conference all day friday')!.startMinutes, isNull);
+  });
+
+  test('splitMulti ne coupe pas « lundis et vendredis » (récurrence 2 jours en UNE entrée)', () {
+    final parts = splitMulti('standup tous les lundis et vendredis 9h, courses, sport 30 min');
+    expect(parts.length, 3);
+    expect(parts[0], contains('lundis'));
+    expect(parts[0], contains('vendredis'));
+    final ev = parseLocal(parts[0])!;
+    expect(ev.recurrence.weekdays, [1, 5]);
   });
 }
