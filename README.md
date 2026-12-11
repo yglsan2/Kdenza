@@ -27,7 +27,7 @@ des cases ; le time-blocking vous oblige à choisir. Kdenza part de là.
   catégorie (Réunion, Focus, Appel, Perso…), horaires, rappels personnalisables (15 min,
   30 min, ou ce que vous voulez en jours/heures/minutes), sous-tâches, pièces jointes
   (photo, galerie, fichier), pastille de couleur.
-- **Inbox façon Sunsama** : un endroit pour vider la tête, puis répartir dans la semaine.
+- **Inbox façon les planners modernes** : un endroit pour vider la tête, puis répartir dans la semaine.
 - **Listes de courses** intégrées : produits alimentaires, hygiène, ménage, vos propres
   produits avec émoji et couleur, magasins habituels, et suggestions (« vous prenez du
   chocolat ? du pain avec, chez Lidl ? »).

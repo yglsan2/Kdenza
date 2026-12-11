@@ -165,7 +165,7 @@ class PlannerEvent {
     this.carried = false, // true = tâche non cochée reportée d'un jour à l'autre
     this.owner = 'moi', // planning propriétaire : 'moi' | 'invite' (deux plannings locaux)
     this.priority = 0, // 0 = aucune, 1 = basse, 2 = haute (étoile façon TickTick)
-    this.shopId, // magasin associé (listes de courses, pastille de couleur façon Noublipo)
+    this.shopId, // magasin associé (listes de courses, pastille de couleur façon la liste de courses maison)
     this.subtasks = const [], // checklist du bloc (sous-tâches façon TickTick / Todoist)
     this.attachments = const [], // pièces jointes (chemins photo/fichier : 📷 caméra, 🖼️ galerie, 📄 fichier)
     this.videoLink, // lien visio (Meet/Zoom/Teams) : bouton « Rejoindre » sur le bloc
@@ -370,7 +370,7 @@ class NoteItem {
   }
 }
 
-/// Magasin / enseigne pour les listes de courses (façon Noublipo) :
+/// Magasin / enseigne pour les listes de courses (façon la liste de courses maison) :
 /// nom + pastille de couleur (prédéfinie ou perso).
 /// Produit personnalisé de l'utilisateur (nom + émoji + pastille couleur + rubrique),
 /// mémorisé globalement (produits perso) ou rattaché à un magasin.
@@ -402,7 +402,7 @@ class CustomProduct {
       );
 }
 
-/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon Noublipo.
+/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon la liste de courses maison.
 class ListTemplate {
   const ListTemplate({required this.id, required this.name, required this.items, this.createdAt});
 
@@ -457,7 +457,7 @@ class ShopStore {
       );
 }
 
-/// Élément de la boîte de réception (« inbox » façon Sunsama / Akiflow / Noublipo) :
+/// Élément de la boîte de réception (« inbox » façon les planners modernes) :
 /// on y ajoute ses idées/courses, puis on glisse les éléments importants sur l'agenda.
 /// Peut être rattaché à un magasin ([shopId]) et/ou récurrent (hebdo).
 class InboxItem {
@@ -513,7 +513,7 @@ class PlannerSettings {
   const PlannerSettings({
     this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
     this.pageColor = 0xFFFFFDF7, // papier crème
-    this.accentColor = 0xFFA855F7, // violet Aviniti : contours, boutons, cases cochées
+    this.accentColor = 0xFFA855F7, // violet thème néon sombre : contours, boutons, cases cochées
     this.fontScale = 1.0,
     this.showWeekNumber = true,
     this.use24h = true, // legacy (migration) — voir hourFormat
@@ -525,11 +525,11 @@ class PlannerSettings {
     this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
     this.snapMinutes = 30, // granularité horaire / aimantation des blocs : 15, 30 ou 60 min
-    this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (façon Aviniti)
+    this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (par défaut)
     this.gridStartHour = 8, // grille time-blocking : de 8 h…
     this.gridEndHour = 24, // …à 0 h (24)
     this.endOfWeek = 7, // dernier jour de la semaine (7 = dimanche ; auto = veille du 1er jour)
-    this.darkMode = true, // thème sombre noir/violet façon Aviniti par défaut
+    this.darkMode = true, // thème sombre noir/violet par défaut par défaut
     this.region = 'France métropolitaine',
     this.adaptiveText = true, // texte vertical si le bloc est trop étroit
     this.carryOverTasks = false, // reporter les tâches non cochées au lendemain (« reporté »)
@@ -562,7 +562,7 @@ class PlannerSettings {
     this.notifStyle = 'ligne', // 'ligne' | 'neon' | 'cadran'
     this.markers = const <TimeMarker>[], // marqueurs temporels colorés sur la grille
     this.locale = 'fr', // langue de l'app (drapeau) — d'autres langues s'ajoutent dans lib/i18n.dart
-    this.acalendarMode = false, // true = style calendrier classique sur TOUTES les vues (semaine/jour/mois/année)
+    this.calendarMode = false, // true = style calendrier classique sur TOUTES les vues (semaine/jour/mois/année)
     this.profile = 'moi', // planning affiché : 'moi' | 'invite' (deux plannings locaux)
     this.appTheme = 'purple_neon', // thème nommé (voir Palette.appThemes) ; 'perso' = couleurs manuelles
     this.swipeGestures = true, // swipes gauche/droite = semaine/jour précédent/suivant
@@ -639,7 +639,7 @@ class PlannerSettings {
   final String notifStyle; // 'ligne' | 'neon' | 'cadran'
   final List<TimeMarker> markers;
   final String locale;
-  final bool acalendarMode; // style calendrier classique sur toutes les vues
+  final bool calendarMode; // style calendrier classique sur toutes les vues
   final String profile;
   final String appTheme;
   final bool swipeGestures;
@@ -666,7 +666,7 @@ class PlannerSettings {
   final int infoPack;
   final List<String> culinaryPrefs; // ex. ["végan", "sans lactose"] — rappel affiché dans l'inbox
 
-  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
+  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs par défaut.
   int weekdayColor(int weekday) {
     // index toujours sûr, même avec un jour hors plage (0, 8, négatif…)
     final i = ((weekday - 1) % 7 + 7) % 7;
@@ -735,7 +735,7 @@ class PlannerSettings {
     String? notifStyle,
     List<TimeMarker>? markers,
     String? locale,
-    bool? acalendarMode,
+    bool? calendarMode,
     String? profile,
     bool? aiEnabled,
     String? aiProvider,
@@ -825,7 +825,7 @@ class PlannerSettings {
         alarmSoundName: alarmSoundName ?? this.alarmSoundName,
         alarmFilePath: alarmFilePath ?? this.alarmFilePath,
         locale: locale ?? this.locale,
-        acalendarMode: acalendarMode ?? this.acalendarMode,
+        calendarMode: calendarMode ?? this.calendarMode,
         profile: profile ?? this.profile,
         appTheme: appTheme ?? this.appTheme,
         swipeGestures: swipeGestures ?? this.swipeGestures,
@@ -900,7 +900,7 @@ class PlannerSettings {
         'notifStyle': notifStyle,
         'markers': markers.map((m) => m.toJson()).toList(),
         'locale': locale,
-        'acalendarMode': acalendarMode,
+        'calendarMode': calendarMode,
         'profile': profile,
         'appTheme': appTheme,
         'swipeGestures': swipeGestures,
@@ -934,8 +934,8 @@ class PlannerSettings {
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
         weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 7
             ? (j['weekBlockMode'] as bool? ?? true)
-            : true, // migrations v2/v4/v5/v7 : la grille time-blocking (façon Aviniti) est la vue par défaut
-        gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h façon Aviniti
+            : true, // migrations v2/v4/v5/v7 : la grille time-blocking (par défaut) est la vue par défaut
+        gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h par défaut
         gridEndHour: (j['gridEndHour'] as int?) ?? 24,
         endOfWeek: (j['endOfWeek'] as int?) ?? 7,
         region: (j['region'] as String?) ?? 'France métropolitaine',
@@ -976,7 +976,7 @@ class PlannerSettings {
         notifStyle: (j['notifStyle'] as String?) ?? 'ligne',
         markers: ((j['markers'] as List?) ?? const []).map((e) => TimeMarker.fromJson(e as Map<String, dynamic>)).toList(),
         locale: (j['locale'] as String?) ?? 'fr',
-        acalendarMode: j['acalendarMode'] as bool? ?? false,
+        calendarMode: j['calendarMode'] as bool? ?? false,
         aiEnabled: j['aiEnabled'] as bool? ?? false,
         aiProvider: (j['aiProvider'] as String?) ?? 'gemini',
         aiModel: (j['aiModel'] as String?) ?? '',
@@ -988,10 +988,10 @@ class PlannerSettings {
         alarmSoundName: (j['alarmSoundName'] as String?) ?? '',
         alarmFilePath: (j['alarmFilePath'] as String?) ?? '',
         profile: (j['profile'] as String?) ?? 'moi',
-        // migrations v9/v10 : thème nommé ; v10 renomme 'aviniti' en 'purple_neon' (nom original)
+        // migration v10 : ancien identifiant de thème -> thème néon violet par défaut
         appTheme: (() {
           final v = j['appTheme'] as String?;
-          if (v == 'aviniti') return 'purple_neon';
+          if (v == 'purple_neon_legacy') return 'purple_neon';
           return v ?? ((j['darkMode'] as bool? ?? true) ? 'purple_neon' : 'jour');
         })(),
         swipeGestures: j['swipeGestures'] as bool? ?? true,

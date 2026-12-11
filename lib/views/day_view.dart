@@ -270,7 +270,7 @@ class _DayViewState extends State<DayView> {
       children: [
               // MODE CALENDRIER : la vue Jour reste en style calendrier (liste des RDV
               // du jour façon agenda) — on ne repasse PAS en time-block en arrière-plan.
-              if (s.acalendarMode) ...[
+              if (s.calendarMode) ...[
                 _calDayHeader(context, day, s),
                 if (events.isEmpty)
                    Padding(
@@ -280,7 +280,7 @@ class _DayViewState extends State<DayView> {
                 for (final e in [...timed, ...tasks]) _calEventRow(context, day, e, s),
               ],
               // MODE TIME BLOCKING : tâches (sans heure) puis timeline horaire
-              if (!s.acalendarMode) ...[
+              if (!s.calendarMode) ...[
               // tâches (sans heure)
               if (tasks.isNotEmpty) ...[
                 _section(context, T('Tâches')),

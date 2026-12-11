@@ -10,7 +10,7 @@ import '../sounds.dart';
 import 'tasks_extra_tabs.dart';
 import '../i18n.dart';
 
-/// Panneau bas façon Aviniti, **entièrement gratuit** (chez Aviniti, la
+/// Panneau bas par défaut, **entièrement gratuit** (chez thème néon sombre, la
 /// récurrence avancée, les objectifs et le partage sont payants) :
 /// 3 onglets — RÉPARTITION (temps prévu par catégorie cette semaine),
 /// TÂCHES (tâches non planifiées, par catégorie, en chips colorées à
@@ -35,7 +35,7 @@ void showTasksSheet(
   );
 }
 
-/// Formate une durée en minutes façon Aviniti : « 7 h 30 », « 45 min ».
+/// Formate une durée en minutes par défaut : « 7 h 30 », « 45 min ».
 String fmtDur(int minutes) {
   final h = minutes ~/ 60, m = minutes % 60;
   if (h == 0) return '$m min';
@@ -621,7 +621,7 @@ class _GoalsTabState extends State<_GoalsTab> {
 
 // ------------------------------------------------------------------ HABITUDES
 
-/// Jauge circulaire façon Aviniti : anneau de progression « 7 h 30 / 8 h »
+/// Jauge circulaire par défaut : anneau de progression « 7 h 30 / 8 h »
 /// pour une catégorie donnée sur la semaine.
 void showCategoryRing(BuildContext context, String categoryId, DateTime weekStart) {
   final cat = store.categories.where((c) => c.id == categoryId).firstOrNull;

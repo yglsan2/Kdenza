@@ -1,6 +1,6 @@
 // ============================================================================
 // Catalogue de produits habituels proposé quand on choisit un magasin.
-// Taxonomie et listes reprises du projet Noublipo (même auteur, projet libre) :
+// Taxonomie et listes reprises du projet la liste de courses maison (même auteur, projet libre) :
 // 19 rayons de grande surface FR, avec émoji et produits usuels en français.
 // ============================================================================
 

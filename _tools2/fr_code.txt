@@ -83,7 +83,7 @@ lib/main.dart:265	Ariane : on y retourne en tronquant le fil.
     setState(() {
       _trai
 lib/main.dart:330	agenda classique
-      s.acalendarMode
+      s.calendarMode
           ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
           : WeekView(onOpenDa
 lib/main.dart:350	appui (léger scale + halo lumineux) via [Pressable].

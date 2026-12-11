@@ -6,7 +6,7 @@ import '../models.dart';
 import '../store.dart';
 import '../i18n.dart';
 
-/// Vue « Menus de la semaine » (façon Weekly Planner Aviniti) :
+/// Vue « Menus de la semaine » (façon planner visuel thème néon sombre) :
 /// les 7 jours en mini-carrés colorés empilés, avec Matin / Midi / Soir.
 /// Case vide = « RAS » (bulle « Rien à Signaler » au survol) ;
 /// appui long sur une case = crayon en haut à droite + saisie du menu

@@ -73,7 +73,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const ValueKey('viewmode_1')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      expect(store.settings.acalendarMode, isTrue, reason: 'aller $i -> Calendrier');
+      expect(store.settings.calendarMode, isTrue, reason: 'aller $i -> Calendrier');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
       // gauche = Time Blocking
@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const ValueKey('viewmode_0')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      expect(store.settings.acalendarMode, isFalse, reason: 'retour $i -> Time Blocking');
+      expect(store.settings.calendarMode, isFalse, reason: 'retour $i -> Time Blocking');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle(const Duration(milliseconds: 300));
     }

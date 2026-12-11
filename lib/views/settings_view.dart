@@ -47,7 +47,7 @@ class SettingsView extends StatelessWidget {
         return ListView(
         children: [
           _section(context, 'Apparence'),
-          // sélecteur de thèmes nommés avec aperçu (Aviniti noir+néon, Jour clair, etc.)
+          // sélecteur de thèmes nommés avec aperçu (thème néon sombre noir+néon, Jour clair, etc.)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Wrap(
@@ -670,7 +670,7 @@ class SettingsView extends StatelessWidget {
             onTap: () => _editCategory(context, null),
           ),
           _section(context, T('Listes de courses (boîte de réception)')),
-          // magasins avec pastilles de couleur (prédéfinies ou perso), façon Noublipo
+          // magasins avec pastilles de couleur (prédéfinies ou perso), façon la liste de courses maison
           ...store.shops.map(
             (sh) => ListTile(
               leading: CircleAvatar(backgroundColor: Color(sh.color), radius: 12),

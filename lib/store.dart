@@ -114,9 +114,9 @@ class PlannerStore extends ChangeNotifier {
   final Map<String, Map<String, int>> weekCatGoals = {}; // semaine -> {categoryId: cible en minutes}
   final Map<String, String> weekGoals = {}; // clé = lundi de la semaine (ISO)
   final List<int> recentColors = []; // dernières couleurs choisies dans le panneau
-  final List<String> recentTitles = []; // 8 derniers titres saisis (modèles rapides, façon Ezenda)
+  final List<String> recentTitles = []; // 8 derniers titres saisis (modèles rapides, façon maison)
   final List<InboxItem> inbox = []; // boîte de réception (vide-tête → glisser sur l'agenda)
-  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon Noublipo)
+  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon la liste de courses maison)
   /// Menus de la semaine : clé 'yyyy-mm-dd' → {'matin':…, 'midi':…, 'soir':…} (vide = RAS)
   final Map<String, Map<String, String>> weekMenus = {};
   /// Recettes/produits favoris : « emoji|nom|course » (course = entree|plat|dessert, auto)
@@ -124,7 +124,7 @@ class PlannerStore extends ChangeNotifier {
   final List<MiscItem> misc = []; // factures + anniversaires
   /// Produits personnalisés GLOBAUX (mémorisés, hors magasin) : nom + émoji + couleur + rubrique
   final List<CustomProduct> userProducts = [];
-  /// Listes de courses nommées et mémorisées (snapshots de l'inbox), façon Noublipo
+  /// Listes de courses nommées et mémorisées (snapshots de l'inbox), façon la liste de courses maison
   final List<ListTemplate> listTemplates = [];
   /// Semaines types : nom → événements sérialisés de la semaine modèle
   final Map<String, List<Map<String, dynamic>>> weekTemplates = {};
@@ -424,7 +424,7 @@ class PlannerStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- events
 
-  /// Mémorise un titre dans les « titres récents » (max 8, dédoublonné, façon Ezenda).
+  /// Mémorise un titre dans les « titres récents » (max 8, dédoublonné, façon maison).
   void _rememberTitle(String title) {
     final t = title.trim();
     if (t.isEmpty) return;
@@ -557,7 +557,7 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // -------------------------------------------------- listes de courses mémorisées (façon Noublipo)
+  // -------------------------------------------------- listes de courses mémorisées (façon la liste de courses maison)
 
   /// Enregistre l'inbox actuel comme liste de courses nommée (snapshot).
   Future<void> saveInboxAsTemplate(String name) async {
@@ -645,7 +645,7 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------------------------------------------------------- magasins (façon Noublipo)
+  // ---------------------------------------------------------------- magasins (façon la liste de courses maison)
 
   ShopStore? shopOf(String? shopId) => shopId == null ? null : shops.where((s) => s.id == shopId).firstOrNull;
 
@@ -675,7 +675,7 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Réordonne la boîte de réception (poignée de drag, façon Noublipo).
+  /// Réordonne la boîte de réception (poignée de drag, façon la liste de courses maison).
   Future<void> reorderInbox(int from, int to) async {
     try {
       if (from < 0 || from >= inbox.length || to < 0 || to > inbox.length) return;
@@ -845,7 +845,7 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
-  /// Reporte manuellement une tâche au lendemain (menu appui long, façon Ezenda).
+  /// Reporte manuellement une tâche au lendemain (menu appui long, façon maison).
   Future<void> deferToTomorrow(String id) async {
     try {
       final i = events.indexWhere((x) => x.id == id);

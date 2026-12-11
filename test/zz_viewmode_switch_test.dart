@@ -49,17 +49,17 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
 
-    // droite = Calendrier -> acalendarMode ON, vue agenda (index 1)
+    // droite = Calendrier -> calendarMode ON, vue agenda (index 1)
     await switchMode(tester, 1);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
-    expect(store.settings.acalendarMode, isTrue, reason: 'droite = Calendrier -> acalendarMode ON');
+    expect(store.settings.calendarMode, isTrue, reason: 'droite = Calendrier -> calendarMode ON');
     expect(find.byType(AgendaView), findsOneWidget);
 
-    // gauche = Time Blocking -> acalendarMode OFF, weekBlockMode ON, grille blocs
+    // gauche = Time Blocking -> calendarMode OFF, weekBlockMode ON, grille blocs
     await switchMode(tester, 0);
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(store.settings.weekBlockMode, isTrue, reason: 'gauche = Time Blocking -> weekBlockMode ON (blocs)');
-    expect(store.settings.acalendarMode, isFalse);
+    expect(store.settings.calendarMode, isFalse);
     expect(find.byType(BlockWeekGrid), findsOneWidget);
 
     expect(tester.takeException(), isNull);
@@ -80,7 +80,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isFalse, reason: 'par défaut = Time Blocking (gauche)');
+    expect(store.settings.calendarMode, isFalse, reason: 'par défaut = Time Blocking (gauche)');
     // tap sur le track -> Calendrier
     await tester.tap(find.byKey(const ValueKey('switch_track')));
     await tester.pump(const Duration(milliseconds: 100)); // milieu d'animation : une frame est prévue
@@ -89,7 +89,7 @@ void main() {
     expect(tester.widget<ViewModeSwitch>(find.byType(ViewModeSwitch)).mode, 1,
         reason: 'le switch du menu ouvert doit suivre le réglage en direct');
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isTrue);
+    expect(store.settings.calendarMode, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     // rouvre et tap à nouveau -> retour Time Blocking
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey('switch_track')));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isFalse);
+    expect(store.settings.calendarMode, isFalse);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
@@ -118,11 +118,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byIcon(Icons.settings));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isFalse);
+    expect(store.settings.calendarMode, isFalse);
     // GLISSER le pouce vers la droite -> Calendrier
     await tester.drag(find.byKey(const ValueKey('switch_track')), const Offset(300, 0));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isTrue, reason: 'drag gauche->droite = Calendrier');
+    expect(store.settings.calendarMode, isTrue, reason: 'drag gauche->droite = Calendrier');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     // rouvre et GLISSER vers la gauche -> Time Blocking
@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.drag(find.byKey(const ValueKey('switch_track')), const Offset(-300, 0));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(store.settings.acalendarMode, isFalse, reason: 'drag droite->gauche = Time Blocking');
+    expect(store.settings.calendarMode, isFalse, reason: 'drag droite->gauche = Time Blocking');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);

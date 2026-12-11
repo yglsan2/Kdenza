@@ -13,7 +13,7 @@ import 'store.dart';
 import 'i18n.dart';
 
 /// Export de la semaine en **PDF imprimable** (A4 paysage, couleurs des
-/// jours, cases à cocher) — la fonction "Pro" de Wickely, ici gratuite.
+/// jours, cases à cocher) — la fonction premium, ici gratuite.
 Future<File> exportWeekPdf(DateTime weekStart) async {
   final s = store.settings;
   final monday = startOfWeekFor(weekStart, s.startOfWeek);

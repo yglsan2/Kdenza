@@ -11,7 +11,7 @@ import '../integrations/links.dart';
 import 'widgets.dart';
 import '../i18n.dart';
 
-/// Grille **time-blocking** façon Aviniti (fork libre) :
+/// Grille **time-blocking** par défaut (fork libre) :
 /// - jours en pastilles pleines de la couleur du jour (« LUN » + « 20 nov »,
 ///   texte noir lisible sur chaque couleur, coins arrondis, taille responsive) ;
 /// - créneaux de [gridStartHour] à [gridEndHour] (8 h → 0 h par défaut),

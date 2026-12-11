@@ -440,7 +440,7 @@ class _EventEditorState extends State<_EventEditor> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
             ),
-            // modèles rapides + titres récents (façon Ezenda) : chips sous le titre,
+            // modèles rapides + titres récents (façon maison) : chips sous le titre,
             // chacune avec son émoji (👥 réunion, 🎯 focus, 📞 appel, 🔒 perso privé)
             if (widget.event == null) ...[
               const SizedBox(height: 8),
@@ -562,7 +562,7 @@ class _EventEditorState extends State<_EventEditor> {
                 ],
               ],
             ),
-            // durées rapides depuis l'heure de début (15 / 30 / 60 / 120 min, façon Ezenda)
+            // durées rapides depuis l'heure de début (15 / 30 / 60 / 120 min, façon maison)
             if (_timed) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -1169,7 +1169,7 @@ class _RecurrencePickerState extends State<_RecurrencePicker> {
           Wrap(
             spacing: 6,
             children: [
-              // preset « Jours ouvrés (lun–ven) » façon Aviniti, gratuit
+              // preset « Jours ouvrés (lun–ven) » par défaut, gratuit
               FilterChip(
                 label:  Text(T('Jours ouvrés (lun–ven)')),
                 selected: value.weekdays.length == 5 && value.weekdays.every((w) => w <= 5),

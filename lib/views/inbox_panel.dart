@@ -7,7 +7,7 @@ import '../store.dart';
 import 'color_picker.dart';
 import '../i18n.dart';
 
-/// Boîte de réception rétractable (façon Sunsama / Akiflow / Morgen) :
+/// Boîte de réception rétractable (façon les planners modernes / Morgen) :
 /// on y vide sa tête, puis on glisse les éléments importants sur l'agenda
 /// (colonne d'un jour = tâche ce jour ; créneau horaire = planifié à cette heure).
 class InboxPanel extends StatefulWidget {
@@ -33,7 +33,7 @@ class _InboxPanelState extends State<InboxPanel> {
   }
 
   void _add() {
-    // coller plusieurs lignes = plusieurs éléments d'un coup (façon Noublipo)
+    // coller plusieurs lignes = plusieurs éléments d'un coup (façon la liste de courses maison)
     final lines = _ctrl.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
     if (lines.isEmpty) return;
     for (final l in lines) {
@@ -90,7 +90,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       },
                       child:  Text(T('Vider'), style: TextStyle(color: Colors.white, fontSize: 11)),
                     ),
-                  // 💾 mémoriser la liste de courses actuelle comme liste nommée (façon Noublipo)
+                  // 💾 mémoriser la liste de courses actuelle comme liste nommée (façon la liste de courses maison)
                   if (store.inbox.isNotEmpty)
                     IconButton(
                       icon: const Icon(Icons.bookmark_add_outlined, color: Colors.white, size: 18),
@@ -178,7 +178,7 @@ class _InboxPanelState extends State<InboxPanel> {
                 ],
               ),
             ),
-            // préférences culinaires (rappel façon liste de courses Noublipo)
+            // préférences culinaires (rappel façon liste de courses la liste de courses maison)
             if (s.culinaryPrefs.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
@@ -196,7 +196,7 @@ class _InboxPanelState extends State<InboxPanel> {
                   ],
                 ),
               ),
-            // champ de saisie + sélecteur de magasin + gros bouton + (façon Noublipo)
+            // champ de saisie + sélecteur de magasin + gros bouton + (façon la liste de courses maison)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
               child: Row(
@@ -391,7 +391,7 @@ class _InboxPanelState extends State<InboxPanel> {
                 child: Text(item.emoji!, style: const TextStyle(fontSize: 15)),
               ),
             ],
-            // pastille : couleur du produit perso, sinon couleur du magasin (façon Noublipo)
+            // pastille : couleur du produit perso, sinon couleur du magasin (façon la liste de courses maison)
             if (item.color != null || store.shopOf(item.shopId) != null) ...[
               Container(
                 width: 10,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'store.dart';
 import 'i18n.dart';
 
-/// Palettes façon planner papier (Wickely-like) : pastels doux, page crème.
+/// Palettes façon planner papier (les apps propriétaires-like) : pastels doux, page crème.
 class Palette {
   /// Code couleur des 7 jours de la semaine (index = weekday-1, lundi=0).
   /// L'utilisateur peut modifier chaque jour dans les réglages.
@@ -37,7 +37,7 @@ class Palette {
     0xFFFBEAEA: 'Poudre',
   };
 
-  /// Variantes sombres des thèmes de page : fond noir profond façon Aviniti,
+  /// Variantes sombres des thèmes de page : fond noir profond par défaut,
   /// avec une très légère teinte pour distinguer les thèmes entre eux.
   static final pageThemesDark = <int, String>{
     0xFF050507: 'Papier',
@@ -73,7 +73,7 @@ class Palette {
     0xFF212121: 'Encre',
   };
 
-  /// Couleurs de catégories proposées (pastels Wickely).
+  /// Couleurs de catégories proposées (pastels les apps propriétaires).
   static const categoryColors = <int>[
     0xFF6FA8DC, 0xFFF2A65A, 0xFF81C784, 0xFFEF9A9A, 0xFFBA68C8,
     0xFF4DB6AC, 0xFFFFB74D, 0xFF90A4AE, 0xFFA1887F, 0xFF64B5F6,

@@ -116,7 +116,7 @@ class AgendaLibreApp extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final s = store.settings;
-        // thème nommé (Aviniti, Jour, Océan…) ou « perso » (couleurs manuelles)
+        // thème nommé (thème néon sombre, Jour, Océan…) ou « perso » (couleurs manuelles)
         final th = resolveTheme(s.appTheme, darkMode: s.darkMode, pageColor: s.pageColor, accentColor: s.accentColor);
         final dark = th.dark;
         final page = Color(th.page);
@@ -241,16 +241,16 @@ class _HomeShellState extends State<HomeShell> {
     // Toute erreur est loguée (log.error avec stack) + SnackBar discret,
     // et ne bloque JAMAIS le reste de l'app. Un log.info trace chaque bascule.
     Safe.run('switch de style (Time Blocking ⇄ Calendrier)', () {
-      log.info('switch de style demandé: mode=$m (acalendarMode=${store.settings.acalendarMode})');
+      log.info('switch de style demandé: mode=$m (calendarMode=${store.settings.calendarMode})');
       final s = store.settings;
       SoundService.instance.playUi('toggle');
       if (m == 1) {
         // Calendrier (vue agenda classique)
-        store.updateSettings(s.copyWith(acalendarMode: true));
+        store.updateSettings(s.copyWith(calendarMode: true));
         _goTo(1);
       } else {
         // Time Blocking (grille de blocs)
-        store.updateSettings(s.copyWith(acalendarMode: false, weekBlockMode: true));
+        store.updateSettings(s.copyWith(calendarMode: false, weekBlockMode: true));
         _goTo(0);
       }
       log.info('switch de style appliqué: mode=$m OK');
@@ -351,7 +351,7 @@ class _HomeShellState extends State<HomeShell> {
     final s = store.settings;
     final pages = <Widget>[
       // style calendrier activé → la vue « Semaine » devient aussi l'agenda classique
-      s.acalendarMode
+      s.calendarMode
           ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
           : WeekView(onOpenDay: _goToDay), // le switch Time Blocking ⇄ Calendrier est dans la barre du haut
       AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth), // agenda classique (switchable avec le time-blocking)
@@ -517,8 +517,8 @@ class _HomeShellState extends State<HomeShell> {
                 final i = int.parse(v.substring(5));
                 _goTo(i); // met à jour la page + le fil d'Ariane
                 // la vue « Semaine » = style Time Blocking, la vue « Agenda » = style Calendrier
-                if (i == 0 && s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: false));
-                if (i == 1 && !s.acalendarMode) store.updateSettings(s.copyWith(acalendarMode: true));
+                if (i == 0 && s.calendarMode) store.updateSettings(s.copyWith(calendarMode: false));
+                if (i == 1 && !s.calendarMode) store.updateSettings(s.copyWith(calendarMode: true));
               } else if (v.startsWith('span:')) {
                 store.updateSettings(store.settings.copyWith(daySpan: int.parse(v.substring(5))));
               } else if (v == 'focus:now') {
@@ -602,7 +602,7 @@ class _HomeShellState extends State<HomeShell> {
             icon: const Icon(Icons.notifications_active_outlined),
             onPressed: () => Safe.run('rappels', () => showRemindersSheet(context), context: context),
           ),
-          // 🍽️ menus de la semaine (Matin / Midi / Soir, façon Weekly Planner Aviniti)
+          // 🍽️ menus de la semaine (Matin / Midi / Soir, façon planner visuel thème néon sombre)
           IconButton(
             tooltip: T('Menus de la semaine (Matin · Midi · Soir)'),
             icon: const Icon(Icons.restaurant_menu),
@@ -614,7 +614,7 @@ class _HomeShellState extends State<HomeShell> {
                   },
                 ))), context: context),
           ),
-          // boîte de réception (inbox façon Sunsama / Akiflow)
+          // boîte de réception (inbox façon les planners modernes)
           IconButton(
             tooltip: T('Boîte de réception : ajoutez ici, glissez sur l’agenda ensuite'),
             icon: Badge(
@@ -718,11 +718,11 @@ class _HomeShellState extends State<HomeShell> {
                         // quand le store change -> sans ça, le switch gardait l'ancienne valeur
                         // (page changée mais bouton figé). Ici il suit le réglage en direct.
                         // stretch: true -> le toggle occupe toute la largeur du menu.
-                        // mode par défaut = Time Blocking (gauche) tant que acalendarMode est faux.
+                        // mode par défaut = Time Blocking (gauche) tant que calendarMode est faux.
                         child: ListenableBuilder(
                           listenable: store,
                           builder: (_, __) => ViewModeSwitch(
-                            mode: store.settings.acalendarMode ? 1 : 0,
+                            mode: store.settings.calendarMode ? 1 : 0,
                             onMode: _setViewMode,
                             stretch: true,
                           ),

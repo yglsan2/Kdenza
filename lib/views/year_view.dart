@@ -8,7 +8,7 @@ import 'widgets.dart' show SwipePager;
 import 'month_view.dart' show frenchHolidayName;
 import '../i18n.dart';
 
-/// Vue annuelle façon Wickely : les rectangles de jours miniaturisés, sur
+/// Vue annuelle façon les apps propriétaires : les rectangles de jours miniaturisés, sur
 /// toute l'année. Chaque jour = un petit rectangle de sa couleur de semaine,
 /// dont l'intensité (heatmap) reflète le nombre d'événements du jour ;
 /// aujourd'hui = encadré accent. Tap sur un rectangle → ouvre ce jour ;

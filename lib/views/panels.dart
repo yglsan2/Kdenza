@@ -503,7 +503,7 @@ Future<void> confirmResetAll(BuildContext context) async {
 
 // ------------------------------------------------------------------ MINUTEUR FOCUS
 
-/// Minuteur « focus » façon Aviniti (gratuit) : on choisit une tâche du jour,
+/// Minuteur « focus » par défaut (gratuit) : on choisit une tâche du jour,
 /// compte à rebours (25 min par défaut) avec anneau de progression,
 /// liste des tâches du jour cochable. Son à la fin.
 void showFocusTimerSheet(BuildContext context) {
@@ -663,7 +663,7 @@ class _FocusTimerState extends State<_FocusTimer> {
   }
 }
 
-/// Panneau « Maintenant » (inspiré de l'ancien projet Ezenda) :
+/// Panneau « Maintenant » (inspiré de une heuristique maison) :
 /// prochain créneau, temps libre restant, charge de la journée,
 /// et top des tâches ouvertes (★ d'abord).
 void showNowSheet(BuildContext context) {
@@ -757,7 +757,7 @@ void showNowSheet(BuildContext context) {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  // prochain créneau libre (chercheur de dispo façon Motion/Reclaim, 100 % local)
+                  // prochain créneau libre (chercheur de disponibilités 100 % local)
                   Builder(builder: (_) {
                     final slot = findFreeSlots(
                       events: store.visibleEvents,

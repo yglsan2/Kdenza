@@ -301,7 +301,7 @@ class _MonthViewState extends State<MonthView> {
                         ),
                     ],
                   ),
-                // barre de charge du jour (vert / ambre / rouge, façon Ezenda)
+                // barre de charge du jour (vert / ambre / rouge, façon maison)
                 Builder(
                   builder: (_) {
                     final load = computeDayLoad(day, store.visibleEvents);

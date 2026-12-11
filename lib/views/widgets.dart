@@ -74,7 +74,7 @@ class SoundSwitchListTile extends StatelessWidget {
 /// intercepter. Les taps des enfants continuent de fonctionner normalement
 /// (un Listener ne consomme jamais les événements).
 ///
-/// Sémantique (identique dans toutes les vues, façon Weekly Planner / agenda
+/// Sémantique (identique dans toutes les vues, façon planner visuel / agenda
 /// classique) :
 /// - doigt vers la **gauche** (droite→gauche) → onSwipe(+1) = élément **suivant**
 /// - doigt vers la **droite** (gauche→droite) → onSwipe(-1) = élément **précédent**
@@ -1366,7 +1366,7 @@ class _ProductCatalogDialogState extends State<_ProductCatalogDialog> {
 }
 
 /// ============================================================================
-/// Fiche détail « zoom » d'un bloc, ouverte au TAP simple (façon Aviniti /
+/// Fiche détail « zoom » d'un bloc, ouverte au TAP simple (par défaut /
 /// Structured) : grand emoji + titre, pastilles d'infos (catégorie, horaires,
 /// rappel, priorité, magasin, récurrence…), note, checklist de sous-tâches
 /// interactive, et boutons Modifier / Supprimer / Fermer.
@@ -1806,7 +1806,7 @@ class StyleSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = store.settings;
     final accent = Theme.of(context).colorScheme.primary;
-    final on = s.acalendarMode; // true = Style Calendrier (à droite)
+    final on = s.calendarMode; // true = Style Calendrier (à droite)
     final labelOn = on ? T('Style Calendrier') : T('Style Time Blocking');
     return Tooltip(
       message: 'Switcher de style : $labelOn${T(' — glissez le switch pour passer à ')}${on ? 'Style Time Blocking' : T('Style Calendrier')}',
@@ -1821,7 +1821,7 @@ class StyleSwitch extends StatelessWidget {
           value: on,
           onChanged: (v) {
             SoundService.instance.playUi('toggle'); // son de switch
-            store.updateSettings(s.copyWith(acalendarMode: v));
+            store.updateSettings(s.copyWith(calendarMode: v));
           },
         ),
         if (compact)

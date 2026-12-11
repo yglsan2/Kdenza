@@ -51,7 +51,7 @@ lib/emojis.dart:334	[ç]
 lib/emojis.dart:360	un emoji en TÊTE de chaîne.
 ///
 /// On n
-lib/engine.dart:4	ancien projet Ezenda :
+lib/engine.dart:4	ancien projet maison :
 /// prochain créneau, temps libre restant, charge de la journée, top tâches.
 /// 100 % local et d
 lib/engine.dart:10	accueil (« 3 prochains blocs »). Pur et testable.
@@ -131,7 +131,7 @@ lib/main.dart:265	Ariane : on y retourne en tronquant le fil.
     if (!_trail.contains(i)) return;
     setSt
 lib/main.dart:330	agenda classique
-      s.acalendarMode
+      s.calendarMode
           ? AgendaView(onOpenDay: _goToDay, initialMonth: _agendaMonth)
          
 lib/main.dart:350	appui (léger scale + halo lumineux) via [Pressable].
@@ -265,7 +265,7 @@ lib/models.dart:367	] as String),
   }
 }
 
-/// Magasin / enseigne pour les listes de courses (façon Noublipo) :
+/// Magasin / enseigne pour les listes de courses (façon courses) :
 /// nom + pastille de
 lib/models.dart:383	), null = non classé
 
@@ -274,7 +274,7 @@ lib/models.dart:400	] as String?,
       );
 }
 
-/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon Noublipo.
+/// Liste de courses nommée et mémorisée (snapshot de la boîte de réception), façon courses.
 
 lib/models.dart:424	] as List?) ?? const []).map((e) => InboxItem.fromJson(e as Map<String, dynamic>)).toList(),
       );
@@ -326,7 +326,7 @@ lib/models.dart:540	, // téléphone
 lib/models.dart:541	 (null = non renseignée) → anniversaire 🎂 auto
     this.inviteNotes = 
 lib/models.dart:558	ajoutent dans lib/i18n.dart
-    this.acalendarMode = false, // true = style calendrier classique sur TOUTES les vues (se
+    this.calendarMode = false, // true = style calendrier classique sur TOUTES les vues (se
 lib/models.dart:560	, // planning affiché : 
 lib/models.dart:561	, // thème nommé (voir Palette.appThemes) ; 
 lib/models.dart:561	 = couleurs manuelles
@@ -348,7 +348,7 @@ lib/models.dart:618	urgence
 lib/models.dart:628	
   final List<TimeMarker> markers;
   final String locale;
-  final bool acalendarMode; // style calendrier classique sur 
+  final bool calendarMode; // style calendrier classique sur 
 lib/models.dart:637	heure du téléphone est fausse).
   final int clockOffsetMinutes;
   /// Fuseau horaire IANA choisi (
@@ -366,7 +366,7 @@ lib/models.dart:646	à cette heure (429)
   final String alar
 lib/models.dart:654	inbox
 
-  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon Aviniti.
+  /// Couleur du jour [weekday] (1=lundi…7=dimanche), défauts vifs façon thème néon.
   int weekdayColor(int weekday)
 lib/models.dart:780	Invité
 lib/models.dart:920	France métropolitaine
@@ -397,12 +397,12 @@ lib/palette.dart:8	utilisateur peut modifier chaque jour dans les réglages.
 lib/palette.dart:36	,
   };
 
-  /// Variantes sombres des thèmes de page : fond noir profond façon Aviniti,
+  /// Variantes sombres des thèmes de page : fond noir profond façon thème néon,
   /// avec une très légère teinte 
 lib/palette.dart:72	,
   };
 
-  /// Couleurs de catégories proposées (pastels Wickely).
+  /// Couleurs de catégories proposées (pastels premium).
   static const categoryColors = <int>[
     0xFF6FA8DC,
 lib/palette.dart:84	app (fond + accent + mode sombre + néon).
@@ -711,7 +711,7 @@ lib/store.dart:66	Santé
 lib/store.dart:77	état (importBackup…) attendent [ready] d
 lib/store.dart:78	écraser l
 lib/store.dart:98	agenda)
-  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon Noublipo)
+  final List<ShopStore> shops = []; // magasins pour les listes de courses (façon courses)
   /// Menus de la se
 lib/store.dart:100	:…} (vide = RAS)
   final Map<String, Map<String, String>> weekMenus = {};
@@ -1559,7 +1559,7 @@ lib/views/event_editor.dart:1021	);
 lib/views/event_editor.dart:1094	),
                       );
                       if (picked != null) onChanged(value.copyWith(endDate: picked, count: n
-lib/views/inbox_panel.dart:36	un coup (façon Noublipo)
+lib/views/inbox_panel.dart:36	un coup (façon courses)
     final lines = _ctrl.text.split(
 lib/views/inbox_panel.dart:37	).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
     if (lines.isEmpty) return;
@@ -1848,7 +1848,7 @@ lib/views/settings_view.dart:517	 : formatReminder(s.defaultReminderMinutes)),
               onPressed: () async {
                 final v = await showRe
 lib/views/settings_view.dart:636	),
-          // magasins avec pastilles de couleur (prédéfinies ou perso), façon Noublipo
+          // magasins avec pastilles de couleur (prédéfinies ou perso), façon courses
           ...store.shops.map(
 
 lib/views/settings_view.dart:662	)),
@@ -2043,7 +2043,7 @@ lib/views/week_view.dart:233	)),
 lib/views/week_view.dart:244	:
                       // « Vue agenda classique » : on délègue au shell (change de page + fil d
 lib/views/week_view.dart:272	actions) pour gagner de la place
-        // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
+        // bandeau répartition façon thème néon : temps prévu par catégorie cette semaine
 
 lib/views/week_view.dart:348	), duration: const Duration(seconds: 2)),
           );

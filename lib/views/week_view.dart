@@ -238,7 +238,7 @@ class _WeekViewState extends State<WeekView> {
         ),
         // sélecteur 7 j / 5 j / VSD / WE / 1 j déplacé dans le bouton haut
         // (icône calendrier de la barre d'actions) pour gagner de la place
-        // bandeau répartition façon Aviniti : temps prévu par catégorie cette semaine
+        // bandeau répartition par défaut : temps prévu par catégorie cette semaine
         // (le bandeau de rectangles de jours est supprimé : la grille affiche déjà
         // les 7 jours en pastilles colorées, pas de double affichage)
         CategoryStrip(weekStart: _weekStart, onOpenDay: widget.onOpenDay),
@@ -273,7 +273,7 @@ class _WeekViewState extends State<WeekView> {
 }
 
 
-/// Bandeau façon Aviniti : une pastille colorée par catégorie avec le temps
+/// Bandeau par défaut : une pastille colorée par catégorie avec le temps
 /// prévu cette semaine (« Pro · 6 h »). Un tap ouvre l'onglet RÉPARTITION
 /// du panneau bas ; la petite icône drapeau ouvre l'onglet OBJECTIFS.
 class CategoryStrip extends StatelessWidget {
@@ -307,7 +307,7 @@ class CategoryStrip extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    // tap sur la pastille = jauge circulaire façon Aviniti, sinon panneau Répartition
+                    // tap sur la pastille = jauge circulaire par défaut, sinon panneau Répartition
                     onTap: target > 0
                         ? () => showCategoryRing(context, e.key, weekStart)
                         : () => showTasksSheet(context, weekStart, onOpenDay, initialTab: 0),

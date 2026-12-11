@@ -211,7 +211,7 @@ void main() {
   });
 
   group('code couleur des jours', () {
-    test('défauts vifs façon Aviniti + personnalisation persistée', () {
+    test('défauts vifs + personnalisation persistée', () {
       const def = PlannerSettings();
       expect(def.weekdayColor(1), 0xFF7C3AED); // lundi violet profond
       expect(def.weekdayColor(2), 0xFF1E40AF); // mardi bleu nuit profond
@@ -589,7 +589,7 @@ group('habitudes, objectifs chiffrés, profils', () {
 });
 
 group('thèmes nommés', () {
-  test('resolveTheme : Aviniti sombre néon, Jour clair, perso', () {
+  test('resolveTheme : thème néon sombre, Jour clair, perso', () {
     final av = resolveTheme('purple_neon', darkMode: false, pageColor: 0, accentColor: 0);
     expect(av.dark, true);
     expect(av.neon, true);
@@ -774,7 +774,7 @@ group('thèmes nommés', () {
     expect(store.events.last.date, d.add(const Duration(days: 7)));
   });
 
-  test('moteur Ezenda : charge du jour, prochain créneau, top tâches', () {
+  test('moteur maison : charge du jour, prochain créneau, top tâches', () {
     final today = DateTime(2026, 6, 10); // mercredi
     final evs = [
       PlannerEvent(id: 'a', title: 'Réunion', date: today, startMinutes: 9 * 60, endMinutes: 10 * 60),
@@ -831,7 +831,7 @@ group('thèmes nommés', () {
     expect(store.inbox.first.text, 'premier');
   });
 
-  test('shopping façon Noublipo : magasins + récurrent hebdo', () async {
+  test('shopping : magasins + récurrent hebdo', () async {
     store = PlannerStore(notifications: null);
     await store.addShop('Lidl', 0xFF2563EB);
     await store.addShop('Marché', 0xFF16A34A);
@@ -2233,7 +2233,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
     await tester.pumpAndSettle();
     expect(find.text('Boulangerie'), findsOneWidget);
     // la liste est virtualisée : seules les premières rubriques sont dans l'arbre
-    expect(productCatalog.length, 19); // les 19 rayons Noublipo sont bien chargés
+    expect(productCatalog.length, 19); // les 19 rayons la liste de courses maison sont bien chargés
     expect(find.text('Baguette'), findsNothing); // pas de produit avant d'ouvrir la rubrique
     // tap sur la rubrique Boulangerie -> page 2 avec les produits
     await tester.tap(find.text('Boulangerie'));
@@ -2694,7 +2694,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       // 2) switch de style via le switch de l'en-tête (Time Blocking → Calendrier)
       await switchMode(tester, 1);
       await tester.pumpAndSettle();
-      expect(store.settings.acalendarMode, isTrue); // style Calendrier activé
+      expect(store.settings.calendarMode, isTrue); // style Calendrier activé
       expect(find.byType(AgendaView), findsOneWidget); // page 0 = agenda
       expect(find.textContaining('💼 RDV synchro'), findsWidgets); // même RDV
       expect(find.textContaining('Tâche à cocher'), findsWidgets); // même tâche
@@ -2709,7 +2709,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       // retour au style Time Blocking via le switch (dans l'en-tête de l'agenda)
       await switchMode(tester, 0);
       await tester.pumpAndSettle();
-      expect(store.settings.acalendarMode, isFalse);
+      expect(store.settings.calendarMode, isFalse);
       expect(find.byType(BlockWeekGrid), findsOneWidget);
       expect(find.textContaining('RDV synchro'), findsWidgets);
       expect(find.textContaining('Ajout depuis agenda'), findsWidgets); // mêmes données dans la grille
@@ -2952,7 +2952,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       // on ferme la fiche (Échap / retour) puis on coupe le mode Calendrier
       await tester.tap(find.text('Fermer')); // bouton Fermer de la fiche détail
       await tester.pumpAndSettle();
-      await store.updateSettings(store.settings.copyWith(acalendarMode: false));
+      await store.updateSettings(store.settings.copyWith(calendarMode: false));
       await tester.pumpAndSettle();
       // mode Block : la vue Jour redevient bien la timeline time-block
       expect(find.text('HORAIRES'), findsWidgets);
@@ -2997,7 +2997,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await switchMode(tester, 1); // mode Calendrier
       await tester.pumpAndSettle();
       expect(find.byType(AgendaView), findsOneWidget);
-      expect(store.settings.acalendarMode, isTrue);
+      expect(store.settings.calendarMode, isTrue);
       // le mini-calendrier du mois en cours affiche les jours des mois voisins grisés (ex. L30)
       final now = DateTime.now();
       final grid = fullMonthGrid(DateTime(now.year, now.month, 1), 1);
@@ -3011,7 +3011,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpAndSettle();
       expect(find.text('Enregistrer'), findsOneWidget); // éditeur ouvert (création tâche / shopping list)
       expect(find.byType(AgendaView), findsOneWidget); // l'agenda (mode calendrier) reste derrière
-      expect(store.settings.acalendarMode, isTrue); // PAS de repasse en mode block
+      expect(store.settings.calendarMode, isTrue); // PAS de repasse en mode block
       // on ferme l'éditeur
       await tester.tap(find.byTooltip('Fermer sans enregistrer'));
       await tester.pumpAndSettle();
@@ -3019,7 +3019,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.longPress(find.textContaining(dayName).first);
       await tester.pumpAndSettle();
       expect(find.byType(DayView), findsOneWidget);
-      expect(store.settings.acalendarMode, isTrue); // toujours mode calendrier
+      expect(store.settings.calendarMode, isTrue); // toujours mode calendrier
       expect(find.text('HORAIRES'), findsNothing); // vue Jour en style calendrier (pas la timeline block)
       await tester.pumpAndSettle(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);

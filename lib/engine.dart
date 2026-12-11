@@ -2,7 +2,7 @@ import 'models.dart';
 import 'recurrence.dart';
 import 'i18n.dart';
 
-/// Moteur de « lecture de la journée », inspiré de l'ancien projet Ezenda :
+/// Moteur de « lecture de la journée », inspiré de une heuristique maison :
 /// prochain créneau, temps libre restant, charge de la journée, top tâches.
 /// 100 % local et déterministe (aucun cloud).
 
@@ -129,7 +129,7 @@ DayLoad computeDayLoad(DateTime day, List<PlannerEvent> events) {
     final open = tasks.where((t) => !t.done).length;
     final high = tasks.where((t) => !t.done && t.priority >= 2).length;
 
-    // score de charge cognitive (heuristique Ezenda adaptée)
+    // score de charge cognitive (heuristique maison adaptée)
     var score = 0;
     score += (fixed / 30).floor().clamp(0, 10);
     score += (merged.length > 1 ? merged.length - 1 : 0) * 2;
@@ -171,7 +171,7 @@ List<PlannerEvent> topTasksNow(List<PlannerEvent> allEvents, DateTime now, {int 
   return open.take(max).toList();
 }
 
-/// Créneau libre proposé (chercheur de disponibilités façon Motion / Reclaim).
+/// Créneau libre proposé (chercheur de disponibilités des planners modernes).
 class FreeSlot {
   const FreeSlot(this.day, this.startMinutes, this.endMinutes);
   final DateTime day;

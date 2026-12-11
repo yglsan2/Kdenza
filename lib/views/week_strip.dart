@@ -6,7 +6,7 @@ import '../models.dart';
 import '../store.dart';
 import '../i18n.dart';
 
-/// Bandeau Wickely : petits rectangles **pleins** colorés, un par jour de la
+/// Bandeau les apps propriétaires : petits rectangles **pleins** colorés, un par jour de la
 /// semaine. Chaque jour a sa couleur (réglable jour par jour), le jour courant
 /// est encadré + surélevé, le jour **sélectionné** a un anneau accent + halo
 /// lumineux + léger agrandissement (bien visible), et le nombre d'événements
@@ -100,7 +100,7 @@ class _DayRect extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           height: 48,
           decoration: BoxDecoration(
-            // bloc PLEIN de la couleur du jour, façon Wickely
+            // bloc PLEIN de la couleur du jour, façon les apps propriétaires
             color: color,
             borderRadius: BorderRadius.circular(9),
             // sélection : anneau accent vif (couleur du thème) ; aujourd'hui : bord fin blanc/noir

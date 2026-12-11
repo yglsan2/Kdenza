@@ -1,5 +1,5 @@
 // ============================================================================
-// Couche de suggestion « produit associé » (inspirée des pairings de Noublipo) :
+// Couche de suggestion « produit associé » (inspirée des pairings de la liste de courses maison) :
 // quand on ajoute un produit alimentaire connu (ex. « Chocolat »), on propose
 // d'ajouter aussi un produit qui l'accompagne souvent (ex. « Pain »), dans le
 // magasin habituel (ex. Lidl) quand il est enregistré.
@@ -13,7 +13,7 @@ import 'sounds.dart';
 import 'store.dart';
 import 'i18n.dart';
 
-/// Paires « produit → produits qui l'accompagnent souvent » (d'après Noublipo,
+/// Paires « produit → produits qui l'accompagnent souvent » (d'après la liste de courses maison,
 /// noms alignés sur le catalogue Kdanz).
 const Map<String, List<String>> kProductPairings = {
   'Pâtes': ['Sauce tomate', 'Parmesan'],

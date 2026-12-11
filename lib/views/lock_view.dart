@@ -25,7 +25,7 @@ void _setSecureFlag(bool secure) {
   }
 }
 
-/// Verrouillage de l'app (gratuit, façon fonction Pro de Wickely) :
+/// Verrouillage de l'app (gratuit, façon fonction Pro de les apps propriétaires) :
 /// PIN 4 chiffres + biométrie (empreinte / Windows Hello) si activée.
 class LockGate extends StatefulWidget {
   const LockGate({super.key, required this.child});
