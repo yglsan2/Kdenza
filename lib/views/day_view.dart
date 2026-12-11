@@ -116,7 +116,7 @@ class _DayViewState extends State<DayView> {
               }
             },
           ),
-          // planification auto façon Motion : place les tâches du jour dans les trous libres
+          // planification auto : place les tâches du jour dans les trous libres
           IconButton(
             tooltip: T('Planifier automatiquement les tâches du jour dans les créneaux libres'),
             icon: const Icon(Icons.playlist_add_check),

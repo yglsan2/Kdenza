@@ -179,6 +179,12 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Retire un planning partagé rejoint (« quitter ») et notifie l'UI.
+  void removeSharedOwner(String ownerId) {
+    sharedByOwner.remove(ownerId);
+    notifyListeners();
+  }
+
   /// Propriétaire (ownerId) d'un événement partagé, null si inconnu.
   String? sharedOwnerOf(String eventId) {
     for (final en in sharedByOwner.entries) {
@@ -924,7 +930,7 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
-  /// Planification auto de la journée (façon Motion) : place les tâches sans heure
+  /// Planification auto de la journée : place les tâches sans heure
   /// de [day] dans les trous libres de la journée, à partir de 9 h (ou de maintenant).
   /// Retourne le nombre de tâches planifiées.
   Future<int> autoPlanDay(DateTime day) async {

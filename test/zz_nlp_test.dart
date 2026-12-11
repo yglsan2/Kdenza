@@ -1,5 +1,5 @@
 import 'package:agenda_libre/assistant/parser.dart';
-import 'package:agenda_libre/engine.dart' show guessCategoryId, snapMinutesOf;
+import 'package:agenda_libre/engine.dart' show guessCategoryId;
 import 'package:agenda_libre/i18n.dart';
 import 'package:agenda_libre/models.dart';
 import 'package:agenda_libre/store.dart';

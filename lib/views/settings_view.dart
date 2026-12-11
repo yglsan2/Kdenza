@@ -1649,8 +1649,7 @@ class _ShareSectionState extends State<_ShareSection> {
                 tooltip: T('Quitter ce planning partagé'),
                 onPressed: () async {
                   await Safe.runAsync('share.leave', () => ShareService.instance.leaveShare(o['id']!), quiet: true);
-                  store.sharedByOwner.remove(o['id']);
-                  store.notifyListeners();
+                  store.removeSharedOwner(o['id']!);
                   _refresh();
                 },
               ),
