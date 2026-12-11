@@ -73,6 +73,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../log.dart';
 import '../models.dart';
 import 'sync_service.dart';
+import 'merge.dart';
 import '../i18n.dart';
 
 /// Un commentaire laissé sur un événement partagé.
@@ -122,14 +123,21 @@ class ShareService {
   String get _base => SyncService.instance.restBase();
 
   /// Crée un code d'invitation pour MON planning. Renvoie le code ou null.
-  Future<String?> createShareCode(String label) async {
+  Future<String?> createShareCode(String label, {String role = 'read'}) async {
     if (!ready) return null;
     try {
       final code = makeCode();
-      final r = await http
+      var r = await http
           .post(Uri.parse('$_base/rest/v1/kdanza_codes'),
-              headers: _h, body: jsonEncode({'code': code, 'owner_id': SyncService.instance.uid, 'label': label}))
+              headers: _h, body: jsonEncode({'code': code, 'owner_id': SyncService.instance.uid, 'label': label, 'role': role}))
           .timeout(const Duration(seconds: 20));
+      if (r.statusCode >= 400) {
+        // schéma ancien sans colonne role : repli sans le champ
+        r = await http
+            .post(Uri.parse('$_base/rest/v1/kdanza_codes'),
+                headers: _h, body: jsonEncode({'code': code, 'owner_id': SyncService.instance.uid, 'label': label}))
+            .timeout(const Duration(seconds: 20));
+      }
       if (!_ok(r, 'createCode')) return null;
       status = T('Code créé ✓');
       return code;
@@ -145,7 +153,7 @@ class ShareService {
     if (!ready) return [];
     try {
       final r = await http
-          .get(Uri.parse('$_base/rest/v1/kdanza_codes?owner_id=eq.${SyncService.instance.uid}&select=code,label,created_at&order=created_at.desc'),
+          .get(Uri.parse('$_base/rest/v1/kdanza_codes?owner_id=eq.${SyncService.instance.uid}&select=code,label,role,created_at&order=created_at.desc'),
               headers: _h)
           .timeout(const Duration(seconds: 20));
       if (!_ok(r, 'myCodes')) return [];
@@ -218,13 +226,16 @@ class ShareService {
   }
 
   Future<List<Map<String, String>>> sharedOwners() async {
+    _ownersCache.clear();
     try {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(_kOwners);
       if (raw == null) return [];
       final l = jsonDecode(raw);
       if (l is! List) return [];
-      return l.whereType<Map<String, dynamic>>().map((m) => m.map((k, v) => MapEntry(k.toString(), v.toString()))).toList();
+      final list = l.whereType<Map<String, dynamic>>().map((m) => m.map((k, v) => MapEntry(k.toString(), v.toString()))).toList();
+      _ownersCache.addAll(list);
+      return list;
     } catch (_) {
       return [];
     }
@@ -247,10 +258,11 @@ class ShareService {
 
   /// Télécharge les plannings partagés (lecture seule) et rend les événements
   /// via [onEvents]. Renvoie le nombre de plannings rafraîchis.
-  Future<int> pullShared({required void Function(String ownerId, List<PlannerEvent>) onEvents}) async {
+  Future<int> pullShared({required void Function(String ownerId, List<PlannerEvent>) onEvents, String? onlyOwnerId}) async {
     if (!ready) return 0;
     var n = 0;
     for (final o in await sharedOwners()) {
+      if (onlyOwnerId != null && o['id'] != onlyOwnerId) continue;
       try {
         final r = await http
             .get(Uri.parse('$_base/rest/v1/kdanza_state?user_id=eq.${o['id']}&select=payload'), headers: _h)
@@ -318,6 +330,71 @@ class ShareService {
       return ok;
     } catch (e) {
       log.warn('share.addComment', e);
+      return false;
+    }
+  }
+  /// Cache en mémoire des propriétaires rejoints (rempli par [sharedOwners]).
+  final List<Map<String, String>> _ownersCache = [];
+
+  /// ids des plannings partagés rejoints, en mémoire (pour le filtre realtime). Sync.
+  List<String> cachedOwnerIds() => [for (final o in _ownersCache) if (o['id'] != null) o['id']!];
+
+  /// Rôle du membre courant sur le planning de [ownerId] : 'edit' ou 'read' (défaut).
+  /// Best-effort : hors ligne ou schéma ancien → 'read'.
+  Future<String> roleOf(String ownerId) async {
+    if (!ready) return 'read';
+    try {
+      final r = await http
+          .get(Uri.parse('$_base/rest/v1/kdanza_members?owner_id=eq.$ownerId&member_id=eq.${SyncService.instance.uid}&select=role'),
+              headers: _h)
+          .timeout(const Duration(seconds: 15));
+      if (!_ok(r, 'role')) return 'read';
+      final l = jsonDecode(r.body);
+      if (l is! List || l.isEmpty) return 'read';
+      final role = ((l.first as Map)['role'])?.toString();
+      return role == 'edit' ? 'edit' : 'read';
+    } catch (e) {
+      log.warn('share.roleOf', e);
+      return 'read';
+    }
+  }
+
+  /// Pousse UN événement modifié vers le planning du proprio (édition collaborative).
+  /// Le proprio fusionne en latest-wins (modifiedAt). Best-effort, jamais d'exception.
+  Future<bool> pushEventToOwner(String ownerId, PlannerEvent e) async {
+    if (!ready) return false;
+    try {
+      final r = await http
+          .get(Uri.parse('$_base/rest/v1/kdanza_state?user_id=eq.$ownerId&select=payload'), headers: _h)
+          .timeout(const Duration(seconds: 20));
+      if (!_ok(r, 'pushEvent.get')) return false;
+      final l = jsonDecode(r.body);
+      if (l is! List || l.isEmpty) return false;
+      final payload = l.first['payload'];
+      final raw = payload is String ? payload : jsonEncode(payload);
+      final map = jsonDecode(raw);
+      if (map is! Map) return false;
+      final events = (map['events'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((x) {
+            try {
+              return PlannerEvent.fromJson(x);
+            } catch (_) {
+              return null;
+            }
+          })
+          .whereType<PlannerEvent>()
+          .toList();
+      final merged = mergeEventLists(events, [e]);
+      map['events'] = [for (final x in merged) x.toJson()];
+      final up = await http
+          .post(Uri.parse('$_base/rest/v1/kdanza_state'),
+              headers: {..._h, 'Prefer': 'resolution=merge-duplicates,return=minimal'},
+              body: jsonEncode({'user_id': ownerId, 'payload': map, 'updated_at': DateTime.now().toUtc().toIso8601String()}))
+          .timeout(const Duration(seconds: 30));
+      return up.statusCode < 400;
+    } catch (err) {
+      log.warn('share.pushEvent', err);
       return false;
     }
   }

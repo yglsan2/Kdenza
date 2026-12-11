@@ -15,6 +15,7 @@ import '../store.dart';
 import '../sync/share_service.dart';
 import '../i18n.dart';
 import 'widgets.dart' show fmtMinutes;
+import 'event_editor.dart';
 
 /// Ouvre la feuille « événement partagé » + commentaires.
 Future<void> showSharedEventSheet(BuildContext context, String ownerId, PlannerEvent e) {
@@ -39,6 +40,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
   final _comment = TextEditingController();
   List<ShareComment> _comments = [];
   bool _loading = true;
+  String _role = 'read'; // rôle du membre sur ce planning partagé
 
   @override
   void initState() {
@@ -57,6 +59,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
     // try/catch + finally : même si le réseau tombe, la feuille s'ouvre
     try {
       _comments = await ShareService.instance.commentsFor(widget.ownerId, widget.event.id);
+      _role = await ShareService.instance.roleOf(widget.ownerId);
     } catch (err, st) {
       log.error('sharedSheet.load', err, st);
       _comments = [];
@@ -103,7 +106,7 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: Colors.blue.withValues(alpha: 0.5)),
                   ),
-                  child:  Text(T('partagé · lecture seule'), style: TextStyle(fontSize: 10, color: Colors.blue)),
+                  child:  Text(_role == 'edit' ? T('partagé · édition ✏️') : T('partagé · lecture seule'), style: TextStyle(fontSize: 10, color: Colors.blue)),
                 ),
               ]),
               const SizedBox(height: 6),
@@ -114,6 +117,18 @@ class _SharedEventSheetState extends State<_SharedEventSheet> {
               if (e.note.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(e.note, style: const TextStyle(fontSize: 13)),
+              ],
+              if (_role == 'edit') ...[
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  key: const ValueKey('shared_edit'),
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: Text(T('Modifier ce bloc partagé')),
+                  onPressed: () async {
+                    Navigator.of(context).pop();
+                    await showEventEditor(context, store, event: e, initialDay: e.date, onOpenDay: (_) {}, sharedOwnerId: widget.ownerId);
+                  },
+                ),
               ],
               const Divider(height: 20),
               Text(T('Commentaires'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: dark ? Colors.white70 : Colors.black54)),

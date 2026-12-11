@@ -172,6 +172,9 @@ class PlannerEvent {
     this.bufferAfter = false, // true = bloquer 10 min de tampon après l'appel visio
     this.externalSource, // id du calendrier externe (sync ICS live)
     this.modifiedAt, // dernière modification locale (résolution de conflits 2-way « latest-wins »)
+    this.place, // lieu du bloc (rappel géolocalisé « heure de départ »)
+    this.placeKm, // distance estimée depuis chez soi (km), géocodée ou saisie
+    this.travelMode, // mode de locomotion : walk/rollers/bike/edpm/car/other
   });
 
   final String id;
@@ -196,6 +199,19 @@ class PlannerEvent {
   final bool bufferAfter; // tampon de 10 min après un appel visio
   final String? externalSource; // calendrier externe d'origine (sync ICS live)
   final DateTime? modifiedAt; // dernier enregistrement local (sync 2-way)
+  final String? place; // lieu (départ calculé) — repli : note « 📍 … »
+  final double? placeKm; // distance depuis chez soi (km)
+  final String? travelMode; // locomotion pour le trajet
+
+  /// Lieu effectif : [place], sinon extrait de la note « 📍 … ».
+  String? get placeEffective {
+    if (place != null && place!.isNotEmpty) return place;
+    const pin = '📍';
+    final t = note.trimLeft();
+    if (!t.startsWith(pin)) return null;
+    final line = t.substring(pin.length).split('\n').first.trim();
+    return line.isEmpty ? null : line;
+  }
 
   bool get isTask => startMinutes == null;
 
@@ -231,6 +247,9 @@ class PlannerEvent {
     bool? bufferAfter,
     String? externalSource,
     DateTime? modifiedAt,
+    String? place,
+    double? placeKm,
+    String? travelMode,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -255,6 +274,9 @@ class PlannerEvent {
         bufferAfter: bufferAfter ?? this.bufferAfter,
         externalSource: externalSource ?? this.externalSource,
         modifiedAt: modifiedAt ?? this.modifiedAt,
+        place: place ?? this.place,
+        placeKm: placeKm ?? this.placeKm,
+        travelMode: travelMode ?? this.travelMode,
       );
 
   Map<String, dynamic> toJson() => {
@@ -280,6 +302,9 @@ class PlannerEvent {
         'bufferAfter': bufferAfter,
         'externalSource': externalSource,
         'modifiedAt': modifiedAt?.toIso8601String(),
+        'place': place,
+        'placeKm': placeKm,
+        'travelMode': travelMode,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -312,6 +337,9 @@ class PlannerEvent {
         bufferAfter: j['bufferAfter'] as bool? ?? false,
         externalSource: j['externalSource'] as String?,
         modifiedAt: j['modifiedAt'] == null ? null : DateTime.tryParse(j['modifiedAt'] as String),
+        place: j['place'] as String?,
+        placeKm: (j['placeKm'] as num?)?.toDouble(),
+        travelMode: j['travelMode'] as String?,
       );
   }
 }
@@ -567,6 +595,14 @@ class PlannerSettings {
     this.dispoSlotMinutes = 60, // durée des créneaux proposés en dispo
     this.dispoDaysAhead = 14, // horizon des dispos partagées (jours)
     this.devExcludeLabels = '', // étiquettes dev exclues de l'import (séparées par des virgules)
+    this.autoSchedule = true, // auto-scheduling continu des tâches non planifiées
+    this.autoScheduleHorizon = 7, // horizon d'auto-planification (jours)
+    this.autoScheduleMaxPerDay = 4, // placements auto max par jour
+    this.protectFocusBlocks = true, // ne jamais placer une tâche sur un bloc focus 🎯
+    this.homeAddress = '', // adresse de départ pour les trajets (rappels géolocalisés)
+    this.homeLat,
+    this.homeLng,
+    this.defaultTravelMode = 'car', // locomotion par défaut : walk/rollers/bike/edpm/car/other
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (par défaut)
     this.gridStartHour = 8, // grille time-blocking : de 8 h…
     this.gridEndHour = 24, // …à 0 h (24)
@@ -655,6 +691,14 @@ class PlannerSettings {
   final int dispoSlotMinutes; // durée des créneaux de dispo
   final int dispoDaysAhead; // horizon des dispos (jours)
   final String devExcludeLabels; // étiquettes exclues de l'import dev
+  final bool autoSchedule;
+  final int autoScheduleHorizon;
+  final int autoScheduleMaxPerDay;
+  final bool protectFocusBlocks;
+  final String homeAddress;
+  final double? homeLat;
+  final double? homeLng;
+  final String defaultTravelMode;
   final bool weekBlockMode;
   final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
   final int gridEndHour; // heure de fin de la grille (24 = minuit)
@@ -761,6 +805,14 @@ class PlannerSettings {
     int? dispoSlotMinutes,
     int? dispoDaysAhead,
     String? devExcludeLabels,
+    bool? autoSchedule,
+    int? autoScheduleHorizon,
+    int? autoScheduleMaxPerDay,
+    bool? protectFocusBlocks,
+    String? homeAddress,
+    double? homeLat,
+    double? homeLng,
+    String? defaultTravelMode,
     bool? weekBlockMode,
     int? gridStartHour,
     int? gridEndHour,
@@ -845,6 +897,14 @@ class PlannerSettings {
         dispoSlotMinutes: dispoSlotMinutes ?? this.dispoSlotMinutes,
         dispoDaysAhead: dispoDaysAhead ?? this.dispoDaysAhead,
         devExcludeLabels: devExcludeLabels ?? this.devExcludeLabels,
+        autoSchedule: autoSchedule ?? this.autoSchedule,
+        autoScheduleHorizon: autoScheduleHorizon ?? this.autoScheduleHorizon,
+        autoScheduleMaxPerDay: autoScheduleMaxPerDay ?? this.autoScheduleMaxPerDay,
+        protectFocusBlocks: protectFocusBlocks ?? this.protectFocusBlocks,
+        homeAddress: homeAddress ?? this.homeAddress,
+        homeLat: homeLat ?? this.homeLat,
+        homeLng: homeLng ?? this.homeLng,
+        defaultTravelMode: defaultTravelMode ?? this.defaultTravelMode,
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
         gridStartHour: gridStartHour ?? this.gridStartHour,
         gridEndHour: gridEndHour ?? this.gridEndHour,
@@ -936,6 +996,14 @@ class PlannerSettings {
         'dispoSlotMinutes': dispoSlotMinutes,
         'dispoDaysAhead': dispoDaysAhead,
         'devExcludeLabels': devExcludeLabels,
+        'autoSchedule': autoSchedule,
+        'autoScheduleHorizon': autoScheduleHorizon,
+        'autoScheduleMaxPerDay': autoScheduleMaxPerDay,
+        'protectFocusBlocks': protectFocusBlocks,
+        'homeAddress': homeAddress,
+        'homeLat': homeLat,
+        'homeLng': homeLng,
+        'defaultTravelMode': defaultTravelMode,
         'weekBlockMode': weekBlockMode,
         'gridStartHour': gridStartHour,
         'gridEndHour': gridEndHour,
@@ -1024,6 +1092,14 @@ class PlannerSettings {
         dispoSlotMinutes: (j['dispoSlotMinutes'] as int?) ?? 60,
         dispoDaysAhead: (j['dispoDaysAhead'] as int?) ?? 14,
         devExcludeLabels: j['devExcludeLabels'] as String? ?? '',
+        autoSchedule: j['autoSchedule'] as bool? ?? true,
+        autoScheduleHorizon: (j['autoScheduleHorizon'] as int?) ?? 7,
+        autoScheduleMaxPerDay: (j['autoScheduleMaxPerDay'] as int?) ?? 4,
+        protectFocusBlocks: j['protectFocusBlocks'] as bool? ?? true,
+        homeAddress: j['homeAddress'] as String? ?? '',
+        homeLat: (j['homeLat'] as num?)?.toDouble(),
+        homeLng: (j['homeLng'] as num?)?.toDouble(),
+        defaultTravelMode: j['defaultTravelMode'] as String? ?? 'car',
         weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 7
             ? (j['weekBlockMode'] as bool? ?? true)
             : true, // migrations v2/v4/v5/v7 : la grille time-blocking (par défaut) est la vue par défaut

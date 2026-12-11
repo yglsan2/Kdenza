@@ -13,6 +13,7 @@ import 'palette.dart';
 import 'store.dart';
 import 'sync/sync_service.dart';
 import 'sync/realtime.dart';
+import 'sync/share_service.dart';
 import 'integrations/dev_sync.dart';
 import 'ics/ics_intent.dart';
 import 'views/day_view.dart';
@@ -64,6 +65,20 @@ void main() async {
         exportState: () => store.exportBackup(),
         importState: (raw) => store.importBackup(raw),
       ));
+  // Édition collaborative live : un planning partagé rejoint a changé → on re-pull ce proprio
+  // (fusion latest-wins par modifiedAt dans applySharedEvents).
+  RealtimeService.instance.onRemoteEvent = (userId) {
+    final own = SyncService.instance.uid ?? '';
+    if (userId.isEmpty || userId == own) return; // mon propre état = géré par onRemoteChange
+    Safe.runAsync('share.live', () async {
+      await ShareService.instance.pullShared(
+        onlyOwnerId: userId,
+        onEvents: (o, evs) => store.applySharedEvents(o, evs),
+      );
+    }, quiet: true);
+  };
+  // pré-remplit le cache des propriétaires rejoints pour le filtre realtime
+  Safe.runAsync('share.owners', () => ShareService.instance.sharedOwners(), quiet: true);
   // Auto-cochage : un ticket GitHub/Linear passé « done » coche le bloc Kdenza
   // (poll 5 min, seulement si un token dev est configuré).
   await Safe.runAsync('devsync.start', () => DevSyncService.instance.start(store));
@@ -100,6 +115,12 @@ void main() async {
   }
   store.ready.then((_) => syncExtCalendars());
   Timer.periodic(const Duration(minutes: 15), (_) => syncExtCalendars());
+  // Auto-scheduling continu : au démarrage puis toutes les 15 min (no-op si désactivé)
+  Future<void> autoSched() async {
+    await Safe.runAsync('autoSchedule', () => store.autoScheduleTick(), quiet: true);
+  }
+  store.ready.then((_) => autoSched());
+  Timer.periodic(const Duration(minutes: 15), (_) => autoSched());
   // Sauvegarde garantie à la fermeture / mise en arrière-plan de l'app :
   // le debounce d'écriture du store est vidé proprement (pas de perte de données).
   WidgetsBinding.instance.addObserver(_StoreFlusher());

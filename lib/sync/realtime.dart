@@ -22,14 +22,16 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../log.dart';
 import 'sync_key_local.dart';
 import 'sync_service.dart';
+import 'share_service.dart';
 import '../i18n.dart';
 
 /// Un changement reçu sur la table kdanza_state.
 class RealtimeChange {
-  const RealtimeChange({required this.eventType, required this.commitTimestamp, required this.record});
+  const RealtimeChange({required this.eventType, required this.commitTimestamp, required this.record, required this.userId});
   final String eventType; // INSERT | UPDATE | DELETE
   final String commitTimestamp;
   final Map<String, dynamic> record;
+  final String userId; // propriétaire de la ligne changée (moi ou un planning rejoint)
 }
 
 /// Parse un message brut du canal Realtime (pur, testable). Renvoie null si le
@@ -46,6 +48,7 @@ RealtimeChange? parseRealtimeMessage(String msg) {
       eventType: (data['eventType'] ?? '').toString(),
       commitTimestamp: (data['commit_timestamp'] ?? '').toString(),
       record: record.cast<String, dynamic>(),
+      userId: (record['user_id'] ?? '').toString(),
     );
   } catch (_) {
     return null; // message malformé : ignoré
@@ -63,6 +66,9 @@ class RealtimeService {
 
   /// Appelé (debounced) à chaque changement distant reçu.
   void Function()? onRemoteChange;
+
+  /// Appelé (debounced) avec le user_id du propriétaire changé (moi OU un planning partagé rejoint).
+  void Function(String userId)? onRemoteEvent;
 
   bool get running => _started && _channel != null;
 
@@ -89,7 +95,7 @@ class RealtimeService {
         'payload': {
           'config': {
             'postgres_changes': [
-              {'event': '*', 'schema': 'public', 'table': 'kdanza_state', 'filter': 'user_id=eq.${sync.uid}'}
+              {'event': '*', 'schema': 'public', 'table': 'kdanza_state', 'filter': _stateFilter(sync.uid ?? '')}
             ],
             'publication': 'supabase_realtime',
           },
@@ -107,6 +113,15 @@ class RealtimeService {
     }
   }
 
+  /// Filtre realtime : ma ligne + celles des plannings partagés rejoints (édition collaborative live).
+  static String _stateFilter(String ownUid) {
+    final ids = <String>[ownUid];
+    try {
+      ids.addAll(ShareService.instance.cachedOwnerIds());
+    } catch (_) {}
+    return 'user_id=in.(${ids.where((x) => x.isNotEmpty).join(',')})';
+  }
+
   void _onMessage(dynamic msg) {
     final change = parseRealtimeMessage(msg.toString());
     if (change == null) return; // phx_reply / heartbeat / autre table
@@ -121,6 +136,14 @@ class RealtimeService {
           cb();
         } catch (e, st) {
           log.error('realtime.callback', e, st);
+        }
+      }
+      final cb2 = onRemoteEvent;
+      if (cb2 != null) {
+        try {
+          cb2(change.userId);
+        } catch (e, st) {
+          log.error('realtime.callbackEvent', e, st);
         }
       }
     });

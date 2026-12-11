@@ -30,6 +30,7 @@ import '../sync/sync_service.dart';
 import '../ics/ics.dart';
 import '../sync/share_service.dart';
 import '../sync/dispo.dart';
+import '../geo/travel.dart';
 import '../integrations/dev_api.dart';
 import '../integrations/dev_api2.dart';
 import '../integrations/dev_sync.dart';
@@ -420,6 +421,47 @@ class SettingsView extends StatelessWidget {
             value: s.widgetEnabled,
             onChanged: (v) => store.updateSettings(s.copyWith(widgetEnabled: v)),
           ),
+          _section(context, T('Auto-planification')),
+          SwitchListTile(
+            key: const ValueKey('auto_schedule'),
+            value: s.autoSchedule,
+            title: Text(T('Auto-scheduling continu des tâches')),
+            subtitle: Text(T('Les tâches non planifiées sont placées automatiquement dans les trous libres, selon vos heures habituelles par catégorie')),
+            onChanged: (v) => store.updateSettings(s.copyWith(autoSchedule: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.date_range),
+            key: const ValueKey('auto_schedule_horizon'),
+            title: Text(T('Horizon d’auto-planification')),
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
+              value: s.autoScheduleHorizon,
+              items: [3, 7, 14, 30].map((v) => DropdownMenuItem(value: v, child: Text('$v ${T('jours')}'))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(autoScheduleHorizon: v)) : null,
+            )),
+          ),
+          SwitchListTile(
+            key: const ValueKey('protect_focus'),
+            value: s.protectFocusBlocks,
+            title: Text(T('Protéger les blocs focus')),
+            subtitle: Text(T('L’auto-scheduling ne place jamais une tâche sur un bloc focus (🎯)')),
+            onChanged: (v) => store.updateSettings(s.copyWith(protectFocusBlocks: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.undo),
+            key: const ValueKey('undo_autoschedule'),
+            enabled: store.hasUndoableAutoSchedule,
+            title: Text(T('Annuler le dernier placement auto')),
+            subtitle: Text(T('Les dernières tâches auto-placées redeviennent non planifiées')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final n = await store.undoLastAutoSchedule();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(n > 0 ? T('Placement annulé : ') + '$n' + T(' tâche(s) non planifiée(s)') : T('Rien à annuler'))));
+              }
+            },
+          ),
           _section(context, T('Fenêtre d’édition des tâches')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -529,6 +571,31 @@ class SettingsView extends StatelessWidget {
                 : s.timeZoneName),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _pickTimeZone(context, s),
+          ),
+          _section(context, T('Lieu & trajets (rappels géolocalisés)')),
+          ListTile(
+            key: const ValueKey('home_address_tile'),
+            leading: const Icon(Icons.home_outlined),
+            title: Text(T('Mon adresse (point de départ des trajets)')),
+            subtitle: Text(store.settings.homeAddress.isEmpty ? T('Non renseignée') : store.settings.homeAddress, maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _homeAddressDialog(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.directions),
+            key: const ValueKey('default_travel_mode'),
+            title: Text(T('Mode de locomotion par défaut')),
+            trailing: _cap(DropdownButton<String>(
+              isExpanded: true,
+              value: store.settings.defaultTravelMode,
+              items: [for (final en in travelModeLabels.entries) DropdownMenuItem(value: en.key, child: Text(T(en.value)))],
+              onChanged: (v) => v != null ? store.updateSettings(store.settings.copyWith(defaultTravelMode: v)) : null,
+            )),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(T('Avec un lieu sur un bloc (📍) et votre adresse renseignée, Kdenza calcule la distance et vous rappelle l’heure de départ selon votre mode de locomotion (à pied, rollers, vélo, EDPM, voiture…).'),
+              style: const TextStyle(fontSize: 11, color: Colors.grey)),
           ),
           _section(context, T('Synchronisation multi-appareils')),
           const _SyncSection(),
@@ -1582,6 +1649,7 @@ class _ShareSection extends StatefulWidget {
 class _ShareSectionState extends State<_ShareSection> {
   final _code = TextEditingController();
   final _label = TextEditingController();
+  String _role = 'read'; // rôle du code créé : 'read' (lecture seule) ou 'edit' (édition collaborative)
   List<Map<String, dynamic>> _myCodes = [];
   List<Map<String, String>> _joined = [];
   String _status = '';
@@ -1614,7 +1682,7 @@ class _ShareSectionState extends State<_ShareSection> {
   Future<void> _pull() async {
     await Safe.runAsync('share.pull', () async {
       await ShareService.instance.pullShared(
-        onEvents: (ownerId, events) => store.setSharedEvents(ownerId, events),
+        onEvents: (ownerId, events) => store.applySharedEvents(ownerId, events), // fusion latest-wins
       );
     }, quiet: true);
     if (mounted) {
@@ -1654,7 +1722,7 @@ class _ShareSectionState extends State<_ShareSection> {
               icon: const Icon(Icons.add_link, size: 16),
               label:  Text(T('Créer un code')),
               onPressed: () async {
-                final code = await ShareService.instance.createShareCode(_label.text.trim());
+                final code = await ShareService.instance.createShareCode(_label.text.trim(), role: _role);
                 if (code != null && mounted) {
                   await showDialog(
                     context: context,
@@ -1669,6 +1737,17 @@ class _ShareSectionState extends State<_ShareSection> {
               },
             ),
           ]),
+          const SizedBox(height: 6),
+          SegmentedButton<String>(
+            key: const ValueKey('share_role'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'read', label: Text(T('👁 Lecture seule'), style: const TextStyle(fontSize: 11)), icon: const Icon(Icons.visibility, size: 14)),
+              ButtonSegment(value: 'edit', label: Text(T('✏️ Édition'), style: const TextStyle(fontSize: 11)), icon: const Icon(Icons.edit, size: 14)),
+            ],
+            selected: {_role},
+            onSelectionChanged: (s) => setState(() => _role = s.first),
+          ),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
@@ -1786,7 +1865,7 @@ class _ShareSectionState extends State<_ShareSection> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.vpn_key_outlined, size: 20),
               title: Text(c['code']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
-              subtitle: Text(c['label']?.toString() ?? ''),
+              subtitle: Text('${c['label']?.toString() ?? ''}${c['role'] == 'edit' ? ' · ✏️ ${T('édition')}' : ' · 👁 ${T('lecture seule')}'}'),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
                 tooltip: T('Révoquer ce code'),
@@ -2378,4 +2457,29 @@ String _syncStatusText(SyncStatus st) {
   final head = '${st.ok ? '✓' : '✗'} ${T('Dernière synchro : ')}$ago';
   final tail = st.ok ? (st.events > 0 ? ' · ${st.events} ${T('événement(s)')}' : '') : ' · ${st.detail}';
   return '$head$tail';
+}
+
+/// Dialogue « Mon adresse » : enregistre l'adresse + géocodage (coordonnées pour les distances).
+Future<void> _homeAddressDialog(BuildContext context) async {
+  final ctrl = TextEditingController(text: store.settings.homeAddress);
+  await showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(T('Mon adresse')),
+      content: TextField(controller: ctrl, maxLines: 2, decoration: InputDecoration(labelText: T('Adresse postale complète'), isDense: true)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('Annuler'))),
+        FilledButton(
+          onPressed: () async {
+            final addr = ctrl.text.trim();
+            if (addr.isEmpty) return;
+            final g = await geocode(addr); // coordonnées pour les calculs de trajet (best-effort)
+            await store.updateSettings(store.settings.copyWith(homeAddress: addr, homeLat: g?.lat, homeLng: g?.lng));
+            if (ctx.mounted) Navigator.pop(ctx);
+          },
+          child: Text(T('Enregistrer')),
+        ),
+      ],
+    ),
+  );
 }

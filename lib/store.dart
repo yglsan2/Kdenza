@@ -15,6 +15,10 @@ import 'recurrence.dart';
 import 'i18n.dart';
 import 'ics/ics.dart';
 import 'sync/caldav.dart';
+import 'autosched.dart';
+import 'geo/travel.dart';
+import 'sync/merge.dart';
+import 'sync/share_service.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -180,6 +184,30 @@ class PlannerStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fusionne des événements reçus d'un planning partagé (latest-wins par modifiedAt).
+  void applySharedEvents(String ownerId, List<PlannerEvent> remote) {
+    final cur = sharedByOwner[ownerId] ?? const <PlannerEvent>[];
+    sharedByOwner[ownerId] = mergeEventLists(cur, remote);
+    notifyListeners();
+  }
+
+  /// Met à jour un événement partagé (rôle « edit ») : localement + poussé au proprio.
+  Future<bool> updateSharedEvent(PlannerEvent e) async {
+    try {
+      final ownerId = sharedOwnerOf(e.id);
+      if (ownerId == null) return false;
+      final list = sharedByOwner[ownerId]!;
+      final i = list.indexWhere((x) => x.id == e.id);
+      if (i < 0) return false;
+      list[i] = e.copyWith(modifiedAt: appNow());
+      notifyListeners();
+      return await ShareService.instance.pushEventToOwner(ownerId, list[i]);
+    } catch (err, st) {
+      log.error('updateSharedEvent', err, st);
+      return false;
+    } finally {}
+  }
+
   /// Retire un planning partagé rejoint (« quitter ») et notifie l'UI.
   void removeSharedOwner(String ownerId) {
     sharedByOwner.remove(ownerId);
@@ -227,6 +255,78 @@ class PlannerStore extends ChangeNotifier {
     } catch (e, st) {
       log.warn('recordSyncStatus', e);
     }
+  }
+
+  /// Dernier lot de tâches placées automatiquement (pour annulation).
+  List<String> _lastAutoSchedule = const [];
+  bool get hasUndoableAutoSchedule => _lastAutoSchedule.isNotEmpty;
+
+  /// AUTO-SCHEDULING CONTINU : place automatiquement les tâches non planifiées
+  /// dans les trous libres (préférences apprises par catégorie, blocs focus protégés,
+  /// limite de placements par jour). Retourne le nombre de tâches placées ce tour.
+  /// Ne lève jamais d'exception.
+  Future<int> autoScheduleTick() async {
+    try {
+      if (!settings.autoSchedule) return 0;
+      final tasks = events.where((e) => e.isTask && !e.done).toList();
+      if (tasks.isEmpty) return 0;
+      final prefs = learnPreferredHours(events.where((e) => !e.isTask && e.startMinutes != null));
+      final placements = planUnscheduledTasks(
+        tasks: tasks,
+        events: visibleEvents,
+        categories: categories,
+        from: appNow(),
+        horizonDays: settings.autoScheduleHorizon,
+        slotMinutes: settings.snapMinutes,
+        maxPerDay: settings.autoScheduleMaxPerDay,
+        protectFocus: settings.protectFocusBlocks,
+        prefs: prefs,
+        startHour: settings.gridStartHour,
+        endHour: settings.gridEndHour > 0 ? settings.gridEndHour : 24,
+        snapMinutes: settings.snapMinutes,
+      );
+      var n = 0;
+      final placed = <String>[];
+      for (final p in placements) {
+        await updateEvent(p.task.copyWith(date: p.day, startMinutes: p.startMinutes, endMinutes: p.endMinutes));
+        placed.add(p.task.id);
+        n++;
+      }
+      if (n > 0) {
+        _lastAutoSchedule = placed;
+        log.info('auto-scheduling: $n tâche(s) placée(s) automatiquement');
+      }
+      return n;
+    } catch (e, st) {
+      log.error('autoScheduleTick', e, st);
+      return 0;
+    } finally {
+      // jamais bloquant
+    }
+  }
+
+  /// Annule le dernier lot de placements auto : les tâches redeviennent non planifiées.
+  Future<int> undoLastAutoSchedule() async {
+    if (_lastAutoSchedule.isEmpty) return 0;
+    try {
+      var n = 0;
+      for (final id in _lastAutoSchedule) {
+        final e = events.where((x) => x.id == id).firstOrNull;
+        if (e == null) continue;
+        // copyWith ne remet pas null → on passe par le JSON pour vider les horaires
+        final j = e.toJson();
+        j['startMinutes'] = null;
+        j['endMinutes'] = null;
+        await updateEvent(PlannerEvent.fromJson(j));
+        n++;
+      }
+      _lastAutoSchedule = const [];
+      log.info('auto-scheduling annulé : $n tâche(s) non planifiée(s)');
+      return n;
+    } catch (e, st) {
+      log.error('undoLastAutoSchedule', e, st);
+      return 0;
+    } finally {}
   }
 
   Future<int> syncExternalCalendars({Future<String> Function(String url)? fetcher}) async {
@@ -1503,20 +1603,44 @@ class PlannerStore extends ChangeNotifier {
     final plugin = _notifications;
     if (plugin == null || kIsWeb) return;
     if (!settings.notificationsEnabled) return;
-    if (e.reminderMinutes == null || e.startMinutes == null || e.done) return;
+    if (e.startMinutes == null || e.done) return;
     try {
       final day = DateTime(e.date.year, e.date.month, e.date.day);
-      final trigger = day.add(Duration(minutes: e.startMinutes! - e.reminderMinutes!));
-      if (trigger.isBefore(appNowFor(settings))) return;
-      await plugin.zonedSchedule(
-        _notifId(e.id),
-        '${T('Rappel : ')}${T(e.title)}',
-        '${T('Prévu à ')}${_fmtTime(e.startMinutes!)}',
-        _tzDateTime(trigger),
-        NotificationDetails(android: _reminderDetails(e)),
-        androidScheduleMode: AndroidScheduleMode.inexact,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      );
+      // 1) rappel standard « X min avant »
+      if (e.reminderMinutes != null) {
+        final trigger = day.add(Duration(minutes: e.startMinutes! - e.reminderMinutes!));
+        if (!trigger.isBefore(appNowFor(settings))) {
+          await plugin.zonedSchedule(
+            _notifId(e.id),
+            '${T('Rappel : ')}${T(e.title)}',
+            '${T('Prévu à ')}${_fmtTime(e.startMinutes!)}',
+            _tzDateTime(trigger),
+            NotificationDetails(android: _reminderDetails(e)),
+            androidScheduleMode: AndroidScheduleMode.inexact,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        }
+      }
+      // 2) rappel géolocalisé « heure de départ » : lieu + distance connus → trajet selon le mode
+      final place = e.placeEffective;
+      final km = e.placeKm;
+      if (place != null && km != null && km > 0) {
+        final mode = e.travelMode ?? settings.defaultTravelMode;
+        final dep = departureMinutes(e.startMinutes!, km, mode);
+        final depTrigger = day.add(Duration(minutes: dep));
+        if (depTrigger.isAfter(appNowFor(settings))) {
+          final mins = travelMinutes(km, mode);
+          await plugin.zonedSchedule(
+            (_notifId(e.id) ^ 0x2f2f2f2f) & 0x7fffffff,
+            '${T('🚗 Partez maintenant — ')}${T(e.title)}',
+            '${T('Trajet : ')}$mins min · ${km.toStringAsFixed(1)}${T(' km · arrivée prévue à ')}${_fmtTime(e.startMinutes!)}',
+            _tzDateTime(depTrigger),
+            NotificationDetails(android: _reminderDetails(e)),
+            androidScheduleMode: AndroidScheduleMode.inexact,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        }
+      }
     } catch (_) {
       // rappel non planifié : pas grave
     }
@@ -1751,6 +1875,7 @@ class PlannerStore extends ChangeNotifier {
     if (plugin == null || kIsWeb) return;
     try {
       await plugin.cancel(_notifId(eventId));
+      await plugin.cancel((_notifId(eventId) ^ 0x2f2f2f2f) & 0x7fffffff); // notif « heure de départ »
     } catch (_) {}
   }
 

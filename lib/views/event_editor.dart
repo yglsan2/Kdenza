@@ -12,6 +12,9 @@ import '../palette.dart';
 import '../emojis.dart';
 import '../integrations/links.dart';
 import '../dev_jargon.dart';
+import '../taskauto.dart';
+import '../geo/travel.dart';
+import '../meeting_note.dart';
 import 'color_picker.dart';
 import '../store.dart';
 import '../engine.dart';
@@ -28,6 +31,7 @@ Future<void> showEventEditor(
   DateTime? initialDay,
   int? initialStartMinutes,
   String? initialCategoryId,
+  String? sharedOwnerId, // édition collaborative : pousse au proprio du planning partagé
   required void Function(DateTime) onOpenDay,
 }) {
   return showModalBottomSheet<void>(
@@ -41,19 +45,21 @@ Future<void> showEventEditor(
       initialDay: initialDay,
       initialStartMinutes: initialStartMinutes,
       initialCategoryId: initialCategoryId,
+      sharedOwnerId: sharedOwnerId,
       onOpenDay: onOpenDay,
     ),
   );
 }
 
 class _EventEditor extends StatefulWidget {
-  const _EventEditor({required this.store, this.event, this.initialDay, this.initialStartMinutes, this.initialCategoryId, required this.onOpenDay});
+  const _EventEditor({required this.store, this.event, this.initialDay, this.initialStartMinutes, this.initialCategoryId, this.sharedOwnerId, required this.onOpenDay});
 
   final PlannerStore store;
   final PlannerEvent? event;
   final DateTime? initialDay;
   final int? initialStartMinutes;
   final String? initialCategoryId;
+  final String? sharedOwnerId;
   final void Function(DateTime) onOpenDay;
 
   @override
@@ -63,6 +69,9 @@ class _EventEditor extends StatefulWidget {
 class _EventEditorState extends State<_EventEditor> {
   late TextEditingController _title;
   late TextEditingController _note;
+  late TextEditingController _place;
+  String? _travelMode;
+  double? _placeKm;
   late DateTime _day;
   bool _timed = false;
   int _start = 9 * 60;
@@ -92,6 +101,9 @@ class _EventEditorState extends State<_EventEditor> {
     final e = widget.event;
     _title = TextEditingController(text: e?.title ?? '');
     _note = TextEditingController(text: e?.note ?? '');
+    _place = TextEditingController(text: e?.place ?? '');
+    _travelMode = e?.travelMode;
+    _placeKm = e?.placeKm;
     _day = DateTime(
       (e?.date ?? widget.initialDay ?? appNow()).year,
       (e?.date ?? widget.initialDay ?? appNow()).month,
@@ -323,9 +335,36 @@ class _EventEditorState extends State<_EventEditor> {
       attachments: _attachments,
       videoLink: _videoLink ?? videoLinkIn('$title ${_note.text}'),
       bufferAfter: _bufferAfter,
+      place: _place.text.trim().isEmpty ? null : _place.text.trim(),
+      placeKm: _placeKm,
+      travelMode: _travelMode,
     );
-    // alerte de conflit (non bloquante) : un bloc existe déjà sur ce créneau
-    var ev = e; // peut être déplacé vers un créneau libre (choix « move » ci-dessous)
+    var ev = e;
+    // TÂCHES AUTO : à la création, si l'utilisateur a laissé vide, on suggère
+    // catégorie / priorité / emoji d'après le texte saisi ; et les lignes « ☐ … »
+    // de la note deviennent des sous-tâches (dédoublonnées).
+    if (widget.event == null) {
+      final txt = '${ev.title} ${ev.note}';
+      final sugCat = ev.categoryId == null ? suggestCategory(txt, widget.store.categories) : null;
+      final sugPrio = ev.priority == 0 ? suggestPriority(txt) : 0;
+      final sugEmoji = ev.emoji == null ? suggestEmoji(txt) : null;
+      if (sugCat != null || sugPrio > 0 || sugEmoji != null) {
+        ev = ev.copyWith(
+          categoryId: sugCat?.id ?? ev.categoryId,
+          priority: sugPrio > 0 ? sugPrio : ev.priority,
+          emoji: sugEmoji ?? ev.emoji,
+        );
+      }
+      final actions = extractActionItems(ev.note);
+      if (actions.isNotEmpty) {
+        final subs = [...ev.subtasks];
+        for (final a in actions) {
+          if (!subs.any((s) => s.text == a)) subs.add(SubTask(id: '${ev.id}-act-${subs.length}', text: a));
+        }
+        ev = ev.copyWith(subtasks: subs);
+      }
+    }
+    // alerte de conflit (non bloquante) : un bloc existe déjà sur ce créneau // peut être déplacé vers un créneau libre (choix « move » ci-dessous)
     final conflicts = widget.store.conflictsFor(e);
     if (conflicts.isNotEmpty && context.mounted) {
       final c = conflicts.first;
@@ -375,7 +414,14 @@ class _EventEditorState extends State<_EventEditor> {
         }
       }
     }
-    if (widget.event == null) {
+    if (widget.sharedOwnerId != null) {
+      // édition collaborative : mise à jour locale + push au proprio (visible en live)
+      final ok = await widget.store.updateSharedEvent(ev);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(ok ? T('Bloc partagé mis à jour ✓ (visible en live par tous)') : T('Mise à jour locale seule (hors ligne)'))));
+      }
+    } else if (widget.event == null) {
       await widget.store.addEvent(ev);
     } else {
       await widget.store.updateEvent(ev);
@@ -839,6 +885,59 @@ class _EventEditorState extends State<_EventEditor> {
               maxLines: 2,
               decoration:  InputDecoration(labelText: T('Note (facultatif)'), border: OutlineInputBorder()),
             ),
+            const SizedBox(height: 10),
+            // Lieu & trajet : calcule l'heure de départ selon le mode de locomotion
+            TextField(
+              key: const ValueKey('place_field'),
+              controller: _place,
+              decoration: InputDecoration(
+                labelText: T('Lieu (📍) — ex. 12 rue de la Paix, Paris'),
+                border: const OutlineInputBorder(),
+                suffixIcon: _placeKm != null ? const Icon(Icons.check_circle, color: Colors.green, size: 18) : null,
+              ),
+              onChanged: (_) => setState(() => _placeKm = null),
+            ),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  key: const ValueKey('travel_mode'),
+                  initialValue: _travelMode ?? store.settings.defaultTravelMode,
+                  decoration: InputDecoration(labelText: T('Mode de locomotion'), isDense: true),
+                  items: [for (final en in travelModeLabels.entries) DropdownMenuItem(value: en.key, child: Text(T(en.value), style: const TextStyle(fontSize: 12)))],
+                  onChanged: (v) => setState(() => _travelMode = v),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('travel_calc'),
+                icon: const Icon(Icons.route, size: 16),
+                label: Text(T('Distance depuis chez moi')),
+                onPressed: () => Safe.runAsync('travel.calc', () async {
+                  final place = _place.text.trim();
+                  final home = store.settings.homeAddress.trim();
+                  if (place.isEmpty || home.isEmpty) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Renseignez le lieu ici et votre adresse dans les réglages'))));
+                    return;
+                  }
+                  final a = await geocode(home);
+                  final b = await geocode(place);
+                  if (a != null && b != null) setState(() => _placeKm = haversineKm(a.lat, a.lng, b.lat, b.lng));
+                }, context: context),
+              ),
+            ]),
+            if (_placeKm != null && _timed)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Builder(builder: (ctx) {
+                  final mode = _travelMode ?? store.settings.defaultTravelMode;
+                  final km = _placeKm!;
+                  return Text(
+                    '📏 ${km.toStringAsFixed(1)} km · ${T(travelModeLabels[mode]!)} · ~${travelMinutes(km, mode)} min · ${T('départ à ')}${fmtTime(ctx, departureMinutes(_start, km, mode), store.settings.use24hEffective)}',
+                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  );
+                }),
+              ),
             const SizedBox(height: 10),
             // visio en un clic (Meet / Zoom / Teams) + collage de lien d'outil
             // (GitHub, GitLab, Linear, Jira, Slack, Notion) détecté automatiquement
