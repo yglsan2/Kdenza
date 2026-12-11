@@ -488,6 +488,38 @@ class PlannerStore extends ChangeNotifier {
   /// Les événements reçus qui viennent de Kdenza (UID …@kdenza) sont ignorés au pull
   /// (ils reflètent nos propres blocs) ; les autres alimentent [externalEvents].
   /// [clientFor] injectable pour les tests. Ne lève jamais d'exception.
+  /// Résout un conflit de push CalDAV (412 Precondition Failed) en « latest-wins » :
+  /// récupère la version distante du bloc, compare les horodatages (modifiedAt local
+  /// vs LAST-MODIFIED/DTSTAMP distant), applique la plus récente.
+  /// Retourne 'remote' (version distante adoptée localement), 'local' (locale renvoyée
+  /// en force) ou '' (rien à faire). Ne lève jamais d'exception.
+  Future<String> _resolveCaldavConflict(CalDAVClient client, PlannerEvent e) async {
+    try {
+      final r = await client.getHref('${e.id}.ics');
+      if (r == null || r.statusCode != 200) return '';
+      final remoteStamp = parseIcsStamp(r.body);
+      final winner = chooseSyncWinner(localStamp: e.modifiedAt, remoteStamp: remoteStamp);
+      if (winner == 'remote') {
+        final remote = parseIcs(r.body, owner: e.owner).where((x) => x.id.contains(e.id)).toList();
+        if (remote.isEmpty) return '';
+        final re = remote.first;
+        await updateEvent(e.copyWith(
+          title: re.title, date: re.date, startMinutes: re.startMinutes, endMinutes: re.endMinutes, done: re.done,
+        ));
+        log.info('sync CalDAV: conflit sur « ${e.title} » → version distante adoptée (plus récente)');
+        return 'remote';
+      }
+      // locale plus récente (ou stamp distant inconnu) : on renvoie la locale en force
+      log.info('sync CalDAV: conflit sur « ${e.title} » → version locale renvoyée (plus récente)');
+      return 'local';
+    } catch (err, st) {
+      log.error('syncCalDAV.resolveConflict', err, st);
+      return '';
+    } finally {
+      // jamais bloquant
+    }
+  }
+
   Future<int> syncCalDAVCalendars({CalDAVClient? Function(ExternalCalendar cal, String user, String pass)? clientFor}) async {
     try {
       var total = 0;
@@ -501,22 +533,46 @@ class PlannerStore extends ChangeNotifier {
           if (client == null) continue;
           // PUSH : tous les blocs horaires locaux visibles
           var pushed = 0;
+          var conflictsResolved = 0;
           for (final e in visibleEvents.where((x) => !x.isTask && x.startMinutes != null)) {
-            if (await client.pushEvent(e)) pushed++;
+            if (await client.pushEvent(e)) {
+              pushed++;
+            } else {
+              // push refusé (412…) : résolution « latest-wins » avec la version distante
+              final r = await _resolveCaldavConflict(client, e);
+              if (r == 'remote') {
+                conflictsResolved++;
+              } else if (r == 'local') {
+                if (await client.pushEvent(e, force: true)) pushed++;
+                conflictsResolved++;
+              }
+            }
           }
           // PULL : événements distants
           final remote = await client.fetchAll(owner: settings.profile);
           var added = 0;
           for (final e in remote) {
-            final uid = e.id; // 'ics-<UID>' — les UID Kdenza finissent par 'kdenzakdenza' après nettoyage
+            final uid = e.id; // 'ics-<UID>' — les UID Kdenza finissent par 'kdenza' après nettoyage
             final isOurs = e.note.contains('@kdenza') || uid.contains('kdenza');
-            if (isOurs) continue; // notre propre reflet : on garde la version locale
+            if (isOurs) {
+              // notre propre reflet : si la version distante est PLUS RÉCENTE, on l'adopte (convergence 2-way)
+              final localId = uid.startsWith('ics-') ? uid.substring(4).replaceAll(RegExp(r'kdenza$'), '') : uid.replaceAll(RegExp(r'kdenza$'), '');
+              final local = events.where((x) => x.id == localId).firstOrNull;
+              if (local != null && chooseSyncWinner(localStamp: local.modifiedAt, remoteStamp: e.modifiedAt) == 'remote') {
+                await updateEvent(local.copyWith(
+                  title: e.title, date: e.date, startMinutes: e.startMinutes, endMinutes: e.endMinutes, done: e.done,
+                ));
+                conflictsResolved++;
+                log.info('sync CalDAV: « ${local.title} » mis à jour depuis la version distante (plus récente)');
+              }
+              continue;
+            }
             if (externalEvents.any((x) => x.id == e.id) || events.any((x) => x.id == e.id)) continue;
             externalEvents.add(e.copyWith(externalSource: cal.id, customColor: cal.color));
             added++;
           }
           total += added;
-          recordSyncStatus(cal.id, true, '$pushed envoyé(s), $added reçu(s)', events: added);
+          recordSyncStatus(cal.id, true, '$pushed${T(' envoyé(s), ')}$added${T(' reçu(s)')}${conflictsResolved > 0 ? '${T(', ')}$conflictsResolved${T(' conflit(s) résolu(s)')}' : ''}', events: added);
           log.info('${T('sync CalDAV : ')}${cal.name} → $pushed envoyé(s), $added reçu(s)');
         } on FormatException catch (e, st) {
           recordSyncStatus(cal.id, false, 'contenu illisible');
@@ -820,7 +876,7 @@ class PlannerStore extends ChangeNotifier {
   /// l'ajout en mémoire (l'UI reste cohérente).
   Future<void> addEvent(PlannerEvent e) async {
     try {
-      events.add(e);
+      events.add(e.modifiedAt == null ? e.copyWith(modifiedAt: appNow()) : e);
       _rememberTitle(e.title);
       await _scheduleReminder(e);
       await _save();
@@ -838,7 +894,7 @@ class PlannerStore extends ChangeNotifier {
   Future<void> updateEvent(PlannerEvent e) async {
     try {
       final i = events.indexWhere((x) => x.id == e.id);
-      if (i >= 0) events[i] = e;
+      if (i >= 0) events[i] = e.copyWith(modifiedAt: appNow()); // horodatage local pour le latest-wins
       _rememberTitle(e.title);
       await _cancelReminder(e.id);
       await _scheduleReminder(e);

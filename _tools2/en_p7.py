@@ -235,4 +235,8 @@ M = {
     'Rapport copié ✓': 'Report copied ✓',
     'Copier la note complète': 'Copy full note',
     'Note copiée ✓ — collez-la où vous voulez': 'Note copied ✓ — paste it anywhere',
+    ' envoyé(s), ': ' sent, ',
+    ' reçu(s)': ' received',
+    ', ': ', ',
+    ' conflit(s) résolu(s)': ' conflict(s) resolved',
 }

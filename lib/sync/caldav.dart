@@ -115,15 +115,39 @@ class CalDAVClient {
     }
   }
 
+  /// GET d'une ressource (href relatif) : renvoie la réponse complète (etag en headers).
+  Future<http.Response?> getHref(String href) async {
+    try {
+      return await _req('GET', Uri.parse(_url(href)), {'Authorization': _auth['Authorization']!}, null);
+    } catch (e, st) {
+      log.error('caldav.getHref', e, st);
+      return null;
+    }
+  }
+
   /// PUSH : envoie un événement local (VEVENT avec UID <id>@kdenza).
-  Future<bool> pushEvent(PlannerEvent e) async {
+  /// Sans [force], la PUT est conditionnée à l'etag courant (If-Match) → 412 si la
+  /// ressource a changé entre-temps (conflit géré par l'appelant en latest-wins).
+  Future<bool> pushEvent(PlannerEvent e, {bool force = false}) async {
     try {
       final ics = buildIcs([e]);
       final href = '${e.id}.ics';
-      final r = await _req('PUT', Uri.parse(_url(href)), {
+      final headers = <String, String>{
         'Authorization': _auth['Authorization']!,
         'Content-Type': 'text/calendar; charset=utf-8',
-      }, ics);
+      };
+      if (!force) {
+        final cur = await getHref(href);
+        final etag = cur?.headers['etag'];
+        if (cur != null && cur.statusCode == 200 && etag != null && etag.isNotEmpty) {
+          headers['If-Match'] = etag; // précondition : échec 412 si modifié ailleurs
+        }
+      }
+      final r = await _req('PUT', Uri.parse(_url(href)), headers, ics);
+      if (r.statusCode == 412) {
+        log.info('caldav PUT $href: 412 Precondition Failed (conflit, résolution latest-wins)');
+        return false;
+      }
       if (r.statusCode != 201 && r.statusCode != 204 && r.statusCode != 200) {
         log.warn('caldav PUT $href: HTTP ${r.statusCode}');
         return false;
@@ -146,3 +170,15 @@ class CalDAVClient {
     }
   }
 }
+
+
+/// Choix « latest-wins » entre deux horodatages de modification.
+/// Retourne 'remote' si la version distante est strictement plus récente, sinon 'local'
+/// (égalité ou stamp local inconnu → on garde la locale, on n'écrase jamais à l'aveugle).
+/// Pure et testée.
+String chooseSyncWinner({required DateTime? localStamp, required DateTime? remoteStamp}) {
+  if (localStamp == null) return 'local';
+  if (remoteStamp == null) return 'local';
+  return remoteStamp.isAfter(localStamp) ? 'remote' : 'local';
+}
+

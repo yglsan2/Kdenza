@@ -171,6 +171,7 @@ class PlannerEvent {
     this.videoLink, // lien visio (Meet/Zoom/Teams) : bouton « Rejoindre » sur le bloc
     this.bufferAfter = false, // true = bloquer 10 min de tampon après l'appel visio
     this.externalSource, // id du calendrier externe (sync ICS live)
+    this.modifiedAt, // dernière modification locale (résolution de conflits 2-way « latest-wins »)
   });
 
   final String id;
@@ -194,6 +195,7 @@ class PlannerEvent {
   final String? videoLink; // lien visio (Meet/Zoom/Teams)
   final bool bufferAfter; // tampon de 10 min après un appel visio
   final String? externalSource; // calendrier externe d'origine (sync ICS live)
+  final DateTime? modifiedAt; // dernier enregistrement local (sync 2-way)
 
   bool get isTask => startMinutes == null;
 
@@ -228,6 +230,7 @@ class PlannerEvent {
     String? videoLink,
     bool? bufferAfter,
     String? externalSource,
+    DateTime? modifiedAt,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -251,6 +254,7 @@ class PlannerEvent {
         videoLink: videoLink ?? this.videoLink,
         bufferAfter: bufferAfter ?? this.bufferAfter,
         externalSource: externalSource ?? this.externalSource,
+        modifiedAt: modifiedAt ?? this.modifiedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -275,6 +279,7 @@ class PlannerEvent {
         'videoLink': videoLink,
         'bufferAfter': bufferAfter,
         'externalSource': externalSource,
+        'modifiedAt': modifiedAt?.toIso8601String(),
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -306,6 +311,7 @@ class PlannerEvent {
         videoLink: j['videoLink'] as String?,
         bufferAfter: j['bufferAfter'] as bool? ?? false,
         externalSource: j['externalSource'] as String?,
+        modifiedAt: j['modifiedAt'] == null ? null : DateTime.tryParse(j['modifiedAt'] as String),
       );
   }
 }

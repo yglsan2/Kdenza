@@ -85,7 +85,6 @@ String buildIcs(
   String? calName,
 }) {
   final buf = StringBuffer();
-  final stamp = _fmtUtc(appNow().toUtc());
   buf.write('BEGIN:VCALENDAR\r\n');
   buf.write('VERSION:2.0\r\n');
   buf.write(icsFold('PRODID:$prodId\r\n'));
@@ -94,6 +93,8 @@ String buildIcs(
   buf.write('METHOD:PUBLISH\r\n');
 
   for (final e in events) {
+    // horodatage propre à l'événement (latest-wins) : modifiedAt local sinon maintenant
+    final stamp = _fmtUtc((e.modifiedAt ?? appNow()).toUtc());
     // occurrences dans la plage demandée (récurrence comprise)
     final occ = (rangeStart != null && rangeEnd != null)
         ? occurrencesInRange(e, rangeStart, rangeEnd)
@@ -104,6 +105,7 @@ String buildIcs(
       buf.write('BEGIN:VEVENT\r\n');
       buf.write('UID:${e.id}@kdenza\r\n');
       buf.write('DTSTAMP:$stamp\r\n');
+      buf.write('LAST-MODIFIED:$stamp\r\n');
       // tâches sans horaire -> événement toute la journée (VALUE=DATE)
       if (e.startMinutes == null) {
         buf.write('DTSTART;VALUE=DATE:${day.year}${_two(day.month)}${_two(day.day)}\r\n');
@@ -173,9 +175,13 @@ List<PlannerEvent> parseIcs(String raw, {String owner = 'moi'}) {
         cur = null;
         return;
       }
+      final st = c['LAST-MODIFIED'] ?? c['DTSTAMP'];
+      DateTime? mod;
+      if (st != null) mod = parseIcsStamp(st);
       events.add(PlannerEvent(
         id: id,
         title: icsUnescape(summary.trim()),
+        modifiedAt: mod,
         date: day,
         startMinutes: startMin,
         endMinutes: endMin,
@@ -220,3 +226,18 @@ List<PlannerEvent> parseIcs(String raw, {String owner = 'moi'}) {
   flush();
   return events;
 }
+
+
+/// Extrait l'horodatage UTC d'une valeur DTSTAMP/LAST-MODIFIED (.ics, format basic
+/// « 20260112T093000Z » ou local « 20260112T093000 »). Pure, tolérante (null si absent).
+DateTime? parseIcsStamp(String value) {
+  try {
+    final m = RegExp(r'(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})').firstMatch(value);
+    if (m == null) return null;
+    return DateTime.utc(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!),
+        int.parse(m.group(4)!), int.parse(m.group(5)!), int.parse(m.group(6)!));
+  } catch (_) {
+    return null;
+  }
+}
+
