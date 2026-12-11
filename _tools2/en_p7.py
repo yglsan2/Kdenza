@@ -88,4 +88,9 @@ M = {
     'bilan du mois en cours': 'current month overview',
     '⏱ Minuteur': '⏱ Timer',
     'compte à rebours pour rester concentré': 'countdown to stay focused',
+    '✨ Auto': '✨ Auto',
+    ' élément(s) planifié(s) dans les trous libres ✓': ' item(s) scheduled into free slots ✓',
+    'Aucun trou libre sur les 7 prochains jours': 'No free slot in the next 7 days',
+    'récurrent': 'recurring',
+    'prioritaire': 'priority',
 }

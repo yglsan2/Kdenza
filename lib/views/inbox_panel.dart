@@ -6,8 +6,10 @@ import '../models.dart';
 import '../store.dart';
 import 'color_picker.dart';
 import '../i18n.dart';
+import '../autoplan.dart';
+import '../safe.dart';
 
-/// Boîte de réception rétractable (façon les planners modernes / Morgen) :
+/// Boîte de réception rétractable (concept « vide-tête » des planners modernes) :
 /// on y vide sa tête, puis on glisse les éléments importants sur l'agenda
 /// (colonne d'un jour = tâche ce jour ; créneau horaire = planifié à cette heure).
 class InboxPanel extends StatefulWidget {
@@ -70,8 +72,13 @@ class _InboxPanelState extends State<InboxPanel> {
                   const Icon(Icons.inbox_outlined, color: Colors.white),
                   const SizedBox(width: 8),
                    Expanded(
-                    child: Text(T('Boîte de réception'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                    child: Text(T('Boîte de réception'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15), overflow: TextOverflow.ellipsis),
                   ),
+                  // boutons d'action : FittedBox anti-débordement (petit panneau 300 px)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (store.inbox.isNotEmpty)
                     TextButton(
                       onPressed: () async {
@@ -89,6 +96,22 @@ class _InboxPanelState extends State<InboxPanel> {
                         if (ok == true) store.clearInbox();
                       },
                       child:  Text(T('Vider'), style: TextStyle(color: Colors.white, fontSize: 11)),
+                    ),
+                  // ✨ auto-planification : répartit l'inbox dans les trous libres de la grille
+                  if (store.inbox.isNotEmpty)
+                    TextButton(
+                      onPressed: () => Safe.run('auto-planification inbox', () async {
+                        final n = await autoScheduleInbox();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(n > 0
+                                ? '$n${T(' élément(s) planifié(s) dans les trous libres ✓')}'
+                                : T('Aucun trou libre sur les 7 prochains jours')),
+                            duration: const Duration(seconds: 3),
+                          ));
+                        }
+                      }, context: context),
+                      child: Text(T('✨ Auto'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
                   // 💾 mémoriser la liste de courses actuelle comme liste nommée (façon la liste de courses maison)
                   if (store.inbox.isNotEmpty)
@@ -175,6 +198,7 @@ class _InboxPanelState extends State<InboxPanel> {
                       visualDensity: VisualDensity.compact,
                       onPressed: widget.onClose,
                     ),
+                      ]))),
                 ],
               ),
             ),

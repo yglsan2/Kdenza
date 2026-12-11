@@ -246,11 +246,11 @@ String? guessCategoryId(String text, List<Category> categories) {
       .replaceAll('ç', 'c');
   final lower = norm(text);
   final kw = <String, List<String>>{
-    'pro': ['travail', 'client', 'dossier', 'revis', 'rapport', 'projet', 'code', 'reunion', 'appel', 'mail', 'admin', 'papiers', 'banque', 'compta', 'deep work', 'focus', 'bureau', 'presentation', 'livrable', 'developpement', 'dev '],
-    'perso': ['perso', 'course', 'menage', 'lessive', 'maison', 'jardinage', 'bricolage', 'shopping', 'acheter'],
-    'famille': ['famille', 'enfant', 'ecole', 'parent', 'anniversaire'],
-    'sante': ['sante', 'medecin', 'dentiste', 'pharmacie', 'sport', 'gym', 'yoga', 'kine', 'psy', 'therapie', 'vaccin'],
-    'loisirs': ['loisir', 'film', 'serie', 'lecture', 'jeu', 'guitare', 'musique', 'cinema', 'restaurant', 'voyage', 'vacances', 'ami', 'soiree', 'fete'],
+    'pro': ['travail', 'client', 'dossier', 'revis', 'rapport', 'projet', 'code', 'reunion', 'appel', 'mail', 'admin', 'papiers', 'banque', 'compta', 'deep work', 'focus', 'bureau', 'presentation', 'livrable', 'developpement', 'dev ', 'work', 'meeting', 'call', 'email', 'report', 'deadline', 'standup', 'review', 'deploy', 'coding'],
+    'perso': ['perso', 'course', 'menage', 'lessive', 'maison', 'jardinage', 'bricolage', 'shopping', 'acheter', 'groceries', 'clean', 'laundry', 'home', 'chore', 'errand'],
+    'famille': ['famille', 'enfant', 'ecole', 'parent', 'anniversaire', 'family', 'kid', 'child', 'school', 'parent', 'birthday', 'mom', 'dad', 'mother', 'father'],
+    'sante': ['sante', 'medecin', 'dentiste', 'pharmacie', 'sport', 'gym', 'yoga', 'kine', 'psy', 'therapie', 'vaccin', 'doctor', 'dentist', 'pharmacy', 'workout', 'run', 'running', 'therapy', 'vaccine', 'health'],
+    'loisirs': ['loisir', 'film', 'serie', 'lecture', 'jeu', 'guitare', 'musique', 'cinema', 'restaurant', 'voyage', 'vacances', 'ami', 'soiree', 'fete', 'movie', 'series', 'reading', 'game', 'guitar', 'music', 'cinema', 'dinner', 'travel', 'vacation', 'party', 'concert', 'hobby'],
   };
   String? bestId;
   var bestScore = 0;

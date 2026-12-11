@@ -43,17 +43,39 @@ PlannerEvent? parseLocal(String input) {
 
     var date = DateTime(now.year, now.month, now.day);
     final lower = normText(text);
+    var pendingWeekdays = <int>[];
 
-    // --- jour ---
+    // --- jour (FR + EN) ---
     final dayWords = <String, int>{
-      'lun': 1, 'lundi': 1,
-      'mar': 2, 'mardi': 2,
-      'mer': 3, 'mercredi': 3,
-      'jeu': 4, 'jeudi': 4,
-      'ven': 5, 'vendredi': 5,
-      'sam': 6, 'samedi': 6,
-      'dim': 7, 'dimanche': 7,
+      'lun': 1, 'lundi': 1, 'mon': 1, 'monday': 1,
+      'mar': 2, 'mardi': 2, 'tue': 2, 'tues': 2, 'tuesday': 2,
+      'mer': 3, 'mercredi': 3, 'wed': 3, 'wednesday': 3,
+      'jeu': 4, 'jeudi': 4, 'thu': 4, 'thur': 4, 'thurs': 4, 'thursday': 4,
+      'ven': 5, 'vendredi': 5, 'fri': 5, 'friday': 5,
+      'sam': 6, 'samedi': 6, 'sat': 6, 'saturday': 6,
+      'dim': 7, 'dimanche': 7, 'sun': 7, 'sunday': 7,
     };
+    // plage de jours « lundi au vendredi » / « monday to friday » (avant les jours seuls)
+    final dayRangeRe = RegExp(r'(\w+)\s*(?:au|to|-)\s*(\w+)', caseSensitive: false);
+    final rrm = dayRangeRe.firstMatch(text);
+    int? wdOf(String w) {
+      for (final e in dayWords.entries) {
+        if (w.startsWith(e.key)) return e.value;
+      }
+      return null;
+    }
+    bool rangeHandled = false;
+    if (rrm != null) {
+      final a = wdOf(RegExp(r'\w+').firstMatch(rrm.group(1)!)?.group(0) ?? '');
+      final b = wdOf(RegExp(r'\w+').firstMatch(rrm.group(2)!)?.group(0) ?? '');
+      if (a != null && b != null) {
+        date = nextDateForWeekday(a, now); // début de plage = prochain jour a
+        pendingWeekdays = [for (var i = (a < b ? a : b); i <= (a < b ? b : a); i++) i];
+        text = text.replaceFirst(rrm.group(0)!, '');
+        rangeHandled = true;
+      }
+    }
+    if (!rangeHandled)
     for (final e in dayWords.entries) {
       final re = RegExp('\\b${e.key}\\b');
       if (re.hasMatch(lower)) {
@@ -62,34 +84,79 @@ PlannerEvent? parseLocal(String input) {
         break;
       }
     }
-    if (RegExp(r'\baujourd.?hui\b').hasMatch(lower)) {
-      text = text.replaceFirst(RegExp(r"aujourd.?hui", caseSensitive: false), '');
-    } else if (RegExp(r'\bdemain\b').hasMatch(lower)) {
+    if (RegExp(r'\baujourd.?hui\b|\btoday\b').hasMatch(lower)) {
+      text = text.replaceFirst(RegExp(r"aujourd.?hui|today", caseSensitive: false), '');
+    } else if (RegExp(r'\bdemain\b|\btomorrow\b').hasMatch(lower)) {
       date = addDays(DateTime(now.year, now.month, now.day), 1);
-      text = text.replaceFirst(RegExp(r'demain', caseSensitive: false), '');
+      text = text.replaceFirst(RegExp(r'demain|tomorrow', caseSensitive: false), '');
     }
-    // « dans X jours » (relatif)
-    final dansJours = RegExp(r'\bdans\s*(\d{1,3})\s*jour', caseSensitive: false).firstMatch(lower);
+    // « dans X jours » / « in X days » (relatif)
+    final dansJours = RegExp(r'\b(?:dans|in)\s*(\d{1,3})\s*(?:jour|day)', caseSensitive: false).firstMatch(lower);
     if (dansJours != null) {
       date = addDays(DateTime(now.year, now.month, now.day), int.parse(dansJours.group(1)!));
       text = text.replaceFirst(dansJours.group(0)!, '');
     }
-    // « ce week-end » → samedi de cette semaine (ou le prochain samedi)
+    // « dans X semaines » / « in X weeks »
+    final dansSem = RegExp(r'\b(?:dans|in)\s*(\d{1,2})\s*(?:semaine|week)', caseSensitive: false).firstMatch(lower);
+    if (dansSem != null) {
+      date = addDays(DateTime(now.year, now.month, now.day), 7 * int.parse(dansSem.group(1)!));
+      text = text.replaceFirst(dansSem.group(0)!, '');
+    }
+    // « après-demain » / « day after tomorrow »
+    if (RegExp(r'apres[- ]?demain|day after tomorrow').hasMatch(lower)) {
+      date = addDays(DateTime(now.year, now.month, now.day), 2);
+      text = text.replaceFirst(RegExp(r'apres[- ]?demain|day after tomorrow', caseSensitive: false), '');
+    }
+    // « le 15 » / « on the 15th » / « 15/12 » → jour du mois (ce mois-ci ou le suivant)
+    if (date == DateTime(now.year, now.month, now.day)) {
+      final md = RegExp(r'\b(?:le|on the)\s*(\d{1,2})(?:er|st|nd|rd|th)?\b|\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b', caseSensitive: false).firstMatch(lower);
+      if (md != null) {
+        int dayNum; int monthNum; int yearNum;
+        if (md.group(1) != null) {
+          dayNum = int.parse(md.group(1)!); monthNum = now.month; yearNum = now.year;
+        } else {
+          dayNum = int.parse(md.group(2)!); monthNum = int.parse(md.group(3)!);
+          yearNum = md.group(4) != null ? int.parse(md.group(4)!) : now.year;
+          if (yearNum < 100) yearNum += 2000;
+        }
+        if (dayNum >= 1 && dayNum <= 31 && monthNum >= 1 && monthNum <= 12) {
+          var d = DateTime(yearNum, monthNum, dayNum);
+          if (md.group(1) != null && d.isBefore(DateTime(now.year, now.month, now.day))) {
+            d = DateTime(yearNum, monthNum + 1, dayNum); // « le 15 » passé → mois prochain
+          }
+          date = d;
+          text = text.replaceFirst(md.group(0)!, '');
+        }
+      }
+    }
+    // « ce week-end » / « this weekend » → samedi de cette semaine (ou le prochain samedi)
     if (RegExp(r'week.?end').hasMatch(lower)) {
       date = nextDateForWeekday(6, now);
-      text = text.replaceFirst(RegExp(r'ce\s*week.?end|week.?end', caseSensitive: false), '');
+      text = text.replaceFirst(RegExp(r'ce\s*week.?end|this\s*week.?end|week.?end', caseSensitive: false), '');
     }
-    // « lundi prochain » : strictement la semaine prochaine si on est ce jour-là
-    if (RegExp(r'prochain').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
+    // « semaine prochaine » / « next week » -> lundi de la semaine prochaine
+    if (RegExp(r'semaine prochaine|next week').hasMatch(lower)) {
+      date = nextDateForWeekday(1, now);
+      if (date == DateTime(now.year, now.month, now.day)) date = addDays(date, 7); // si on est lundi
+      text = text.replaceFirst(RegExp(r'semaine prochaine|next week', caseSensitive: false), '');
+    }
+    // « fin de semaine » / « end of week » -> vendredi
+    if (RegExp(r'fin de semaine|end of week').hasMatch(lower)) {
+      date = nextDateForWeekday(5, now);
+      text = text.replaceFirst(RegExp(r'fin de semaine|end of week', caseSensitive: false), '');
+    }
+    // « lundi prochain » / « next monday » : strictement la semaine prochaine si on est ce jour-là
+    if (RegExp(r'prochain|\bnext\b').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
       date = addDays(date, 7);
     }
 
     // --- heure ---
     int? start;
     int? end;
-    // 1) d'abord la durée explicite « pendant 2h / 45 min » (pour ne pas la confondre avec une heure)
+    // 1) d'abord la durée explicite « pendant 2h / 45 min » / « for 2 hours / 45 min » (pour ne pas la confondre avec une heure)
     int? durMin;
-    final pendRe = RegExp(r'(?:pendant|durée de|pour)\s*(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?', caseSensitive: false);
+    // (la durée combinée « 2h30 » est cherchée APRÈS l'heure, pour ne pas la confondre avec une heure)
+    final pendRe = RegExp(r'(?:pendant|durée de|pour|for|during|lasting)\s*(\d{1,3})\s*(h|hr|hrs|heure|heures|hour|hours|min|mins|minute|minutes)s?', caseSensitive: false);
     final pm = pendRe.firstMatch(text);
     if (pm != null) {
       final n = int.parse(pm.group(1)!);
@@ -101,46 +168,116 @@ PlannerEvent? parseLocal(String input) {
         durMin = null;
       }
     }
-    // 2) heure explicite « 14h », « 9h30 », « 14:30 »
-    final timeRe = RegExp(r'(\d{1,2})\s*(?:h|:)\s*([0-5]?\d)?');
-    final m = timeRe.firstMatch(text);
+    // 2) heure explicite « 14h », « 9h30 », « 14:30 » + AM/PM anglais « 3pm », « 9:30 am »
+    // AM/PM en PREMIER (sinon « 6:30 pm » serait lu comme 6h30) ; puis la forme « 14h » / « 14:30 »
+    final timeRe = RegExp(r'(\d{1,2})(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)|(\d{1,2})\s*(?:h|:)\s*([0-5]?\d)?', caseSensitive: false);
+    // 1b) plage explicite « 14h-16h30 » / « from 9am to 5pm » (AVANT les heures seules)
+    final rangeFull = RegExp(r'(\d{1,2})(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)?\s*(?:h|:)?\s*([0-5]?\d)?\s*(?:-|à|jusqu.?a|to)\s*(\d{1,2})(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)?\s*(?:h|:)?\s*([0-5]?\d)?', caseSensitive: false);
+    final rf = rangeFull.firstMatch(text);
+    if (rf != null) {
+      int toMin(String h, String? m, String? ap) {
+        var hh = int.parse(h);
+        if (ap != null) hh = hh % 12 + (RegExp(r'p', caseSensitive: false).hasMatch(ap) ? 12 : 0);
+        return hh * 60 + int.parse(m ?? '0');
+      }
+      final s = toMin(rf.group(1)!, (rf.group(2) ?? '').isNotEmpty ? rf.group(2) : rf.group(4), rf.group(3));
+      final e = toMin(rf.group(5)!, (rf.group(6) ?? '').isNotEmpty ? rf.group(6) : rf.group(8), rf.group(7));
+      if (e > s && s < 24 * 60 && e <= 24 * 60) {
+        start = s;
+        end = e;
+        text = text.replaceFirst(rf.group(0)!, '');
+      }
+    }
+    final allM = start == null ? timeRe.allMatches(text).toList() : <RegExpMatch>[];
+    // plusieurs heures trouvées : la DERNIÈRE est l'heure de début,
+    // les « XhYY » précédentes sont des durées (ex. « rapport 2h30 demain 9h »)
+    if (allM.length > 1) {
+      for (final em in allM.take(allM.length - 1)) {
+        final g = em.group(5);
+        if (g != null && g.isNotEmpty && durMin == null) {
+          final v = int.parse(em.group(4)!) * 60 + int.parse(g);
+          if (v > 0 && v <= 12 * 60) {
+            durMin = v; // retiré du titre plus bas (bloc 3b), PAS ici : positions encore valides
+          }
+        }
+      }
+    }
+    final m = allM.isNotEmpty ? allM.last : null;
     if (m != null) {
-      final h = int.parse(m.group(1)!);
-      final min = int.parse((m.group(2) == null || m.group(2)!.isEmpty) ? '0' : m.group(2)!);
+      int h; int min;
+      if (m.group(1) != null) {
+        // forme AM/PM (branche prioritaire)
+        h = int.parse(m.group(1)!);
+        min = int.parse(m.group(2) ?? '0');
+        final isPm = RegExp(r'p', caseSensitive: false).hasMatch(m.group(3)!);
+        h = h % 12 + (isPm ? 12 : 0);
+      } else {
+        h = int.parse(m.group(4)!);
+        min = int.parse((m.group(5) == null || m.group(5)!.isEmpty) ? '0' : m.group(5)!);
+      }
       if (h >= 0 && h < 24 && min >= 0 && min < 60) {
         start = h * 60 + min;
-        // durée implicite « 14h-16h » ou « 14h 16h »
+        // durée implicite « 14h-16h » ou « 14h 16h » / « 2pm-4pm »
         final rest = text.substring(m.end);
-        final durRe = RegExp(r'^\s*(?:-|à|a|jusqu.?a)\s*(\d{1,2})\s*(?:h|:)\s*([0-5]?\d)?');
+        final durRe = RegExp(r'^\s*(?:-|à|a|jusqu.?a|to)\s*(\d{1,2})(?::([0-5]\d))?\s*(?:h|:)?\s*([0-5]?\d)?\s*(a\.?m\.?|p\.?m\.?)?', caseSensitive: false);
         final dm = durRe.firstMatch(rest);
         if (dm != null) {
-          final h2 = int.parse(dm.group(1)!);
-          final min2 = int.parse((dm.group(2) == null || dm.group(2)!.isEmpty) ? '0' : dm.group(2)!);
+          var h2 = int.parse(dm.group(1)!);
+          var min2 = int.parse((dm.group(3) == null || dm.group(3)!.isEmpty) ? (dm.group(2) ?? '0') : dm.group(3)!);
+          if (dm.group(4) != null) {
+            final isPm = RegExp(r'p', caseSensitive: false).hasMatch(dm.group(4)!);
+            h2 = h2 % 12 + (isPm ? 12 : 0);
+          }
           if (h2 * 60 + min2 > start) end = h2 * 60 + min2;
         }
         text = text.replaceFirst(m.group(0)!, '');
         if (end != null) text = text.replaceFirst(dm!.group(0)!, '');
       }
     } else {
-      // 3) moment de la journée : « demain matin », « ce soir », « vendredi après-midi »
+      // 3) moment de la journée : « demain matin », « ce soir », « vendredi après-midi » / « tomorrow morning », « tonight »…
       final momentWords = <String, int>{
-        'matinee': 9 * 60, 'matin': 9 * 60,
-        'midi': 12 * 60,
-        'apres-midi': 15 * 60, 'aprem': 15 * 60, 'après-midi': 15 * 60,
-        'soiree': 19 * 60, 'soir': 19 * 60,
-        'nuit': 22 * 60,
+        'matinee': 9 * 60, 'matin': 9 * 60, 'morning': 9 * 60,
+        'midi': 12 * 60, 'noon': 12 * 60, 'midday': 12 * 60,
+        'apres-midi': 15 * 60, 'aprem': 15 * 60, 'après-midi': 15 * 60, 'afternoon': 15 * 60,
+        'soiree': 19 * 60, 'soir': 19 * 60, 'evening': 19 * 60, 'tonight': 19 * 60,
+        'nuit': 22 * 60, 'night': 22 * 60,
       };
       for (final e in momentWords.entries) {
         if (RegExp('\\b${e.key}\\b').hasMatch(lower)) {
-          start = e.value;
+          if (start == null) start = e.value; // ne pas écraser une plage déjà trouvée
           text = text.replaceFirst(RegExp(e.key, caseSensitive: false), '');
           break;
+        }
+      }
+    }
+    // 3b) durée combinée « 2h30 » / « 1h45 » / « 2 hours 30 min » dans le texte restant (après l'heure)
+    if (durMin == null) {
+      final combRe = RegExp(r'(\d{1,2})\s*(?:h|hours?|hrs?)\s*(\d{1,2})\s*(?:min|minutes?|mins?)?', caseSensitive: false);
+      final cm = combRe.firstMatch(text);
+      if (cm != null && cm.group(2) != null && cm.group(2)!.isNotEmpty) {
+        final v = int.parse(cm.group(1)!) * 60 + int.parse(cm.group(2)!);
+        if (v > 0 && v <= 12 * 60) {
+          durMin = v;
+          text = text.replaceFirst(cm.group(0)!, '');
         }
       }
     }
     // 4) applique la durée « pendant X » si aucune fin trouvée
     if (start != null && end == null && durMin != null) {
       end = start + durMin;
+    }
+    // « dans 3h » / « in 3 hours » → aujourd'hui à maintenant + X (si aucune heure donnée)
+    if (start == null) {
+      final relH = RegExp(r'\b(?:dans|in)\s*(\d{1,3})\s*(?:h|heure|heures|hour|hours)', caseSensitive: false).firstMatch(lower);
+      if (relH != null) {
+        final add = int.parse(relH.group(1)!) * 60;
+        final nowMin = now.hour * 60 + now.minute + add;
+        if (nowMin < 24 * 60) {
+          start = nowMin;
+          if (durMin != null) end = nowMin + durMin;
+          text = text.replaceFirst(relH.group(0)!, '');
+        }
+      }
     }
 
     // --- priorité ---
@@ -163,22 +300,35 @@ PlannerEvent? parseLocal(String input) {
         break;
       }
     }
+    // tag #nom → catégorie existante correspondante (ex. « #pro »)
+    final tagRe = RegExp(r'#(\w+)', caseSensitive: false);
+    final tm = tagRe.firstMatch(text);
+    if (tm != null) {
+      final tagName = tm.group(1)!;
+      for (final cat in store.categories) {
+        if (normText(cat.name) == normText(tagName)) {
+          categoryId = cat.id;
+          break;
+        }
+      }
+      text = text.replaceFirst(tm.group(0)!, ''); // le tag est toujours retiré du titre
+    }
     // catégorisation auto par mots-clés (Travail profond / Admin / Perso…) :
     // on mappe sur les catégories existantes (Pro, Perso, Famille, Santé, Loisirs, Divers…)
     categoryId ??= guessCategoryId(text, store.categories);
 
-    // --- intention « trouver un créneau » : « créneau pour sport 1h », « dispo pour un appel de 30 min » ---
-    if (RegExp(r'cr[ée]neau|trouver|disponib|libre').hasMatch(lower)) {
+    // --- intention « trouver un créneau » : « créneau pour sport 1h », « dispo pour un appel de 30 min » / « slot for sport 1h », « find time for a call » ---
+    if (RegExp(r'cr[ée]neau|trouver|disponib|libre|slot|find time|available').hasMatch(lower)) {
       var slotDur = durMin ?? 60;
-      final slotDurRe = RegExp(r'(\d{1,3})\s*(h|heure|heures|min|minute|minutes)s?', caseSensitive: false);
+      final slotDurRe = RegExp(r'(\d{1,3})\s*(h|hr|hrs|heure|heures|hour|hours|min|mins|minute|minutes)s?', caseSensitive: false);
       final sm = slotDurRe.firstMatch(text);
       if (sm != null) {
         final n = int.parse(sm.group(1)!);
         slotDur = sm.group(2)!.toLowerCase().startsWith('h') ? n * 60 : n;
         text = text.replaceFirst(sm.group(0)!, '');
       }
-      // nettoie les mots de l'intention
-      text = text.replaceAll(RegExp(r'cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*', caseSensitive: false), ' ');
+      // nettoie les mots de l'intention (FR + EN)
+      text = text.replaceAll(RegExp(r'cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*|slot|for|find|time|available|book', caseSensitive: false), ' ');
       final slots = findFreeSlots(
         events: store.visibleEvents,
         from: appNow(),
@@ -205,22 +355,50 @@ PlannerEvent? parseLocal(String input) {
     }
 
     // --- récurrence : « tous les jours », « chaque semaine », « tous les lundis », « mensuel »… ---
+    // --- récurrence : « tous les jours », « chaque semaine », « tous les lundis », « mensuel »… / « every day », « weekly », « every monday », « monthly »…
     var recurrence = const Recurrence();
-    if (RegExp(r'quotidien|tous les jours|chaque jour').hasMatch(lower)) {
+    if (pendingWeekdays.isNotEmpty) recurrence = Recurrence(freq: RecurrenceFreq.weekly, weekdays: pendingWeekdays);
+    final everyN = RegExp(r'(?:tous les|every)\s*(\d{1,2})\s*(?:jours|days)', caseSensitive: false).firstMatch(lower);
+    if (everyN != null) {
+      recurrence = Recurrence(freq: RecurrenceFreq.daily, interval: int.parse(everyN.group(1)!).clamp(1, 30));
+      text = text.replaceFirst(everyN.group(0)!, '');
+    } else if (RegExp(r'quotidien|tous les jours|chaque jour|every day|daily').hasMatch(lower)) {
       recurrence = const Recurrence(freq: RecurrenceFreq.daily);
-      text = text.replaceAll(RegExp(r'quotidien|tous les jours|chaque jour', caseSensitive: false), ' ');
-    } else if (RegExp(r'mensuel|tous les mois|chaque mois').hasMatch(lower)) {
+      text = text.replaceAll(RegExp(r'quotidien|tous les jours|chaque jour|every day|daily', caseSensitive: false), ' ');
+    } else if (RegExp(r'mensuel|tous les mois|chaque mois|monthly|every month').hasMatch(lower)) {
       recurrence = Recurrence(freq: RecurrenceFreq.monthly, monthDay: date.day);
-      text = text.replaceAll(RegExp(r'mensuel|tous les mois|chaque mois', caseSensitive: false), ' ');
-    } else if (RegExp(r'hebdo|toutes? les semaines|chaque semaine').hasMatch(lower)) {
+      text = text.replaceAll(RegExp(r'mensuel|tous les mois|chaque mois|monthly|every month', caseSensitive: false), ' ');
+    } else if (RegExp(r'hebdo|toutes? les semaines|chaque semaine|weekly|every week').hasMatch(lower)) {
       recurrence = const Recurrence(freq: RecurrenceFreq.weekly);
-      text = text.replaceAll(RegExp(r'hebdo|toutes? les semaines|chaque semaine', caseSensitive: false), ' ');
+      text = text.replaceAll(RegExp(r'hebdo|toutes? les semaines|chaque semaine|weekly|every week', caseSensitive: false), ' ');
+    } else if (RegExp(r'(lun|mon|mar|tue|mer|wed|jeu|thu|ven|fri|sam|sun|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s*(?:au|to|-)\s*(lun|mon|mar|tue|mer|wed|jeu|thu|ven|fri|sam|sun|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)', caseSensitive: false).hasMatch(lower)) {
+      // « lundi au vendredi » / « monday to friday » → tous les jours de la plage
+      final rangeRe = RegExp(r'(\w+)\s*(?:au|to|-)\s*(\w+)', caseSensitive: false);
+      final rm = rangeRe.firstMatch(text);
+      if (rm != null) {
+        int? wd(String w) {
+          for (final e in dayWords.entries) {
+            if (w.startsWith(e.key)) return e.value;
+          }
+          return null;
+        }
+        final a = wd(RegExp(r'\w+').firstMatch(rm.group(1)!)?.group(0) ?? '');
+        final b = wd(RegExp(r'\w+').firstMatch(rm.group(2)!)?.group(0) ?? '');
+        if (a != null && b != null) {
+          final lo = a < b ? a : b, hi = a < b ? b : a;
+          recurrence = Recurrence(freq: RecurrenceFreq.weekly, weekdays: [for (var i = lo; i <= hi; i++) i]);
+          text = text.replaceFirst(rm.group(0)!, '');
+        }
+      }
+    } else if (RegExp(r'jour[s]? ouvr|weekday').hasMatch(lower)) {
+      recurrence = const Recurrence(freq: RecurrenceFreq.weekly, weekdays: [1, 2, 3, 4, 5]);
+      text = text.replaceAll(RegExp(r'jour[s]? ouvr\w*|weekdays?', caseSensitive: false), ' ');
     } else {
       // « tous les lundis » / « chaque mardi » / « les vendredis » → hebdo ce jour-là
       for (final e in dayWords.entries) {
-        if (RegExp('(tous les|chaque|les)\\s*${e.key}s?\\b').hasMatch(lower)) {
+        if (RegExp('(tous les|chaque|les|every)\\s*${e.key}s?\\b').hasMatch(lower)) {
           recurrence = Recurrence(freq: RecurrenceFreq.weekly, weekdays: [e.value]);
-          text = text.replaceFirst(RegExp('(tous les|chaque|les)\\s*${e.key}s?', caseSensitive: false), ' ');
+          text = text.replaceFirst(RegExp('(tous les|chaque|les|every)\\s*${e.key}s?', caseSensitive: false), ' ');
           break;
         }
       }
@@ -228,6 +406,7 @@ PlannerEvent? parseLocal(String input) {
 
     // --- nettoyage du titre ---
     text = text
+        .replaceAll(RegExp(r'#\w+'), '') // tags restants
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceAll(RegExp(r'^[-–—,:; ]+|[-–—,:; ]+$'), '')
         .trim();
@@ -263,7 +442,7 @@ PlannerEvent? parseLocal(String input) {
 /// Découpe une saisie multi-tâches (« courses, médecin 15 h et projet 2 h »)
 /// en plusieurs entrées parsables individuellement (séparateurs : et, puis, , ;).
 List<String> splitMulti(String input) => input
-    .split(RegExp(r'\s+(?:et|puis)\s+|[,;]\s*', caseSensitive: false))
+    .split(RegExp(r'\s+(?:et|puis|and)\s+|[,;]\s*', caseSensitive: false))
     .map((p) => p.trim())
     .where((p) => p.isNotEmpty && p.length > 1)
     .toList();

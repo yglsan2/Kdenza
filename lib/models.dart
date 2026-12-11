@@ -170,6 +170,7 @@ class PlannerEvent {
     this.attachments = const [], // pièces jointes (chemins photo/fichier : 📷 caméra, 🖼️ galerie, 📄 fichier)
     this.videoLink, // lien visio (Meet/Zoom/Teams) : bouton « Rejoindre » sur le bloc
     this.bufferAfter = false, // true = bloquer 10 min de tampon après l'appel visio
+    this.externalSource, // id du calendrier externe (sync ICS live)
   });
 
   final String id;
@@ -192,6 +193,7 @@ class PlannerEvent {
   final List<String> attachments; // pièces jointes (chemins locaux : 📷 photo, 🖼️ image, 📄 fichier)
   final String? videoLink; // lien visio (Meet/Zoom/Teams)
   final bool bufferAfter; // tampon de 10 min après un appel visio
+  final String? externalSource; // calendrier externe d'origine (sync ICS live)
 
   bool get isTask => startMinutes == null;
 
@@ -225,6 +227,7 @@ class PlannerEvent {
     List<String>? attachments,
     String? videoLink,
     bool? bufferAfter,
+    String? externalSource,
   }) =>
       PlannerEvent(
         id: id ?? this.id,
@@ -247,6 +250,7 @@ class PlannerEvent {
         attachments: attachments ?? this.attachments,
         videoLink: videoLink ?? this.videoLink,
         bufferAfter: bufferAfter ?? this.bufferAfter,
+        externalSource: externalSource ?? this.externalSource,
       );
 
   Map<String, dynamic> toJson() => {
@@ -270,6 +274,7 @@ class PlannerEvent {
         'attachments': attachments,
         'videoLink': videoLink,
         'bufferAfter': bufferAfter,
+        'externalSource': externalSource,
       };
 
   factory PlannerEvent.fromJson(Map<String, dynamic> j) {
@@ -300,6 +305,7 @@ class PlannerEvent {
         // tolérant : lien visio / tampon ajoutés après coup → null/false
         videoLink: j['videoLink'] as String?,
         bufferAfter: j['bufferAfter'] as bool? ?? false,
+        externalSource: j['externalSource'] as String?,
       );
   }
 }
@@ -509,6 +515,26 @@ class DragPayload {
 /// -> nouvelles (1=Informatique, 2=Musique & artistes, 3=Tous).
 int clampInfoPackMigrated(int v) => switch (v) { 1 || 2 || 3 => 1, 4 => 3, 5 => 2, _ => v.clamp(0, 3) };
 
+/// Calendrier externe synchronisé en live via son URL .ics (Google / Outlook / Apple…).
+class ExternalCalendar {
+  const ExternalCalendar({required this.id, required this.name, required this.url, this.color = 0xFF64B5F6, this.enabled = true});
+  final String id;
+  final String name;
+  final String url; // URL .ics (adresse privée du calendrier)
+  final int color;
+  final bool enabled;
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'url': url, 'color': color, 'enabled': enabled};
+  factory ExternalCalendar.fromJson(Map<String, dynamic> j) => ExternalCalendar(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        url: j['url'] as String,
+        color: (j['color'] as num?)?.toInt() ?? 0xFF64B5F6,
+        enabled: j['enabled'] as bool? ?? true,
+      );
+  ExternalCalendar copyWith({String? name, String? url, int? color, bool? enabled}) => ExternalCalendar(
+        id: id, name: name ?? this.name, url: url ?? this.url, color: color ?? this.color, enabled: enabled ?? this.enabled);
+}
+
 class PlannerSettings {
   const PlannerSettings({
     this.startOfWeek = 1, // 1 = lundi, 7 = dimanche
@@ -528,6 +554,8 @@ class PlannerSettings {
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (par défaut)
     this.gridStartHour = 8, // grille time-blocking : de 8 h…
     this.gridEndHour = 24, // …à 0 h (24)
+    this.externalCalendars = const [], // calendriers externes synchronisés en live (ICS)
+    this.extSyncAuto = true, // sync auto périodique des calendriers externes
     this.endOfWeek = 7, // dernier jour de la semaine (7 = dimanche ; auto = veille du 1er jour)
     this.darkMode = true, // thème sombre noir/violet par défaut par défaut
     this.region = 'France métropolitaine',
@@ -606,6 +634,8 @@ class PlannerSettings {
   final bool weekBlockMode;
   final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
   final int gridEndHour; // heure de fin de la grille (24 = minuit)
+  final List<ExternalCalendar> externalCalendars;
+  final bool extSyncAuto;
   final int endOfWeek; // dernier jour de la semaine (auto = veille du premier jour)
   final String region; // région française (métropole + outre-mer)
   final bool adaptiveText; // texte vertical si le bloc est trop étroit
@@ -702,6 +732,8 @@ class PlannerSettings {
     bool? weekBlockMode,
     int? gridStartHour,
     int? gridEndHour,
+    List<ExternalCalendar>? externalCalendars,
+    bool? extSyncAuto,
     int? endOfWeek,
     String? region,
     bool? adaptiveText,
@@ -776,6 +808,8 @@ class PlannerSettings {
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
         gridStartHour: gridStartHour ?? this.gridStartHour,
         gridEndHour: gridEndHour ?? this.gridEndHour,
+        externalCalendars: externalCalendars ?? this.externalCalendars,
+        extSyncAuto: extSyncAuto ?? this.extSyncAuto,
         endOfWeek: endOfWeek ?? this.endOfWeek,
         region: region ?? this.region,
         adaptiveText: adaptiveText ?? this.adaptiveText,
@@ -857,6 +891,8 @@ class PlannerSettings {
         'weekBlockMode': weekBlockMode,
         'gridStartHour': gridStartHour,
         'gridEndHour': gridEndHour,
+        'externalCalendars': externalCalendars.map((e) => e.toJson()).toList(),
+        'extSyncAuto': extSyncAuto,
         'endOfWeek': endOfWeek,
         'region': region,
         'adaptiveText': adaptiveText,
@@ -911,7 +947,7 @@ class PlannerSettings {
         'clockOffsetMinutes': clockOffsetMinutes,
         'timeZoneName': timeZoneName,
         'autoTimezone': autoTimezone,
-        'settingsVersion': 21,
+        'settingsVersion': 22,
       };
 
   factory PlannerSettings.fromJson(Map<String, dynamic> j) {
@@ -937,6 +973,8 @@ class PlannerSettings {
             : true, // migrations v2/v4/v5/v7 : la grille time-blocking (par défaut) est la vue par défaut
         gridStartHour: (j['gridStartHour'] as int?) ?? 8, // grille 8 h → 0 h par défaut
         gridEndHour: (j['gridEndHour'] as int?) ?? 24,
+        externalCalendars: ((j['externalCalendars'] as List?) ?? const []).map((e) => ExternalCalendar.fromJson(e as Map<String, dynamic>)).toList(),
+        extSyncAuto: j['extSyncAuto'] as bool? ?? true,
         endOfWeek: (j['endOfWeek'] as int?) ?? 7,
         region: (j['region'] as String?) ?? 'France métropolitaine',
         adaptiveText: j['adaptiveText'] as bool? ?? true,

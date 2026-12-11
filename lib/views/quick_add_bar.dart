@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../assistant/assistant.dart';
+import '../assistant/parser.dart';
 import '../assistant/ai_client.dart';
 import '../models.dart';
 import '../store.dart';
@@ -22,10 +24,44 @@ class _QuickAddBarState extends State<QuickAddBar> {
   final _focus = FocusNode();
   bool _busy = false;
   bool _listening = false;
+  String _preview = ''; // aperçu du parsing local en direct
   final stt.SpeechToText _stt = stt.SpeechToText();
 
   @override
+  void initState() {
+    super.initState();
+    _ctrl.addListener(_updatePreview);
+  }
+
+  /// Aperçu en direct : ce que le parseur LOCAL a compris (jour, heure, durée, catégorie).
+  void _updatePreview() {
+    final t = _ctrl.text.trim();
+    if (t.length < 3) {
+      if (_preview.isNotEmpty) setState(() => _preview = '');
+      return;
+    }
+    final ev = parseLocal(t);
+    if (ev == null) {
+      if (_preview.isNotEmpty) setState(() => _preview = '');
+      return;
+    }
+    final parts = <String>[];
+    parts.add(DateFormat('E d MMM', gLocale).format(ev.date));
+    if (ev.startMinutes != null) {
+      parts.add(fmtMinutes(ev.startMinutes!, store.settings.use24hEffective) +
+          (ev.endMinutes != null ? '–${fmtMinutes(ev.endMinutes!, store.settings.use24hEffective)}' : ''));
+    }
+    if (ev.recurrence.freq != RecurrenceFreq.none) parts.add(T('récurrent'));
+    if (ev.priority > 0) parts.add(T('prioritaire'));
+    final cat = store.categories.where((c2) => c2.id == ev.categoryId).firstOrNull;
+    if (cat != null) parts.add(T(cat.name));
+    final p = parts.join(' · ');
+    if (p != _preview) setState(() => _preview = p);
+  }
+
+  @override
   void dispose() {
+    _ctrl.removeListener(_updatePreview);
     _ctrl.dispose();
     _focus.dispose();
     super.dispose();
@@ -115,7 +151,11 @@ class _QuickAddBarState extends State<QuickAddBar> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+        Row(
         children: [
           Expanded(
             child: TextField(
@@ -147,6 +187,14 @@ class _QuickAddBarState extends State<QuickAddBar> {
             tooltip: T('Dictée vocale (« mardi entretien 14h » → bloc créé, 100 % local)'),
             icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? Colors.redAccent : null),
             onPressed: _voiceInput,
+          ),
+        ],
+      ),
+        // ✨ aperçu en direct du parsing local (ce que l'app a compris)
+        if (_preview.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 10, top: 1),
+            child: Text('✨ $_preview', style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
