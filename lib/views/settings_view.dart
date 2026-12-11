@@ -29,6 +29,7 @@ import '../store.dart';
 import '../sync/sync_service.dart';
 import '../ics/ics.dart';
 import '../sync/share_service.dart';
+import '../sync/dispo.dart';
 import '../integrations/dev_api.dart';
 import '../integrations/dev_api2.dart';
 import '../integrations/dev_sync.dart';
@@ -1634,6 +1635,45 @@ class _ShareSectionState extends State<_ShareSection> {
                   _refresh();
                 }
               },
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(
+              key: const ValueKey('share_dispo'),
+              icon: const Icon(Icons.event_available, size: 16),
+              label: Text(T('Partager mes dispos (lien + créneaux)')),
+              onPressed: () => Safe.runAsync('share.dispo', () async {
+                final code = await createAvailabilityShare(label: _label.text.trim());
+                if (code != null && mounted) {
+                  await showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(T('Lien de disponibilité créé ✓')),
+                      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        SelectableText(code, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: 2)),
+                        const SizedBox(height: 8),
+                        Text(T('Vos invités voient votre planning en lecture seule, avec vos prochains trous libres proposés en commentaire.'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      ]),
+                      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('OK')))],
+                    ),
+                  );
+                  _refresh();
+                } else if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Hors ligne — réessaie plus tard'))));
+                }
+              }, context: context),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('share_poll'),
+              icon: const Icon(Icons.how_to_vote, size: 16),
+              label: Text(T('Sonder un créneau (3 dispos)')),
+              onPressed: () => Safe.runAsync('share.poll', () async {
+                final ok = await postPoll(_label.text.trim().isEmpty ? T('Quel créneau vous convient ?') : _label.text.trim());
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? T('Sondage posté ✓ — les invités votent « +A », « +B »…') : T('Aucun trou libre à proposer'))));
+                }
+              }, context: context),
             ),
           ]),
           for (final c in _myCodes)

@@ -167,4 +167,18 @@ M = {
     'Identifiant CalDAV': 'CalDAV username',
     'Mot de passe / mot de passe d’appli': 'Password / app password',
     'sync CalDAV : ': 'CalDAV sync: ',
+    # dispos partageables + sondage
+    'Mes prochaines disponibilités :': 'My next available slots:',
+    'Disponibilités de ': 'Availability of ',
+    'Sondage': 'Poll',
+    'Votez en répondant « +A », « +B »…': 'Vote by replying “+A”, “+B”…',
+    'Partager mes dispos (lien + créneaux)': 'Share my availability (link + slots)',
+    'Sonder un créneau (3 dispos)': 'Poll a slot (3 options)',
+    'Lien de disponibilité créé ✓': 'Availability link created ✓',
+    'Vos invités voient votre planning en lecture seule, avec vos prochains trous libres proposés en commentaire.': 'Your guests see your planning read-only, with your next free slots proposed as a comment.',
+    'Quel créneau vous convient ?': 'Which slot works for you?',
+    'Sondage posté ✓ — les invités votent « +A », « +B »…': 'Poll posted ✓ — guests vote “+A”, “+B”…',
+    'Aucun trou libre à proposer': 'No free slot to propose',
+    'Hors ligne — réessaie plus tard': 'Offline — try again later',
+    'Mes disponibilités': 'My availability',
 }
