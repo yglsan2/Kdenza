@@ -1522,6 +1522,36 @@ class _EventDetailSheet extends StatelessWidget {
                         ]),
                       );
                     }),
+                    // ---- chrono (time tracking : temps réel cumulé par bloc) ----
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(spacing: 8, runSpacing: 8, children: [
+                        OutlinedButton.icon(
+                          key: const ValueKey('chrono_toggle'),
+                          icon: Icon(store.chronoRunning(e.id) ? Icons.stop_circle_outlined : Icons.play_circle_outline, size: 18),
+                          label: Text(store.chronoRunning(e.id) ? T('Arrêter le chrono') : T('Démarrer le chrono')),
+                          onPressed: () {
+                            SoundService.instance.playUi('click');
+                            if (store.chronoRunning(e.id)) {
+                              final mins = store.stopChrono(e.id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                  content: Text('⏱ +$mins${T(' min enregistrée(s) — cumul : ')}${store.actualMinutesOf(e)}${T(' min')}'),
+                                  duration: const Duration(seconds: 2),
+                                ));
+                              }
+                            } else {
+                              store.startChrono(e.id);
+                            }
+                          },
+                        ),
+                        if (store.actualMinutesOf(e) > 0)
+                          Chip(
+                            avatar: const Icon(Icons.timer_outlined, size: 16),
+                            label: Text('${T('Temps réel cumulé : ')}${store.actualMinutesOf(e)}${T(' min')}'),
+                          ),
+                      ]),
+                    ),
                     // ---- note ----
                     if (e.note.trim().isNotEmpty) ...[
                       const SizedBox(height: 12),

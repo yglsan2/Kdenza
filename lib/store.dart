@@ -137,6 +137,12 @@ class PlannerStore extends ChangeNotifier {
   /// chaque [syncExternalCalendars], tagués externalSource = id du calendrier.
   final List<PlannerEvent> externalEvents = [];
 
+  /// Time tracking : temps réel chronométré par événement (eventId -> minutes
+  /// cumulées), persisté. Le chrono EN COURS vit en mémoire vive seulement
+  /// ([runningChrono]) : à la fermeture de l'app il est simplement abandonné.
+  final Map<String, int> timeLogs = {};
+  final Map<String, DateTime> runningChrono = {};
+
   /// Événements du planning actif (profil « moi » ou « invité ») + événements
   /// des calendriers externes synchronisés (dédoublonnés contre les locaux de
   /// même id, ex. importés à la main avant la synchro live).
@@ -255,6 +261,36 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
+  // ---------------------------------------------------------------- time tracking
+
+  /// Démarre le chrono d'un événement (mémoire vive ; un seul chrono par eventId).
+  void startChrono(String eventId) {
+    runningChrono[eventId] = appNowFor(settings);
+    notifyListeners();
+    log.info('chrono démarré pour $eventId');
+  }
+
+  /// Arrête le chrono d'un événement et cumule les minutes écoulées dans
+  /// [timeLogs] (persisté). Retourne les minutes ajoutées (0 si pas de chrono).
+  int stopChrono(String eventId) {
+    final start = runningChrono.remove(eventId);
+    if (start == null) return 0;
+    final mins = appNowFor(settings).difference(start).inMinutes;
+    if (mins > 0) {
+      timeLogs[eventId] = (timeLogs[eventId] ?? 0) + mins;
+      _save();
+    }
+    notifyListeners();
+    log.info('chrono arrêté pour $eventId : +$mins min (cumul ${timeLogs[eventId] ?? 0} min)');
+    return mins;
+  }
+
+  /// Le chrono tourne-t-il pour cet événement ?
+  bool chronoRunning(String eventId) => runningChrono.containsKey(eventId);
+
+  /// Minutes réellement chronométrées au total pour cet événement.
+  int actualMinutesOf(PlannerEvent e) => timeLogs[e.id] ?? 0;
+
   static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
   PlannerSettings settings = const PlannerSettings();
   bool loaded = false;
@@ -351,6 +387,9 @@ class PlannerStore extends ChangeNotifier {
         externalEvents
           ..clear()
           ..addAll(((j['externalEvents'] as List?) ?? const []).map((e) => PlannerEvent.fromJson(e as Map<String, dynamic>)));
+        timeLogs
+          ..clear()
+          ..addAll((j['timeLogs'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, (v as num).toInt())));
       }
     } on FormatException catch (e, st) {
       // JSON corrompu : log + on repart sur des données vierges
@@ -430,6 +469,7 @@ class PlannerStore extends ChangeNotifier {
           'userProducts': userProducts.map((p) => p.toJson()).toList(),
           'listTemplates': listTemplates.map((t) => t.toJson()).toList(),
           'externalEvents': externalEvents.map((e) => e.toJson()).toList(),
+          'timeLogs': timeLogs,
         }),
       );
       log.debug('save: ${events.length}${T(' événements écrits')}');

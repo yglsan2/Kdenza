@@ -1,5 +1,6 @@
 import '../palette.dart';
 import 'package:flutter/material.dart'; // ré-exporte aussi Feedback.forLongPress
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -411,7 +412,7 @@ class _EventBlockState extends State<_EventBlock> {
       right: 2.5,
       height: height,
       child: Tooltip(
-        message: T('Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical · redimensionner : poignée du bas'),
+        message: T('Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical ou poignée du haut (glisser vers un autre jour) · redimensionner : poignée du bas'),
         child: GestureDetector(
         // drag vertical du corps = déplacer le bloc dans la journée
         onVerticalDragUpdate: (d) => setState(() => _dragDelta += d.delta.dy),
@@ -510,6 +511,43 @@ class _EventBlockState extends State<_EventBlock> {
                                 ),
                               ),
                             ),
+                ),
+                // poignée haute = déplacer le bloc vers un autre jour / créneau (glisser-déposer)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 12,
+                  child: LongPressDraggable<DragPayload>(
+                    data: DragPayload(e),
+                    onDragStarted: () => HapticFeedback.selectionClick(),
+                    feedback: Material(
+                      color: Colors.transparent,
+                      elevation: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(8)),
+                        child: Text(
+                          '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)} · ${_hm(context, start)}–${_hm(context, end)}',
+                          style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    childWhenDragging: Container(
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: color, width: 1),
+                      ),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.30),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                      ),
+                      child: const Center(child: Icon(Icons.drag_indicator, size: 11, color: Colors.white)),
+                    ),
+                  ),
                 ),
                 // poignée basse = étirer (redimensionner la durée)
                 Positioned(

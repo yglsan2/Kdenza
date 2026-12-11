@@ -110,4 +110,12 @@ M = {
     ' événement(s) synchronisé(s) ✓': ' event(s) synced ✓',
     'sync ICS : ': 'ICS sync: ',
     ' événement(s) externes au total': ' external event(s) in total',
+    # poignée de déplacement des blocs
+    'Tap = éditer ou ajouter un bloc partagé · double-tap = zoom fiche · appui long = éditer · déplacer : geste vertical ou poignée du haut (glisser vers un autre jour) · redimensionner : poignée du bas': 'Tap = edit or add a shared block · double-tap = zoom card · long-press = edit · move: vertical drag or top handle (drag to another day) · resize: bottom handle',
+    # time tracking (chrono par bloc)
+    'Démarrer le chrono': 'Start timer',
+    'Arrêter le chrono': 'Stop timer',
+    ' min enregistrée(s) — cumul : ': ' min logged — total: ',
+    ' min': ' min',
+    'Temps réel cumulé : ': 'Total tracked time: ',
 }
