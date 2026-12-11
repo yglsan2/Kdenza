@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../log.dart';
 import '../store.dart';
 import 'dev_api.dart';
+import 'dev_api2.dart';
 import '../i18n.dart';
 
 /// Parmi les ids de tâches locales, ceux qui sont des tickets dev (gh-…/lin-…)
@@ -22,9 +23,20 @@ import '../i18n.dart';
 List<String> ticketsClosedRemotely(Iterable<String> localDevIds, List<DevTicket> openTickets) {
   final open = openTickets.map((t) => t.id).toSet();
   return localDevIds
-      .where((id) => id.startsWith('gh-') || id.startsWith('lin-'))
+      .where((id) => id.startsWith('gh-') || id.startsWith('lin-') || id.startsWith('td-') || id.startsWith('as-') || id.startsWith('jr-') || id.startsWith('no-'))
       .where((id) => !open.contains(id))
       .toList();
+}
+
+/// Vrai si au moins un token « extra » (Todoist/Asana/Jira/Notion) est renseigné.
+Future<bool> _anyExtraKey() async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    return [DevSyncService.kTodoist, DevSyncService.kAsana, DevSyncService.kJiraToken, DevSyncService.kNotionKey]
+        .any((k) => (p.getString(k) ?? '').trim().isNotEmpty);
+  } catch (_) {
+    return false;
+  }
 }
 
 class DevSyncService {
@@ -33,6 +45,13 @@ class DevSyncService {
 
   static const _kGh = 'kdanza_github_pat';
   static const _kLin = 'kdanza_linear_key';
+  static const kTodoist = 'kdanza_todoist_token';
+  static const kAsana = 'kdanza_asana_pat';
+  static const kJiraDomain = 'kdanza_jira_domain';
+  static const kJiraEmail = 'kdanza_jira_email';
+  static const kJiraToken = 'kdanza_jira_token';
+  static const kNotionKey = 'kdanza_notion_key';
+  static const kNotionDb = 'kdanza_notion_db';
   static const Duration pollInterval = Duration(minutes: 5);
 
   Timer? _timer;
@@ -48,7 +67,7 @@ class DevSyncService {
       gh = p.getString(_kGh);
       lin = p.getString(_kLin);
     } catch (_) {}
-    if (!devConfigured(gh, lin)) {
+    if (!devConfigured(gh, lin) && !await _anyExtraKey()) {
       log.info('devsync: aucun token → auto-cochage désactivé');
       return;
     }
@@ -69,9 +88,17 @@ class DevSyncService {
     _busy = true;
     try {
       final p = await SharedPreferences.getInstance();
-      final gh = effectiveGithubPat(p.getString(_kGh));
-      final lin = effectiveLinearKey(p.getString(_kLin));
-      final open = [...await fetchGithubAssigned(gh), ...await fetchLinearAssigned(lin)];
+      final open = await fetchAllDevTickets(
+        gh: p.getString(_kGh),
+        lin: p.getString(_kLin),
+        todoist: p.getString(kTodoist),
+        asana: p.getString(kAsana),
+        jiraDomain: p.getString(kJiraDomain),
+        jiraEmail: p.getString(kJiraEmail),
+        jiraToken: p.getString(kJiraToken),
+        notionKey: p.getString(kNotionKey),
+        notionDb: p.getString(kNotionDb),
+      );
       final localIds = store.events.where((e) => !e.done).map((e) => e.id);
       final closed = ticketsClosedRemotely(localIds, open);
       var n = 0;

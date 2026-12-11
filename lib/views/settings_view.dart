@@ -30,6 +30,8 @@ import '../sync/sync_service.dart';
 import '../ics/ics.dart';
 import '../sync/share_service.dart';
 import '../integrations/dev_api.dart';
+import '../integrations/dev_api2.dart';
+import '../integrations/dev_sync.dart';
 
 /// Réglages — tout est gratuit, rien n'est verrouillé (contrairement aux
 /// planners propriétaires) : thèmes de page, couleur d'accent, début de
@@ -1945,6 +1947,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
   static const _kLin = 'kdanza_linear_key';
   final _gh = TextEditingController();
   final _lin = TextEditingController();
+  final _td = TextEditingController();
+  final _as = TextEditingController();
+  final _jrDomain = TextEditingController();
+  final _jrEmail = TextEditingController();
+  final _jrToken = TextEditingController();
+  final _noKey = TextEditingController();
+  final _noDb = TextEditingController();
   String _status = '';
 
   @override
@@ -1955,6 +1964,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
         final p = await SharedPreferences.getInstance();
         _gh.text = p.getString(_kGh) ?? effectiveGithubPat(null);
         _lin.text = p.getString(_kLin) ?? effectiveLinearKey(null);
+        _td.text = p.getString(DevSyncService.kTodoist) ?? '';
+        _as.text = p.getString(DevSyncService.kAsana) ?? '';
+        _jrDomain.text = p.getString(DevSyncService.kJiraDomain) ?? '';
+        _jrEmail.text = p.getString(DevSyncService.kJiraEmail) ?? '';
+        _jrToken.text = p.getString(DevSyncService.kJiraToken) ?? '';
+        _noKey.text = p.getString(DevSyncService.kNotionKey) ?? '';
+        _noDb.text = p.getString(DevSyncService.kNotionDb) ?? '';
       } catch (_) {}
       if (mounted) setState(() {});
     }();
@@ -1964,6 +1980,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
   void dispose() {
     _gh.dispose();
     _lin.dispose();
+    _td.dispose();
+    _as.dispose();
+    _jrDomain.dispose();
+    _jrEmail.dispose();
+    _jrToken.dispose();
+    _noKey.dispose();
+    _noDb.dispose();
     super.dispose();
   }
 
@@ -1972,6 +1995,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
       final p = await SharedPreferences.getInstance();
       await p.setString(_kGh, _gh.text.trim());
       await p.setString(_kLin, _lin.text.trim());
+      await p.setString(DevSyncService.kTodoist, _td.text.trim());
+      await p.setString(DevSyncService.kAsana, _as.text.trim());
+      await p.setString(DevSyncService.kJiraDomain, _jrDomain.text.trim());
+      await p.setString(DevSyncService.kJiraEmail, _jrEmail.text.trim());
+      await p.setString(DevSyncService.kJiraToken, _jrToken.text.trim());
+      await p.setString(DevSyncService.kNotionKey, _noKey.text.trim());
+      await p.setString(DevSyncService.kNotionDb, _noDb.text.trim());
       setState(() => _status = T('Tokens enregistrés localement ✓'));
     } catch (e) {
       log.warn('dev.saveTokens', e);
@@ -1981,9 +2011,17 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
 
   Future<void> _importTickets() async {
     await Safe.runAsync('dev.import', () async {
-      final gh = await fetchGithubAssigned(effectiveGithubPat(_gh.text));
-      final lin = await fetchLinearAssigned(effectiveLinearKey(_lin.text));
-      final tickets = [...gh, ...lin];
+      final tickets = await fetchAllDevTickets(
+        gh: _gh.text,
+        lin: _lin.text,
+        todoist: _td.text,
+        asana: _as.text,
+        jiraDomain: _jrDomain.text,
+        jiraEmail: _jrEmail.text,
+        jiraToken: _jrToken.text,
+        notionKey: _noKey.text,
+        notionDb: _noDb.text,
+      );
       if (!mounted) return;
       if (tickets.isEmpty) {
         setState(() => _status = T('Aucun ticket assigné ouvert trouvé (ou tokens invalides)'));
@@ -2019,7 +2057,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
                         }
                       }),
                       title: Text('${t.emoji} ${T(t.title)}', style: const TextStyle(fontSize: 13)),
-                      subtitle: Text('${t.service == 'github' ? 'GitHub' : 'Linear'} · ${t.state}'),
+                      subtitle: Text('${t.service[0].toUpperCase()}${t.service.substring(1)} · ${t.state}'),
                     );
                   },
                 ),
@@ -2052,7 +2090,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-         Text(T('Importez vos tickets assignés (GitHub Issues/PR, Linear) directement en tâches, avec le vrai titre. Token stocké uniquement sur cet appareil.'),
+         Text(T('Importez vos tickets assignés (GitHub Issues/PR, Linear, Todoist, Asana, Jira, Notion) directement en tâches, avec le vrai titre. Tokens stockés uniquement sur cet appareil. Le bloc est coché automatiquement quand le ticket est fermé à distance.'),
           style: TextStyle(fontSize: 11, color: Colors.grey),
         ),
         const SizedBox(height: 6),
@@ -2068,6 +2106,52 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
           controller: _lin,
           obscureText: true,
           decoration:  InputDecoration(labelText: T('Clé API Linear (lin_api_…)'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_todoist'),
+          controller: _td,
+          obscureText: true,
+          decoration:  InputDecoration(labelText: T('Token API Todoist'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_asana'),
+          controller: _as,
+          obscureText: true,
+          decoration:  InputDecoration(labelText: T('Token personnel Asana (PAT)'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_jira_domain'),
+          controller: _jrDomain,
+          decoration:  InputDecoration(labelText: T('Domaine Jira (ex. ma-boite.atlassian.net)'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_jira_email'),
+          controller: _jrEmail,
+          decoration:  InputDecoration(labelText: T('E-mail Jira'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_jira_token'),
+          controller: _jrToken,
+          obscureText: true,
+          decoration:  InputDecoration(labelText: T('Token API Jira'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_notion_key'),
+          controller: _noKey,
+          obscureText: true,
+          decoration:  InputDecoration(labelText: T('Token d’intégration Notion (secret_…)'), isDense: true),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('dev_notion_db'),
+          controller: _noDb,
+          decoration:  InputDecoration(labelText: T('ID de la base Notion (tâches)'), isDense: true),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [

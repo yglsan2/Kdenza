@@ -31,7 +31,15 @@ class DevTicket {
   final String state;
   final bool isPr;
 
-  String get emoji => service == 'github' ? (isPr ? '🔀' : '🐙') : '🌀';
+  String get emoji => switch (service) {
+        'github' => isPr ? '🔀' : '🐙',
+        'linear' => '🌀',
+        'todoist' => '✅',
+        'asana' => '🔺',
+        'jira' => '🔷',
+        'notion' => '📓',
+        _ => '🎫',
+      };
 
   /// Convertit en tâche Kdenza (tâche du jour, dédoublonnée par id via le store).
   PlannerEvent toTask(DateTime day, {String owner = 'moi'}) => PlannerEvent(

@@ -151,4 +151,13 @@ M = {
     ' planifiées · ': ' planned · ',
     ' réelles · ': ' tracked · ',
     ' réunions': ' meetings',
+    # intégrations dev supplémentaires
+    'Importez vos tickets assignés (GitHub Issues/PR, Linear, Todoist, Asana, Jira, Notion) directement en tâches, avec le vrai titre. Tokens stockés uniquement sur cet appareil. Le bloc est coché automatiquement quand le ticket est fermé à distance.': 'Import your assigned tickets (GitHub Issues/PR, Linear, Todoist, Asana, Jira, Notion) straight into tasks, with the real title. Tokens stored on this device only. The block is auto-checked when the ticket is closed remotely.',
+    'Token API Todoist': 'Todoist API token',
+    'Token personnel Asana (PAT)': 'Asana personal access token (PAT)',
+    'Domaine Jira (ex. ma-boite.atlassian.net)': 'Jira domain (e.g. my-company.atlassian.net)',
+    'E-mail Jira': 'Jira email',
+    'Token API Jira': 'Jira API token',
+    'Token d’intégration Notion (secret_…)': 'Notion integration token (secret_…)',
+    'ID de la base Notion (tâches)': 'Notion database ID (tasks)',
 }
