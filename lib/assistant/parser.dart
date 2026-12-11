@@ -75,7 +75,25 @@ PlannerEvent? parseLocal(String input) {
         rangeHandled = true;
       }
     }
-    if (!rangeHandled)
+    // « lundi+1 » / « friday+2 » → le jour de la semaine, +N semaines
+    final plusRe = RegExp(r'(\w+)\+(\d{1,2})', caseSensitive: false);
+    final prm = plusRe.firstMatch(text);
+    var plusHandled = false;
+    if (prm != null) {
+      int? wd(String w) {
+        for (final e in dayWords.entries) {
+          if (w.startsWith(e.key)) return e.value;
+        }
+        return null;
+      }
+      final w = wd(RegExp(r'\w+').firstMatch(prm.group(1)!)?.group(0) ?? '');
+      if (w != null) {
+        date = addDays(nextDateForWeekday(w, now), 7 * int.parse(prm.group(2)!));
+        text = text.replaceFirst(prm.group(0)!, '');
+        plusHandled = true;
+      }
+    }
+    if (!rangeHandled && !plusHandled)
     for (final e in dayWords.entries) {
       final re = RegExp('\\b${e.key}\\b');
       if (re.hasMatch(lower)) {
@@ -106,6 +124,27 @@ PlannerEvent? parseLocal(String input) {
     if (RegExp(r'apres[- ]?demain|day after tomorrow').hasMatch(lower)) {
       date = addDays(DateTime(now.year, now.month, now.day), 2);
       text = text.replaceFirst(RegExp(r'apres[- ]?demain|day after tomorrow', caseSensitive: false), '');
+    }
+    // date ISO « 2026-12-25 » / « 25.12.2026 »
+    final isoRe = RegExp(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b|\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b');
+    final iso = isoRe.firstMatch(text);
+    if (iso != null && date == DateTime(now.year, now.month, now.day)) {
+      final y = iso.group(1) != null ? int.parse(iso.group(1)!) : int.parse(iso.group(6)!);
+      final mo = iso.group(1) != null ? int.parse(iso.group(2)!) : int.parse(iso.group(4)!);
+      final dd = iso.group(1) != null ? int.parse(iso.group(3)!) : int.parse(iso.group(5)!);
+      if (mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31) {
+        date = DateTime(y, mo, dd);
+        text = text.replaceFirst(iso.group(0)!, '');
+      }
+    }
+    // « eow » / « fin de semaine » déjà géré ; « sow » (début de semaine = lundi), « eom » (fin de mois)
+    if (RegExp(r'\bsow\b').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
+      date = nextDateForWeekday(1, now);
+      text = text.replaceFirst(RegExp(r'\bsow\b'), '');
+    }
+    if (RegExp(r'\beom\b').hasMatch(lower) && date == DateTime(now.year, now.month, now.day)) {
+      date = DateTime(now.year, now.month + 1, 0); // dernier jour du mois
+      text = text.replaceFirst(RegExp(r'\beom\b'), '');
     }
     // « le 15 » / « on the 15th » / « 15/12 » → jour du mois (ce mois-ci ou le suivant)
     if (date == DateTime(now.year, now.month, now.day)) {
@@ -280,8 +319,22 @@ PlannerEvent? parseLocal(String input) {
       }
     }
 
+    // « prévu pour vendredi » / « due tomorrow » = tâche sans heure (isTask)
+    var isTaskOnly = false;
+    if (RegExp(r'\b(pr[ée]vu|due|à faire|todo|task)\b').hasMatch(lower)) {
+      isTaskOnly = true;
+      text = text.replaceAll(RegExp(r'\b(pr[ée]vu|due|à faire|todo|task)\b', caseSensitive: false), ' ');
+    }
+    // « programmé » / « scheduled » = avec heure (rien à faire, c'est le défaut)
+
     // --- priorité ---
     var priority = 0;
+    // syntaxe p1/p2/p3 (façon gestionnaires de tâches)
+    final pRe = RegExp(r'\bp([123])\b', caseSensitive: false).firstMatch(lower);
+    if (pRe != null) {
+      priority = 3 - int.parse(pRe.group(1)!); // p1 = priorité max (2)
+      text = text.replaceFirst(pRe.group(0)!, '');
+    }
     if (lower.contains('urgent') || text.contains('!!')) {
       priority = 2;
       text = text.replaceAll(RegExp(r'urgent', caseSensitive: false), '').replaceAll('!!', '');
@@ -412,6 +465,14 @@ PlannerEvent? parseLocal(String input) {
         .trim();
     if (text.isEmpty) text = T('Nouvelle entrée');
 
+    // @personne → note « avec X » (et retiré du titre)
+    String note = '';
+    final atRe = RegExp(r'@(\w+)', caseSensitive: false);
+    final am = atRe.firstMatch(text);
+    if (am != null) {
+      note = '${T('avec ')}${am.group(1)}';
+      text = text.replaceFirst(am.group(0)!, '');
+    }
     // un emoji en début de saisie devient l'emoji de l'événement
     String? emoji;
     final (em, rest) = splitLeadingEmoji(text);
@@ -425,12 +486,13 @@ PlannerEvent? parseLocal(String input) {
       title: text,
       emoji: emoji,
       date: date,
-      startMinutes: start,
-      endMinutes: end,
+      startMinutes: isTaskOnly ? null : start, // « prévu » sans heure = tâche, pas un bloc
+      endMinutes: isTaskOnly ? null : end,
       categoryId: categoryId,
       priority: priority,
       recurrence: recurrence,
       owner: store.settings.profile,
+      note: note,
     );
     // le moteur Dart normalise toujours (aimantation, bornes, catégorie) — jamais le modèle
     return sanitizeEvent(ev, categories: store.categories);

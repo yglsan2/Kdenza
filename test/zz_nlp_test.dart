@@ -186,4 +186,47 @@ void main() {
     expect(ev!.startMinutes, 9 * 60);
     expect(ev.endMinutes, 17 * 60);
   });
+
+  test('FR : « prévu vendredi » -> tâche SANS heure (isTask)', () {
+    final ev = parseLocal('prévu vendredi courses');
+    expect(ev, isNotNull);
+    expect(ev!.date, nextWd(5));
+    expect(ev.startMinutes, isNull, reason: '« prévu » = tâche, pas un bloc horaire');
+    expect(ev.isTask, isTrue);
+  });
+
+  test('EN : « due tomorrow » -> tâche sans heure demain', () {
+    final ev = parseLocal('due tomorrow send report');
+    expect(ev, isNotNull);
+    expect(ev!.date, today().add(const Duration(days: 1)));
+    expect(ev.startMinutes, isNull);
+  });
+
+  test('EN : « dentist friday 3pm p1 » -> priorité max', () {
+    final ev = parseLocal('dentist friday 3pm p1');
+    expect(ev, isNotNull);
+    expect(ev!.priority, 2);
+    expect(ev.startMinutes, 15 * 60);
+  });
+
+  test('FR : « réunion @sarah mardi 10h » -> note « avec sarah »', () {
+    final ev = parseLocal('réunion @sarah mardi 10h');
+    expect(ev, isNotNull);
+    expect(ev!.note, contains('sarah'));
+    expect(ev.title, isNot(contains('@sarah')));
+  });
+
+  test('date ISO : « 2026-12-25 10h »', () {
+    final ev = parseLocal('noël 2026-12-25 10h');
+    expect(ev, isNotNull);
+    expect(ev!.date, DateTime(2026, 12, 25));
+    expect(ev.startMinutes, 10 * 60);
+  });
+
+  test('« eom » -> dernier jour du mois ; « lundi+1 » -> lundi dans 1 semaine', () {
+    final now = DateTime.now();
+    final eom = DateTime(now.year, now.month + 1, 0);
+    expect(parseLocal('paye eom')!.date, eom);
+    expect(parseLocal('sport lundi+1')!.date, nextWd(1).add(const Duration(days: 7)));
+  });
 }

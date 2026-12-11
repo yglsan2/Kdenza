@@ -1454,6 +1454,7 @@ const Map<String, String> enLiteralsD = {
   'audio ignoré (test)': 'audio ignored (test)',
   'aujourd’hui': 'today',
   'avant': 'before',
+  'avec ': 'with ',
   'bilan du mois en cours': 'current month overview',
   'blanc chaud + violet profond': 'warm white + deep purple',
   'bleu acier + ardoise': 'steel blue + slate',

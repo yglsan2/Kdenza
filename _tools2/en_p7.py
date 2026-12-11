@@ -93,4 +93,5 @@ M = {
     'Aucun trou libre sur les 7 prochains jours': 'No free slot in the next 7 days',
     'récurrent': 'recurring',
     'prioritaire': 'priority',
+    'avec ': 'with ',
 }
