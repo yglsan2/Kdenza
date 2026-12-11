@@ -267,6 +267,91 @@ class PlannerStore extends ChangeNotifier {
     }
   }
 
+  // ---------------------------------------------------------------- tampons & conflits
+
+  String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[àâä]'), 'a').replaceAll(RegExp(r'[éèêë]'), 'e').replaceAll(RegExp(r'[îï]'), 'i').replaceAll(RegExp(r'[ôö]'), 'o').replaceAll(RegExp(r'[ùûü]'), 'u').replaceAll(RegExp(r'[ç]'), 'c');
+
+  /// Tampon (minutes) à ajouter APRÈS un bloc pour les calculs d'occupation :
+  /// tampon visio manuel (10 min), tampon auto « réunion », temps de trajet si le bloc a un lieu.
+  /// Le tampon n'est JAMAIS écrit dans endMinutes (la durée affichée ne change pas).
+  int bufferAfterFor(PlannerEvent e) {
+    var b = 0;
+    if (e.bufferAfter) b = 10;
+    if (settings.autoBufferMinutes > 0 && _isMeetingLike(e)) {
+      if (settings.autoBufferMinutes > b) b = settings.autoBufferMinutes;
+    }
+    if (settings.travelBufferMinutes > 0 && e.note.startsWith('📍')) {
+      if (settings.travelBufferMinutes > b) b = settings.travelBufferMinutes;
+    }
+    return b;
+  }
+
+  /// Un bloc est « réunion » s'il a un lien visio, un invité (« avec X »), ou une catégorie réunion.
+  bool _isMeetingLike(PlannerEvent e) {
+    if (e.videoLink != null) return true;
+    if (e.note.contains('avec ')) return true;
+    final c = categoryOf(e);
+    if (c != null) {
+      final n = _norm(c.name);
+      if (n.contains('reunion') || n.contains('meeting')) return true;
+    }
+    return false;
+  }
+
+  /// Fin effective d'un bloc (fin + tampon) pour les calculs d'occupation.
+  int effectiveEndOf(PlannerEvent e) {
+    final base = e.endMinutes ?? (e.startMinutes ?? 0) + 30;
+    return base + bufferAfterFor(e);
+  }
+
+  /// Événements qui chevauchent [e] le même jour (tampons inclus), hors [e] elle-même.
+  /// Sert à l'alerte de conflit dans l'éditeur (jamais bloquante, juste un avertissement).
+  List<PlannerEvent> conflictsFor(PlannerEvent e) {
+    if (e.startMinutes == null) return const [];
+    final s = e.startMinutes!;
+    final en = effectiveEndOf(e);
+    return eventsOn(e.date)
+        .where((x) => x.id != e.id && x.startMinutes != null)
+        .where((x) => x.startMinutes! < en && effectiveEndOf(x) > s)
+        .toList();
+  }
+
+  /// Replanification dynamique : quand [overran] a dépassé sa durée prévue de
+  /// [extra] minutes, décale les blocs suivants du jour pour éviter le chevauchement.
+  /// Retourne le nombre de blocs déplacés.
+  Future<int> replanAfterOverrun(DateTime day, PlannerEvent overran, int extra) async {
+    if (!settings.autoReplan || extra <= 0 || overran.startMinutes == null) return 0;
+    try {
+      final d = DateTime(day.year, day.month, day.day);
+      final plannedEnd = overran.endMinutes ?? overran.startMinutes! + 30;
+      var cursor = plannedEnd + extra;
+      final following = eventsOn(d)
+          .where((e) => e.id != overran.id && !e.isTask && e.startMinutes != null && e.startMinutes! >= plannedEnd)
+          .toList()
+        ..sort((a, b) => a.startMinutes!.compareTo(b.startMinutes!));
+      var moved = 0;
+      final endLimit = (settings.gridEndHour > 0 ? settings.gridEndHour : 24) * 60;
+      for (final e in following) {
+        final dur = (e.endMinutes ?? e.startMinutes! + 30) - e.startMinutes!;
+        if (e.startMinutes! >= cursor) {
+          cursor = effectiveEndOf(e);
+          continue; // déjà assez loin
+        }
+        final newStart = cursor;
+        final newEnd = newStart + dur;
+        if (newEnd > endLimit) break; // plus de place dans la journée
+        await updateEvent(e.copyWith(startMinutes: newStart, endMinutes: newEnd));
+        moved++;
+        cursor = newEnd + bufferAfterFor(e);
+      }
+      if (moved > 0) log.info('replan: $moved bloc(s) décalé(s) après dépassement de « ${overran.title} » (+$extra min)');
+      return moved;
+    } catch (e, st) {
+      log.error('replanAfterOverrun', e, st);
+      return 0;
+    }
+  }
+
   // ---------------------------------------------------------------- time tracking
 
   /// Démarre le chrono d'un événement (mémoire vive ; un seul chrono par eventId).
@@ -285,6 +370,15 @@ class PlannerStore extends ChangeNotifier {
     if (mins > 0) {
       timeLogs[eventId] = (timeLogs[eventId] ?? 0) + mins;
       _save();
+      // replanification dynamique : le bloc a dépassé sa durée prévue -> on décale la suite
+      final ev = [...events, ...externalEvents].where((x) => x.id == eventId).firstOrNull;
+      if (ev != null && ev.startMinutes != null && ev.endMinutes != null && settings.autoReplan) {
+        final planned = ev.endMinutes! - ev.startMinutes!;
+        final extra = mins - planned;
+        if (extra > settings.snapMinutes) {
+          replanAfterOverrun(ev.date, ev, extra); // fire-and-forget volontaire (log interne)
+        }
+      }
     }
     notifyListeners();
     log.info('chrono arrêté pour $eventId : +$mins min (cumul ${timeLogs[eventId] ?? 0} min)');
@@ -944,6 +1038,7 @@ class PlannerStore extends ChangeNotifier {
       const block = 45;
       final slots = findFreeSlots(
         events: visibleEvents,
+        bufferAfter: bufferAfterFor,
         from: isToday ? now : d.add(const Duration(hours: 9)),
         durationMinutes: block,
         daysAhead: 1,

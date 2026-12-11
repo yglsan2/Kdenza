@@ -36,6 +36,7 @@ List<FreeSlot> findFreeTime({required int durationMinutes, int daysAhead = 7, in
     final s = store.settings;
     return findFreeSlots(
       events: store.visibleEvents,
+      bufferAfter: store.bufferAfterFor,
       from: from ?? appNow(),
       durationMinutes: durationMinutes.clamp(15, 8 * 60),
       daysAhead: daysAhead,

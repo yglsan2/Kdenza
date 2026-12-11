@@ -191,6 +191,7 @@ List<FreeSlot> findFreeSlots({
   int endHour = 20,
   int maxResults = 5,
   int snapMinutes = 15, // alignement des créneaux sur la grille (défaut 15 min)
+  int Function(PlannerEvent)? bufferAfter, // tampon d'occupation APRÈS le bloc (réunions, trajet…)
 }) {
   try {
     final out = <FreeSlot>[];
@@ -209,7 +210,10 @@ List<FreeSlot> findFreeSlots({
       final busy = events
           .where((e) => !e.isTask && e.startMinutes != null && e.endMinutes != null)
           .where((e) => occurrencesInRange(e, day, day).isNotEmpty)
-          .map((e) => [e.startMinutes!.clamp(0, 24 * 60), e.endMinutes!.clamp(0, 24 * 60)])
+          .map((e) => [
+                e.startMinutes!.clamp(0, 24 * 60),
+                (e.endMinutes! + (bufferAfter?.call(e) ?? 0)).clamp(0, 24 * 60),
+              ])
           .where((s) => s[1] > s[0])
           .toList()
         ..sort((a, b) => a[0].compareTo(b[0]));

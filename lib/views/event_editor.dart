@@ -323,6 +323,26 @@ class _EventEditorState extends State<_EventEditor> {
       videoLink: _videoLink ?? videoLinkIn('$title ${_note.text}'),
       bufferAfter: _bufferAfter,
     );
+    // alerte de conflit (non bloquante) : un bloc existe déjà sur ce créneau
+    final conflicts = widget.store.conflictsFor(e);
+    if (conflicts.isNotEmpty && context.mounted) {
+      final c = conflicts.first;
+      final cStart = c.startMinutes ?? 0;
+      final cEnd = c.endMinutes ?? cStart + 30;
+      String hm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}h${(m % 60).toString().padLeft(2, '0')}';
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dctx) => AlertDialog(
+          title: Text(T('⚠️ Chevauchement détecté')),
+          content: Text('${T('Ce bloc chevauche « ')}${T(c.title)}${T(' » (')}$hm(cStart)–$hm(cEnd)${T(') le ')}${DateFormat('EEE d MMM', gLocale).format(c.date)}. ${T('Garder quand même ?')}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(T('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(dctx, true), child: Text(T('Garder quand même'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
     if (widget.event == null) {
       await widget.store.addEvent(e);
     } else {

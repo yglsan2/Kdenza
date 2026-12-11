@@ -56,6 +56,7 @@ List<InboxPlacement> proposeInboxPlacements({int daysAhead = 7, int defaultMinut
         final dur = _durationOf(item.text, defaultMinutes);
         final slots = findFreeSlots(
           events: busy,
+          bufferAfter: store.bufferAfterFor,
           from: appNow(),
           durationMinutes: dur,
           daysAhead: daysAhead,

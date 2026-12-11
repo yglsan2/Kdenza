@@ -205,6 +205,45 @@ class SettingsView extends StatelessWidget {
             )),
           ),
           ListTile(
+            leading: const Icon(Icons.free_breakfast_outlined),
+            title:  Text(T('Tampon auto après les réunions')),
+            subtitle: Text(T('Ajoute automatiquement X min d’occupation après chaque réunion (visio, invité ou catégorie réunion)')),
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
+              value: s.autoBufferMinutes,
+              items: [
+                DropdownMenuItem(value: 0, child: Text(T('Aucun'))),
+                DropdownMenuItem(value: 5, child: Text(T('5 min'))),
+                DropdownMenuItem(value: 10, child: Text(T('10 min'))),
+                DropdownMenuItem(value: 15, child: Text(T('15 min'))),
+                DropdownMenuItem(value: 30, child: Text(T('30 min'))),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(autoBufferMinutes: v)) : null,
+            )),
+          ),
+          ListTile(
+            leading: const Icon(Icons.directions_car_outlined),
+            title:  Text(T('Temps de trajet auto si lieu renseigné')),
+            subtitle: Text(T('Bloque X min avant un bloc qui a un lieu (📍) — ex. 15 min pour rejoindre le lieu')),
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
+              value: s.travelBufferMinutes,
+              items: [
+                DropdownMenuItem(value: 0, child: Text(T('Aucun'))),
+                DropdownMenuItem(value: 10, child: Text(T('10 min'))),
+                DropdownMenuItem(value: 15, child: Text(T('15 min'))),
+                DropdownMenuItem(value: 30, child: Text(T('30 min'))),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(travelBufferMinutes: v)) : null,
+            )),
+          ),
+          SwitchListTile(
+            value: s.autoReplan,
+            title:  Text(T('Replanification auto quand un bloc déborde')),
+            subtitle: Text(T('Si le chrono dépasse la durée prévue, les blocs suivants du jour sont décalés automatiquement')),
+            onChanged: (v) => store.updateSettings(s.copyWith(autoReplan: v)),
+          ),
+          ListTile(
             leading: const Icon(Icons.view_week_outlined),
             title:  Text(T('Jours affichés en vue semaine')),
             // trailing borné : à 360 px le libellé long ne doit pas manger toute la tuile

@@ -494,6 +494,7 @@ PlannerEvent? parseLocal(String input) {
       text = text.replaceAll(RegExp(r'cr[ée]neau|pour|trouver|disponib\w*|libre|de\s*|slot|for|find|time|available|book', caseSensitive: false), ' ');
       final slots = findFreeSlots(
         events: store.visibleEvents,
+        bufferAfter: store.bufferAfterFor,
         from: appNow(),
         durationMinutes: slotDur.clamp(15, 8 * 60),
         daysAhead: 7,

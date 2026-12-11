@@ -551,6 +551,9 @@ class PlannerSettings {
     this.appLockPin, // PIN 4 chiffres si verrouillage activé (null = pas de verrou)
     this.useBiometric = false, // empreinte / Windows Hello en plus du PIN
     this.snapMinutes = 30, // granularité horaire / aimantation des blocs : 15, 30 ou 60 min
+    this.autoBufferMinutes = 0, // tampon AUTO après chaque réunion (0 = off, 5/10/15/30)
+    this.travelBufferMinutes = 0, // temps de trajet AUTO si le bloc a un lieu (0 = off)
+    this.autoReplan = true, // replanification auto des blocs suivants quand un bloc déborde
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (par défaut)
     this.gridStartHour = 8, // grille time-blocking : de 8 h…
     this.gridEndHour = 24, // …à 0 h (24)
@@ -631,6 +634,9 @@ class PlannerSettings {
   final String? appLockPin;
   final bool useBiometric;
   final int snapMinutes;
+  final int autoBufferMinutes; // tampon auto après réunion (minutes)
+  final int travelBufferMinutes; // tampon trajet si lieu (minutes)
+  final bool autoReplan; // décale les blocs suivants quand un bloc déborde
   final bool weekBlockMode;
   final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
   final int gridEndHour; // heure de fin de la grille (24 = minuit)
@@ -729,6 +735,9 @@ class PlannerSettings {
     String? appLockPin,
     bool? useBiometric,
     int? snapMinutes,
+    int? autoBufferMinutes,
+    int? travelBufferMinutes,
+    bool? autoReplan,
     bool? weekBlockMode,
     int? gridStartHour,
     int? gridEndHour,
@@ -805,6 +814,9 @@ class PlannerSettings {
         appLockPin: appLockPin ?? this.appLockPin,
         useBiometric: useBiometric ?? this.useBiometric,
         snapMinutes: snapMinutes ?? this.snapMinutes,
+        autoBufferMinutes: autoBufferMinutes ?? this.autoBufferMinutes,
+        travelBufferMinutes: travelBufferMinutes ?? this.travelBufferMinutes,
+        autoReplan: autoReplan ?? this.autoReplan,
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
         gridStartHour: gridStartHour ?? this.gridStartHour,
         gridEndHour: gridEndHour ?? this.gridEndHour,
@@ -888,6 +900,9 @@ class PlannerSettings {
         'appLockPin': appLockPin,
         'useBiometric': useBiometric,
         'snapMinutes': snapMinutes,
+        'autoBufferMinutes': autoBufferMinutes,
+        'travelBufferMinutes': travelBufferMinutes,
+        'autoReplan': autoReplan,
         'weekBlockMode': weekBlockMode,
         'gridStartHour': gridStartHour,
         'gridEndHour': gridEndHour,
@@ -968,6 +983,9 @@ class PlannerSettings {
         appLockPin: j['appLockPin'] as String?,
         useBiometric: j['useBiometric'] as bool? ?? false,
         snapMinutes: (j['snapMinutes'] as int?) ?? 30,
+        autoBufferMinutes: (j['autoBufferMinutes'] as int?) ?? 0,
+        travelBufferMinutes: (j['travelBufferMinutes'] as int?) ?? 0,
+        autoReplan: j['autoReplan'] as bool? ?? true,
         weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 7
             ? (j['weekBlockMode'] as bool? ?? true)
             : true, // migrations v2/v4/v5/v7 : la grille time-blocking (par défaut) est la vue par défaut
