@@ -517,22 +517,24 @@ int clampInfoPackMigrated(int v) => switch (v) { 1 || 2 || 3 => 1, 4 => 3, 5 => 
 
 /// Calendrier externe synchronisé en live via son URL .ics (Google / Outlook / Apple…).
 class ExternalCalendar {
-  const ExternalCalendar({required this.id, required this.name, required this.url, this.color = 0xFF64B5F6, this.enabled = true});
+  const ExternalCalendar({required this.id, required this.name, required this.url, this.color = 0xFF64B5F6, this.enabled = true, this.provider = 'ics'});
   final String id;
   final String name;
   final String url; // URL .ics (adresse privée du calendrier)
   final int color;
   final bool enabled;
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'url': url, 'color': color, 'enabled': enabled};
+  final String provider; // 'ics' (lecture live) | 'caldav' (sync 2-way Nextcloud/ownCloud…)
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'url': url, 'color': color, 'enabled': enabled, 'provider': provider};
   factory ExternalCalendar.fromJson(Map<String, dynamic> j) => ExternalCalendar(
         id: j['id'] as String,
         name: j['name'] as String,
         url: j['url'] as String,
         color: (j['color'] as num?)?.toInt() ?? 0xFF64B5F6,
         enabled: j['enabled'] as bool? ?? true,
+        provider: (j['provider'] as String?) == 'caldav' ? 'caldav' : 'ics',
       );
-  ExternalCalendar copyWith({String? name, String? url, int? color, bool? enabled}) => ExternalCalendar(
-        id: id, name: name ?? this.name, url: url ?? this.url, color: color ?? this.color, enabled: enabled ?? this.enabled);
+  ExternalCalendar copyWith({String? name, String? url, int? color, bool? enabled, String? provider}) => ExternalCalendar(
+        id: id, name: name ?? this.name, url: url ?? this.url, color: color ?? this.color, enabled: enabled ?? this.enabled, provider: provider ?? this.provider);
 }
 
 class PlannerSettings {

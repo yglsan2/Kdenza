@@ -160,4 +160,11 @@ M = {
     'Token API Jira': 'Jira API token',
     'Token d’intégration Notion (secret_…)': 'Notion integration token (secret_…)',
     'ID de la base Notion (tâches)': 'Notion database ID (tasks)',
+    # caldav 2-way
+    'Type de synchronisation': 'Sync type',
+    'ICS — lecture live (Google/Outlook/Apple)': 'ICS — live read (Google/Outlook/Apple)',
+    'CalDAV — 2-way (Nextcloud/ownCloud/Radicale)': 'CalDAV — 2-way (Nextcloud/ownCloud/Radicale)',
+    'Identifiant CalDAV': 'CalDAV username',
+    'Mot de passe / mot de passe d’appli': 'Password / app password',
+    'sync CalDAV : ': 'CalDAV sync: ',
 }

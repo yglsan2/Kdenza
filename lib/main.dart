@@ -93,7 +93,10 @@ void main() async {
   Future<void> syncExtCalendars() async {
     if (!store.settings.extSyncAuto) return;
     if (store.settings.externalCalendars.isEmpty) return;
-    await Safe.runAsync('extSync', () => store.syncExternalCalendars(), quiet: true);
+    await Safe.runAsync('extSync', () async {
+      await store.syncExternalCalendars();
+      await store.syncCalDAVCalendars();
+    }, quiet: true);
   }
   store.ready.then((_) => syncExtCalendars());
   Timer.periodic(const Duration(minutes: 15), (_) => syncExtCalendars());

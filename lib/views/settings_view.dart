@@ -1812,7 +1812,7 @@ class _IcsSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.calendar_month, color: Color(cal.color)),
               title: Text(cal.name, style: const TextStyle(fontSize: 13)),
-              subtitle: Text(cal.url, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              subtitle: Text('${cal.provider == 'caldav' ? '🔄 CalDAV (2-way) · ' : '🔗 ICS (live) · '}${cal.url}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.grey)),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1852,6 +1852,7 @@ class _IcsSection extends StatelessWidget {
                   var n = 0;
                   await Safe.runAsync('extcal.sync', () async {
                     n = await store.syncExternalCalendars();
+                    n += await store.syncCalDAVCalendars();
                   }, context: context);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n${T(' événement(s) synchronisé(s) ✓')}')));
@@ -1877,6 +1878,9 @@ class _IcsSection extends StatelessWidget {
   Future<void> _addCalendarDialog(BuildContext context) async {
     final name = TextEditingController();
     final url = TextEditingController();
+    final caldavUser = TextEditingController();
+    final caldavPass = TextEditingController();
+    var provider = 'ics';
     final ok = await showDialog<bool>(
       context: context,
       builder: (dctx) => AlertDialog(
@@ -1895,6 +1899,33 @@ class _IcsSection extends StatelessWidget {
               decoration: InputDecoration(labelText: T('URL .ics'), hintText: 'https://…/basic.ics'),
               keyboardType: TextInputType.url,
             ),
+            StatefulBuilder(builder: (ctx, setSt) => Column(children: [
+              DropdownButtonFormField<String>(
+                key: const ValueKey('extcal_provider'),
+                initialValue: provider,
+                decoration: InputDecoration(labelText: T('Type de synchronisation'), isDense: true),
+                items: [
+                  DropdownMenuItem(value: 'ics', child: Text(T('ICS — lecture live (Google/Outlook/Apple)'))),
+                  DropdownMenuItem(value: 'caldav', child: Text(T('CalDAV — 2-way (Nextcloud/ownCloud/Radicale)'))),
+                ],
+                onChanged: (v) { if (v != null) setSt(() => provider = v); },
+              ),
+              if (provider == 'caldav') ...[
+                const SizedBox(height: 6),
+                TextField(
+                  key: const ValueKey('extcal_caldav_user'),
+                  controller: caldavUser,
+                  decoration: InputDecoration(labelText: T('Identifiant CalDAV'), isDense: true),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  key: const ValueKey('extcal_caldav_pass'),
+                  controller: caldavPass,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: T('Mot de passe / mot de passe d’appli'), isDense: true),
+                ),
+              ],
+            ])),
           ],
         ),
         actions: [
@@ -1919,8 +1950,14 @@ class _IcsSection extends StatelessWidget {
       id: 'ext-${DateTime.now().millisecondsSinceEpoch}',
       name: name.text.trim().isEmpty ? T('Calendrier externe') : name.text.trim(),
       url: u,
+      provider: provider,
     );
     await store.updateSettings(store.settings.copyWith(externalCalendars: [...store.settings.externalCalendars, cal]));
+    if (provider == 'caldav') {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('kdanza_caldav_user_${cal.id}', caldavUser.text.trim());
+      await prefs.setString('kdanza_caldav_pass_${cal.id}', caldavPass.text.trim());
+    }
     // première synchro immédiate pour un retour visuel direct
     await Safe.runAsync('extcal.firstSync', () => store.syncExternalCalendars(), context: context, quiet: true);
     if (context.mounted) {

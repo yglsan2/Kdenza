@@ -14,6 +14,7 @@ import 'models.dart';
 import 'recurrence.dart';
 import 'i18n.dart';
 import 'ics/ics.dart';
+import 'sync/caldav.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -392,6 +393,61 @@ class PlannerStore extends ChangeNotifier {
 
   /// Minutes réellement chronométrées au total pour cet événement.
   int actualMinutesOf(PlannerEvent e) => timeLogs[e.id] ?? 0;
+
+  /// Sync 2-way CalDAV : PULL (REPORT) + PUSH (PUT) des événements locaux vers
+  /// les calendriers externes de provider 'caldav' (Nextcloud/ownCloud/Radicale).
+  /// Les événements reçus qui viennent de Kdenza (UID …@kdenza) sont ignorés au pull
+  /// (ils reflètent nos propres blocs) ; les autres alimentent [externalEvents].
+  /// [clientFor] injectable pour les tests. Ne lève jamais d'exception.
+  Future<int> syncCalDAVCalendars({CalDAVClient? Function(ExternalCalendar cal, String user, String pass)? clientFor}) async {
+    try {
+      var total = 0;
+      for (final cal in settings.externalCalendars) {
+        if (!cal.enabled || cal.provider != 'caldav') continue;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final user = prefs.getString('kdanza_caldav_user_${cal.id}') ?? '';
+          final pass = prefs.getString('kdanza_caldav_pass_${cal.id}') ?? '';
+          final client = clientFor != null ? clientFor(cal, user, pass) : CalDAVClient(cal.url, user: user, password: pass);
+          if (client == null) continue;
+          // PUSH : tous les blocs horaires locaux visibles
+          var pushed = 0;
+          for (final e in visibleEvents.where((x) => !x.isTask && x.startMinutes != null)) {
+            if (await client.pushEvent(e)) pushed++;
+          }
+          // PULL : événements distants
+          final remote = await client.fetchAll(owner: settings.profile);
+          var added = 0;
+          for (final e in remote) {
+            final uid = e.id; // 'ics-<UID>' — les UID Kdenza finissent par 'kdenzakdenza' après nettoyage
+            final isOurs = e.note.contains('@kdenza') || uid.contains('kdenza');
+            if (isOurs) continue; // notre propre reflet : on garde la version locale
+            if (externalEvents.any((x) => x.id == e.id) || events.any((x) => x.id == e.id)) continue;
+            externalEvents.add(e.copyWith(externalSource: cal.id, customColor: cal.color));
+            added++;
+          }
+          total += added;
+          log.info('${T('sync CalDAV : ')}${cal.name} → $pushed envoyé(s), $added reçu(s)');
+        } on FormatException catch (e, st) {
+          log.error('sync CalDAV ${cal.name}: contenu illisible ignoré', e, st);
+        } catch (e, st) {
+          log.error('sync CalDAV ${cal.name}: échec (ignoré ce tour)', e, st);
+        } finally {
+          // symétrie 4 blocs
+        }
+      }
+      if (total > 0) {
+        await _save();
+        notifyListeners();
+      }
+      return total;
+    } catch (e, st) {
+      log.error('syncCalDAVCalendars', e, st);
+      return 0;
+    } finally {
+      // la synchro ne doit jamais planter l'app
+    }
+  }
 
   static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
   PlannerSettings settings = const PlannerSettings();
