@@ -88,6 +88,15 @@ void main() async {
       if (store.settings.widgetEnabled) updateHomeWidget();
     }, quiet: true);
   });
+  // Sync live des calendriers externes (.ics) : une fois au démarrage (après le
+  // chargement), puis toutes les 15 min si l'auto-sync est activée dans les options.
+  Future<void> syncExtCalendars() async {
+    if (!store.settings.extSyncAuto) return;
+    if (store.settings.externalCalendars.isEmpty) return;
+    await Safe.runAsync('extSync', () => store.syncExternalCalendars(), quiet: true);
+  }
+  store.ready.then((_) => syncExtCalendars());
+  Timer.periodic(const Duration(minutes: 15), (_) => syncExtCalendars());
   // Sauvegarde garantie à la fermeture / mise en arrière-plan de l'app :
   // le debounce d'écriture du store est vidé proprement (pas de perte de données).
   WidgetsBinding.instance.addObserver(_StoreFlusher());

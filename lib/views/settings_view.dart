@@ -1757,9 +1757,135 @@ class _IcsSection extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Text(
+            T('Sync live : collez l’URL .ics privée de votre calendrier (Google, Outlook, Apple…) — ses rendez-vous apparaissent dans la grille, en lecture seule, et sont rafraîchis automatiquement.'),
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+          const SizedBox(height: 2),
+          if (store.settings.externalCalendars.isEmpty)
+            Text(T('Aucun calendrier externe pour l’instant.'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          for (final cal in store.settings.externalCalendars)
+            ListTile(
+              key: ValueKey('extcal_${cal.id}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.calendar_month, color: Color(cal.color)),
+              title: Text(cal.name, style: const TextStyle(fontSize: 13)),
+              subtitle: Text(cal.url, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Switch(
+                    key: ValueKey('extcal_switch_${cal.id}'),
+                    value: cal.enabled,
+                    onChanged: (v) => store.updateSettings(store.settings.copyWith(
+                          externalCalendars: [for (final c in store.settings.externalCalendars) c.id == cal.id ? c.copyWith(enabled: v) : c],
+                        )),
+                  ),
+                  IconButton(
+                    key: ValueKey('extcal_del_${cal.id}'),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    tooltip: T('Supprimer ce calendrier'),
+                    onPressed: () => store.updateSettings(store.settings.copyWith(
+                          externalCalendars: [for (final c in store.settings.externalCalendars) if (c.id != cal.id) c],
+                        )),
+                  ),
+                ],
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('extcal_add'),
+                icon: const Icon(Icons.add_link, size: 16),
+                label: Text(T('Ajouter un calendrier (.ics)')),
+                onPressed: () => _addCalendarDialog(context),
+              ),
+              FilledButton.icon(
+                key: const ValueKey('extcal_sync'),
+                icon: const Icon(Icons.sync, size: 16),
+                label: Text(T('Synchroniser maintenant')),
+                onPressed: () async {
+                  var n = 0;
+                  await Safe.runAsync('extcal.sync', () async {
+                    n = await store.syncExternalCalendars();
+                  }, context: context);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$n${T(' événement(s) synchronisé(s) ✓')}')));
+                  }
+                },
+              ),
+            ],
+          ),
+          SwitchListTile(
+            key: const ValueKey('extcal_auto'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: store.settings.extSyncAuto,
+            title: Text(T('Synchronisation auto (toutes les 15 min)'), style: const TextStyle(fontSize: 13)),
+            onChanged: (v) => store.updateSettings(store.settings.copyWith(extSyncAuto: v)),
+          ),
         ],
       ),
     );
+  }
+
+  /// Boîte de dialogue d'ajout d'un calendrier externe (URL .ics privée).
+  Future<void> _addCalendarDialog(BuildContext context) async {
+    final name = TextEditingController();
+    final url = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: Text(T('Ajouter un calendrier (.ics)')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('extcal_name'),
+              controller: name,
+              decoration: InputDecoration(labelText: T('Nom du calendrier'), hintText: T('ex. Google pro')),
+            ),
+            TextField(
+              key: const ValueKey('extcal_url'),
+              controller: url,
+              decoration: InputDecoration(labelText: T('URL .ics'), hintText: 'https://…/basic.ics'),
+              keyboardType: TextInputType.url,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(T('Annuler'))),
+          FilledButton(
+            key: const ValueKey('extcal_ok'),
+            onPressed: () => Navigator.pop(dctx, true),
+            child: Text(T('Ajouter')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final u = url.text.trim();
+    if (!u.startsWith('http')) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('URL .ics invalide'))));
+      }
+      return;
+    }
+    final cal = ExternalCalendar(
+      id: 'ext-${DateTime.now().millisecondsSinceEpoch}',
+      name: name.text.trim().isEmpty ? T('Calendrier externe') : name.text.trim(),
+      url: u,
+    );
+    await store.updateSettings(store.settings.copyWith(externalCalendars: [...store.settings.externalCalendars, cal]));
+    // première synchro immédiate pour un retour visuel direct
+    await Safe.runAsync('extcal.firstSync', () => store.syncExternalCalendars(), context: context, quiet: true);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Calendrier ajouté ✓'))));
+    }
   }
 }
 

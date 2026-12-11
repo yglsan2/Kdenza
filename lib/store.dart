@@ -6,12 +6,14 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 import 'engine.dart';
 import 'log.dart';
 import 'models.dart';
 import 'recurrence.dart';
 import 'i18n.dart';
+import 'ics/ics.dart';
 
 const String kStorageKey = 'agenda_libre_v1';
 
@@ -130,8 +132,22 @@ class PlannerStore extends ChangeNotifier {
   final Map<String, List<Map<String, dynamic>>> weekTemplates = {};
   final Map<String, String> monthGoals = {}; // 'yyyy-mm' → objectif du mois
 
-  /// Événements du planning actif (profil « moi » ou « invité »).
-  List<PlannerEvent> get visibleEvents => events.where((e) => e.owner == settings.profile).toList();
+  /// Événements synchronisés en live depuis les calendriers externes (.ics) :
+  /// gardés à part des [events] (jamais écrits dans la backup), remplacés à
+  /// chaque [syncExternalCalendars], tagués externalSource = id du calendrier.
+  final List<PlannerEvent> externalEvents = [];
+
+  /// Événements du planning actif (profil « moi » ou « invité ») + événements
+  /// des calendriers externes synchronisés (dédoublonnés contre les locaux de
+  /// même id, ex. importés à la main avant la synchro live).
+  List<PlannerEvent> get visibleEvents {
+    final own = events.where((e) => e.owner == settings.profile).toList();
+    final ownIds = own.map((e) => e.id).toSet();
+    return [
+      ...own,
+      ...externalEvents.where((e) => e.owner == settings.profile && !ownIds.contains(e.id)),
+    ];
+  }
 
   /// Plannings partagés reçus en lecture seule : ownerId → événements du proprio.
   /// Rafraîchis par ShareService.pullShared (jamais persistés dans la backup :
@@ -176,6 +192,67 @@ class PlannerStore extends ChangeNotifier {
       added++;
     }
     return added;
+  }
+
+  /// Synchronise en live les calendriers externes (.ics) réglés dans les options :
+  /// récupère chaque URL, parse le .ics, et remplace [externalEvents] (dédoublonné
+  /// par UID, tagué externalSource = id du calendrier, couleur = celle du calendrier).
+  /// Un calendrier en échec (réseau coupé, URL invalide…) garde sa dernière synchro.
+  /// [fetcher] est injectable pour les tests ; par défaut = vrai GET HTTP (20 s max).
+  /// Retourne le nombre d'événements reçus ce tour. Ne lève jamais d'exception.
+  Future<int> syncExternalCalendars({Future<String> Function(String url)? fetcher}) async {
+    try {
+      final fetch = fetcher ??
+          (String url) async {
+            final resp = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+            if (resp.statusCode != 200) {
+              throw StateError('HTTP ${resp.statusCode}');
+            }
+            return resp.body;
+          };
+      final out = <PlannerEvent>[];
+      final failed = <String>{};
+      var total = 0;
+      for (final cal in settings.externalCalendars) {
+        if (!cal.enabled) continue; // désactivé : on ne le récupère plus (ses events sont retirés)
+        try {
+          final raw = await fetch(cal.url);
+          final parsed = parseIcs(raw, owner: settings.profile);
+          var added = 0;
+          for (final e in parsed) {
+            if (out.any((x) => x.id == e.id)) continue; // même UID déjà vu (2 calendriers)
+            out.add(e.copyWith(externalSource: cal.id, customColor: cal.color));
+            added++;
+          }
+          total += added;
+          log.info('${T('sync ICS : ')}${cal.name} → $added${T(' événement(s)')}');
+        } on FormatException catch (e, st) {
+          failed.add(cal.id);
+          log.error('sync ICS ${cal.name}: contenu illisible, ancienne synchro conservée', e, st);
+        } catch (e, st) {
+          // réseau coupé, timeout, URL invalide… : on garde l'ancienne synchro de ce calendrier
+          failed.add(cal.id);
+          log.error('sync ICS ${cal.name}: échec, ancienne synchro conservée', e, st);
+        } finally {
+          // rien à nettoyer par calendrier ; bloc présent pour la symétrie du pattern
+        }
+      }
+      // on conserve les événements des calendriers qui ont échoué ce tour
+      final kept = externalEvents.where((e) => e.externalSource != null && failed.contains(e.externalSource!)).toList();
+      externalEvents
+        ..clear()
+        ..addAll(kept)
+        ..addAll(out.where((e) => !kept.any((x) => x.id == e.id)));
+      await _save();
+      notifyListeners();
+      log.info('${T('sync ICS : ')}$total${T(' événement(s) externes au total')}');
+      return total;
+    } catch (e, st) {
+      log.error('syncExternalCalendars', e, st);
+      return 0;
+    } finally {
+      // la synchro ne doit jamais planter l'app, même en cas d'erreur globale
+    }
   }
 
   static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
@@ -271,6 +348,9 @@ class PlannerStore extends ChangeNotifier {
         listTemplates
           ..clear()
           ..addAll(((j['listTemplates'] as List?) ?? const []).map((e) => ListTemplate.fromJson(e as Map<String, dynamic>)));
+        externalEvents
+          ..clear()
+          ..addAll(((j['externalEvents'] as List?) ?? const []).map((e) => PlannerEvent.fromJson(e as Map<String, dynamic>)));
       }
     } on FormatException catch (e, st) {
       // JSON corrompu : log + on repart sur des données vierges
@@ -349,6 +429,7 @@ class PlannerStore extends ChangeNotifier {
           'monthGoals': monthGoals,
           'userProducts': userProducts.map((p) => p.toJson()).toList(),
           'listTemplates': listTemplates.map((t) => t.toJson()).toList(),
+          'externalEvents': externalEvents.map((e) => e.toJson()).toList(),
         }),
       );
       log.debug('save: ${events.length}${T(' événements écrits')}');
