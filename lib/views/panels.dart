@@ -10,6 +10,7 @@ import '../engine.dart';
 import '../log.dart';
 import '../sounds.dart' show SoundService, availableSounds;
 import '../store.dart';
+import '../reports.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 import 'widgets.dart' show fmtTime, fmtMinutes;
@@ -428,6 +429,8 @@ void showStatsSheet(BuildContext context) {
                 children: [
                   Text('${T('Ce mois-ci : ')}${fmtDur(totalMonth)}${T(' planifiées · ')}${monthEvs.length}${T(' activités · ')}${store.eventsBetween(monthStart, monthEnd).where((e) => e.done).length}${T(' tâches accomplies')}',
                       style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  _WeekReportBlock(weekStart: weekStart),
                   const SizedBox(height: 10),
                    Text(T('PAR CATÉGORIE (semaine)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                   for (final e in weekTotals.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
@@ -850,4 +853,61 @@ Widget _nowCard(BuildContext context, {required IconData icon, required String t
       ],
     ),
   );
+}
+
+/// ============================================================================
+/// Bloc « rapport de la semaine » dans les statistiques : planifié vs réel,
+/// réunions vs focus, tâches accomplies, comparaison semaine précédente.
+/// ============================================================================
+class _WeekReportBlock extends StatelessWidget {
+  const _WeekReportBlock({required this.weekStart});
+  final DateTime weekStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = computeWeekReport(weekStart);
+    final prev = computeWeekReport(weekStart.subtract(const Duration(days: 7)));
+    String pct(int a, int b) => b == 0 ? '—' : '${((a / b) * 100).round()} %';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(T('RAPPORT DE LA SEMAINE'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text('${T('Planifié : ')}${fmtDur(r.plannedMinutes)} · ${T('Réel (chronométré) : ')}${fmtDur(r.trackedMinutes)} (${pct(r.trackedMinutes, r.plannedMinutes)})',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text('${T('Réunions : ')}${r.meetingsCount} (${fmtDur(r.meetingMinutes)}) · ${T('Focus : ')}${fmtDur(r.focusMinutes)}',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text('${T('Tâches accomplies : ')}${r.tasksDone}/${r.tasksTotal} (${pct(r.tasksDone, r.tasksTotal)})',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text('${T('Semaine précédente : ')}${fmtDur(prev.plannedMinutes)}${T(' planifiées · ')}${fmtDur(prev.trackedMinutes)}${T(' réelles · ')}${prev.meetingsCount}${T(' réunions')}',
+            style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        const SizedBox(height: 6),
+        for (final e in r.plannedByCategory.entries.toList()..sort((a, b) => b.value.compareTo(a.value))..take(5))
+          Builder(builder: (ctx) {
+            final cat = store.categories.where((c) => c.id == e.key).firstOrNull;
+            final tr = r.trackedByCategory[e.key] ?? 0;
+            final ratio = e.value == 0 ? 0.0 : (tr / e.value).clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                SizedBox(
+                  width: 92,
+                  child: Text(cat?.name ?? T('Sans catégorie'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                ),
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 8,
+                    backgroundColor: (cat != null ? Color(cat.color) : Colors.grey).withValues(alpha: 0.2),
+                    valueColor: AlwaysStoppedAnimation(cat != null ? Color(cat.color) : Colors.grey),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text('${fmtDur(tr)}/${fmtDur(e.value)}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              ]),
+            );
+          }),
+      ],
+    );
+  }
 }

@@ -140,4 +140,15 @@ M = {
     '5 min': '5 min',
     '10 min': '10 min',
     'Garder quand même ?': 'Keep anyway?',
+    # rapport hebdo
+    'RAPPORT DE LA SEMAINE': 'WEEKLY REPORT',
+    'Planifié : ': 'Planned: ',
+    'Réel (chronométré) : ': 'Actual (tracked): ',
+    'Réunions : ': 'Meetings: ',
+    'Focus : ': 'Focus: ',
+    'Tâches accomplies : ': 'Tasks done: ',
+    'Semaine précédente : ': 'Previous week: ',
+    ' planifiées · ': ' planned · ',
+    ' réelles · ': ' tracked · ',
+    ' réunions': ' meetings',
 }

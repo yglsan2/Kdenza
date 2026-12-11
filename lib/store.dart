@@ -287,6 +287,8 @@ class PlannerStore extends ChangeNotifier {
   }
 
   /// Un bloc est « réunion » s'il a un lien visio, un invité (« avec X »), ou une catégorie réunion.
+  bool isMeetingLike(PlannerEvent e) => _isMeetingLike(e);
+
   bool _isMeetingLike(PlannerEvent e) {
     if (e.videoLink != null) return true;
     if (e.note.contains('avec ')) return true;
