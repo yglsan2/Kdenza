@@ -1858,15 +1858,17 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   // même si le parent se reconstruit dans la même frame que le tap.
   late final AnimationController _anim;
 
-  static const _trackW = 46.0;
-  static const _trackH = 26.0;
-  static const _thumb = 20.0;
+  static const _trackW = 52.0;
+  static const _trackH = 30.0;
+  static const _thumb = 24.0;
   static const _pad = 3.0;
+  static const _dur = Duration(milliseconds: 150); // snap rapide : plus de sensation de « retard »
+  final GlobalKey _trackKey = GlobalKey(); // largeur réelle du track pour le drag
 
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220))
+    _anim = AnimationController(vsync: this, duration: _dur)
       ..value = widget.mode == 1 ? 1.0 : 0.0;
   }
 
@@ -1874,8 +1876,7 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   void didUpdateWidget(covariant ViewModeSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mode != widget.mode) {
-      _anim.animateTo(widget.mode == 1 ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
+      _anim.animateTo(widget.mode == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic);
     }
   }
 
@@ -1892,13 +1893,29 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
     Safe.run('toggle vue mode=$m', () {
       try {
         SoundService.instance.playUi('toggle'); // son AVANT le changement d'état
+        HapticFeedback.selectionClick(); // retour haptique au snap (ergonomie)
       } catch (e, st) {
-        log.error('playUi toggle', e, st); // le son ne doit jamais bloquer la bascule
+        log.error('playUi/haptic toggle', e, st); // ne doit jamais bloquer la bascule
       } finally {
         // rien à nettoyer, bloc présent pour la symétrie du pattern
       }
       widget.onMode(m);
     });
+  }
+
+  // --- drag du pouce : glissement libre, puis snap sur le côté le plus proche ---
+  void _onDragUpdate(DragUpdateDetails d) {
+    final w = _trackKey.currentContext?.size?.width ?? _trackW;
+    _anim.value = (_anim.value + d.delta.dx / w).clamp(0.0, 1.0); // le pouce suit le doigt
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    final target = _anim.value > 0.5 ? 1 : 0; // snap au côté le plus proche
+    if (target != widget.mode) {
+      _go(target); // son + haptique + onMode ; didUpdateWidget anime le snap
+    } else {
+      _anim.animateTo(target == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic); // retour en place
+    }
   }
 
   @override
@@ -1914,11 +1931,11 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
           key: ValueKey('viewmode_$m'),
           onTap: () => _go(m),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 15, color: on == (m == 1) ? curColor : muted),
+            Icon(icon, size: 16, color: on == (m == 1) ? curColor : muted),
             // en mode compact (menu) : icône seule, pour gagner de la place
             if (!widget.compact)
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 8.5,
+                  style: TextStyle(fontSize: 9.5,
                       fontWeight: on == (m == 1) ? FontWeight.w800 : FontWeight.w500,
                       color: on == (m == 1) ? curColor : muted)),
           ]),
@@ -1930,19 +1947,23 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
     // Le pouce est centré par Align animé (Alignment.lerp) : aucune largeur à mesurer.
     Widget track() => GestureDetector(
           key: const ValueKey('switch_track'),
-          onTap: () => _go(on ? 0 : 1),
+          onTap: () => _go(on ? 0 : 1), // tap = bascule directe
+          onHorizontalDragUpdate: _onDragUpdate, // glisser = le pouce suit le doigt
+          onHorizontalDragEnd: _onDragEnd, // relâcher = snap au côté le plus proche
           child: AnimatedBuilder(
             animation: _anim,
             builder: (context, _) {
               final t = _anim.value; // 0 = gauche (TB), 1 = droite (Calendrier)
               return Container(
+                key: _trackKey,
                 width: widget.stretch ? double.infinity : _trackW,
                 height: _trackH,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(_trackH / 2),
-                  color: Color.lerp(accent.withValues(alpha: 0.45), muted.withValues(alpha: 0.35), t),
+                  color: Color.lerp(accent.withValues(alpha: 0.5), muted.withValues(alpha: 0.3), t),
                   border: Border.all(
                       color: Color.lerp(accent, muted, t)!.withValues(alpha: 0.9), width: 1.2),
+                  boxShadow: [BoxShadow(color: Color.lerp(accent, muted, t)!.withValues(alpha: 0.35), blurRadius: 8, spreadRadius: 1)],
                 ),
                 child: Align(
                   alignment: Alignment.lerp(Alignment.centerLeft, Alignment.centerRight, t)!,
@@ -1953,8 +1974,9 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Color.lerp(accent, muted, t),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 3, offset: const Offset(0, 1))],
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 4, offset: const Offset(0, 2))],
                     ),
+                    child: Icon(Icons.drag_handle, size: 14, color: Colors.white.withValues(alpha: 0.85)),
                   ),
                 ),
               );
@@ -1971,8 +1993,11 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
         side(1, Icons.calendar_month, T('Calendrier')),
       ],
     );
-    // stretch = pleine largeur (menu) ; sinon FittedBox anti-débordement
-    return widget.stretch ? SizedBox(width: double.infinity, child: row) : FittedBox(fit: BoxFit.scaleDown, child: row);
+    // stretch = le track occupe presque toute la largeur du menu (marge de 8 px de chaque côté) ;
+    // sinon FittedBox anti-débordement
+    return widget.stretch
+        ? SizedBox(width: double.infinity, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: row))
+        : FittedBox(fit: BoxFit.scaleDown, child: row);
   }
 }
 
