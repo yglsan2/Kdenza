@@ -181,4 +181,15 @@ M = {
     'Aucun trou libre à proposer': 'No free slot to propose',
     'Hors ligne — réessaie plus tard': 'Offline — try again later',
     'Mes disponibilités': 'My availability',
+    # note de réunion + statut
+    'Note de réunion auto': 'Auto meeting note',
+    'Note de réunion ajoutée ✓': 'Meeting note added ✓',
+    'Copier le statut « occupé »': 'Copy “busy” status',
+    'Statut copié ✓ — collez-le dans Slack/Teams/WhatsApp': 'Status copied ✓ — paste it into Slack/Teams/WhatsApp',
+    'Note de réunion': 'Meeting note',
+    'Participants : ': 'Attendees: ',
+    'Lien visio : ': 'Video link: ',
+    'Ordre du jour :': 'Agenda:',
+    'Décisions / actions :': 'Decisions / actions:',
+    'Occupé jusqu’à ': 'Busy until ',
 }

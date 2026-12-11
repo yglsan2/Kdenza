@@ -10,6 +10,7 @@ import '../products_catalog.dart';
 import '../product_suggestions.dart';
 import '../models.dart';
 import '../sounds.dart';
+import '../meeting_note.dart';
 import '../store.dart';
 import '../integrations/links.dart';
 import '../safe.dart';
@@ -1550,6 +1551,34 @@ class _EventDetailSheet extends StatelessWidget {
                             avatar: const Icon(Icons.timer_outlined, size: 16),
                             label: Text('${T('Temps réel cumulé : ')}${store.actualMinutesOf(e)}${T(' min')}'),
                           ),
+                        // note de réunion auto + statut « occupé » copiable
+                        if (store.isMeetingLike(e))
+                          OutlinedButton.icon(
+                            key: const ValueKey('meeting_note'),
+                            icon: const Icon(Icons.note_add_outlined, size: 16),
+                            label: Text(T('Note de réunion auto')),
+                            onPressed: () async {
+                              SoundService.instance.playUi('click');
+                              final tpl = meetingNoteTemplate(e, locale: gLocale);
+                              final note = e.note.trim().isEmpty ? tpl : '${e.note.trim()}\n\n$tpl';
+                              await store.updateEvent(e.copyWith(note: note));
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Note de réunion ajoutée ✓'))));
+                              }
+                            },
+                          ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('busy_status'),
+                          icon: const Icon(Icons.copy, size: 16),
+                          label: Text(T('Copier le statut « occupé »')),
+                          onPressed: () {
+                            SoundService.instance.playUi('confirm');
+                            Clipboard.setData(ClipboardData(text: busyStatusText(e)));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Statut copié ✓ — collez-le dans Slack/Teams/WhatsApp'))));
+                            }
+                          },
+                        ),
                       ]),
                     ),
                     // ---- note ----
