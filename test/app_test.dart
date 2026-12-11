@@ -538,12 +538,12 @@ group('édition des horaires', () {
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
     // le menu déroulant « Planning » affiche les noms des deux plannings personnalisables
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>).first); // 1er = sélecteur Planning (le 2e = locomotion)
     await tester.pumpAndSettle();
     expect(find.text('Toi'), findsNothing); // l'ancien libellé ne doit plus exister
     expect(find.text('Moi'), findsWidgets);
     // ouvre le dropdown : « Sarah » (nom perso de l'invité) doit apparaître
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first); // 1er = sélecteur Planning
     await tester.pumpAndSettle();
     expect(find.text('Sarah'), findsOneWidget);
     expect(find.text('Moi'), findsWidgets);

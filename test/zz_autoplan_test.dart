@@ -34,7 +34,7 @@ void main() {
     expect(sport.endMinutes! - sport.startMinutes!, 30);
     // pas de chevauchement avec la réunion 9h-10h
     for (final e in evs) {
-      final overlap = e.startMinutes! < 10 * 60 && e.endMinutes! > 9 * 60;
+      final overlap = e.date == day && e.startMinutes! < 10 * 60 && e.endMinutes! > 9 * 60; // même jour uniquement
       expect(overlap, isFalse, reason: '${e.title} ne doit pas chevaucher 9h-10h');
     }
   });
