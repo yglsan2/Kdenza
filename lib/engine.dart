@@ -190,6 +190,7 @@ List<FreeSlot> findFreeSlots({
   int startHour = 8,
   int endHour = 20,
   int maxResults = 5,
+  int snapMinutes = 15, // alignement des créneaux sur la grille (défaut 15 min)
 }) {
   try {
     final out = <FreeSlot>[];
@@ -200,7 +201,8 @@ List<FreeSlot> findFreeSlots({
       var dayStart = startHour * 60;
       if (d == 0) {
         final nowMin = from.hour * 60 + from.minute;
-        dayStart = nowMin > dayStart ? ((nowMin / 15).ceil() * 15) : dayStart;
+        final snap = snapMinutes > 0 ? snapMinutes : 15;
+        dayStart = nowMin > dayStart ? ((nowMin / snap).ceil() * snap) : dayStart;
       }
       final dayEnd = endHour * 60;
       // segments occupés triés
@@ -219,10 +221,11 @@ List<FreeSlot> findFreeSlots({
           cursor += durationMinutes;
         }
       }
+      final snap = snapMinutes > 0 ? snapMinutes : 15;
       for (final b in busy) {
         emit(b[0]);
         if (out.length >= maxResults) return out;
-        if (b[1] > cursor) cursor = b[1];
+        if (b[1] > cursor) cursor = ((b[1] / snap).ceil() * snap); // trou suivant aligné sur la grille
       }
       emit(dayEnd);
     }

@@ -8,6 +8,8 @@ import 'color_picker.dart';
 import '../i18n.dart';
 import '../autoplan.dart';
 import '../safe.dart';
+import '../sounds.dart';
+import 'widgets.dart' show fmtMinutes;
 
 /// Boîte de réception rétractable (concept « vide-tête » des planners modernes) :
 /// on y vide sa tête, puis on glisse les éléments importants sur l'agenda
@@ -100,13 +102,30 @@ class _InboxPanelState extends State<InboxPanel> {
                   // ✨ auto-planification : répartit l'inbox dans les trous libres de la grille
                   if (store.inbox.isNotEmpty)
                     TextButton(
+                      key: const ValueKey('inbox_auto'),
                       onPressed: () => Safe.run('auto-planification inbox', () async {
-                        final n = await autoScheduleInbox();
+                        // 1) PROPOSE (lecture seule) : trous libres calculés, rien n'est modifié
+                        final proposals = proposeInboxPlacements();
+                        if (proposals.isEmpty) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(T('Aucun trou libre sur les 7 prochains jours')),
+                              duration: const Duration(seconds: 3),
+                            ));
+                          }
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        // 2) CONFIRME : fiche avec cases à cocher (annuler = aucune modification)
+                        final accepted = await showInboxPlanSheet(context, proposals);
+                        if (accepted == null || accepted.isEmpty) return;
+                        // 3) APPLIQUE seulement ce qui a été validé
+                        final n = await applyInboxPlacements(accepted);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                             content: Text(n > 0
                                 ? '$n${T(' élément(s) planifié(s) dans les trous libres ✓')}'
-                                : T('Aucun trou libre sur les 7 prochains jours')),
+                                : T('Aucune proposition appliquée')),
                             duration: const Duration(seconds: 3),
                           ));
                         }
@@ -517,4 +536,97 @@ Future<void> showEditShopDialog(BuildContext context) async {
       ),
     ),
   );
+}
+
+
+/// ============================================================================
+/// Fiche de CONFIRMATION avant action (style « elicitation » des serveurs MCP) :
+/// chaque placement proposé est listé avec sa case à cocher (tout coché par
+/// défaut). « Annuler » ne modifie RIEN ; « Tout appliquer » n'applique que les
+/// propositions cochées.
+/// ============================================================================
+Future<List<InboxPlacement>?> showInboxPlanSheet(BuildContext context, List<InboxPlacement> proposals) {
+  SoundService.instance.playUi('pickup');
+  return showModalBottomSheet<List<InboxPlacement>>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).cardColor,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (_) => _InboxPlanSheet(proposals: proposals),
+  );
+}
+
+class _InboxPlanSheet extends StatefulWidget {
+  const _InboxPlanSheet({required this.proposals});
+  final List<InboxPlacement> proposals;
+
+  @override
+  State<_InboxPlanSheet> createState() => _InboxPlanSheetState();
+}
+
+class _InboxPlanSheetState extends State<_InboxPlanSheet> {
+  late final Set<String> _sel = {for (final p in widget.proposals) p.item.id};
+
+  @override
+  Widget build(BuildContext context) {
+    final s = store.settings;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 10),
+            Text('✨ ${T('Auto-planification')} (${widget.proposals.length}${T(' proposition(s)')})', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(T('Vérifiez les placements proposés avant de les appliquer à la grille.'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.proposals.length,
+                itemBuilder: (ctx, i) {
+                  final p = widget.proposals[i];
+                  final e = p.event;
+                  final day = DateFormat('EEE d MMM', gLocale).format(e.date);
+                  final time = '${fmtMinutes(e.startMinutes!, s.use24hEffective)}–${fmtMinutes(e.endMinutes ?? e.startMinutes! + 30, s.use24hEffective)}';
+                  return CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: _sel.contains(p.item.id),
+                    title: Text('${p.item.emoji != null ? '${p.item.emoji} ' : ''}${T(p.item.text)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('$day · $time'),
+                    onChanged: (v) => setState(() {
+                      if (v == true) {
+                        _sel.add(p.item.id);
+                        SoundService.instance.playUi('confirm');
+                      } else {
+                        _sel.remove(p.item.id);
+                        SoundService.instance.playUi('click');
+                      }
+                    }),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(context, null), child: Text(T('Annuler'))),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  key: const ValueKey('inbox_plan_apply'),
+                  icon: const Icon(Icons.check, size: 16),
+                  label: Text(T('Tout appliquer')),
+                  onPressed: () => Navigator.pop(context, [for (final p in widget.proposals) if (_sel.contains(p.item.id)) p]),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

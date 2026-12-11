@@ -500,6 +500,7 @@ PlannerEvent? parseLocal(String input) {
         startHour: store.settings.gridStartHour,
         endHour: store.settings.gridEndHour > 0 ? store.settings.gridEndHour : 24,
         maxResults: 1,
+        snapMinutes: store.settings.snapMinutes,
       );
       if (slots.isNotEmpty) {
         final s0 = slots.first;

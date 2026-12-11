@@ -118,4 +118,10 @@ M = {
     ' min enregistrée(s) — cumul : ': ' min logged — total: ',
     ' min': ' min',
     'Temps réel cumulé : ': 'Total tracked time: ',
+    # confirmation auto-planification (fiche inbox)
+    'Auto-planification': 'Auto-scheduling',
+    ' proposition(s)': ' proposal(s)',
+    'Vérifiez les placements proposés avant de les appliquer à la grille.': 'Review the proposed placements before applying them to the grid.',
+    'Tout appliquer': 'Apply all',
+    'Aucune proposition appliquée': 'No proposal applied',
 }
