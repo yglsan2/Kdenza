@@ -1880,6 +1880,9 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       expect(store.settings.editorMode, 2);
       // --- horloge ---
+      // la liste est lazy : on scrolle jusqu'à la section horloge avant de taper
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('clock_plus')), 100, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('clock_plus')));
       await tester.pumpAndSettle();
       expect(store.settings.clockOffsetMinutes, 15);
@@ -1895,6 +1898,8 @@ group('thèmes nommés', () {
       await tester.pumpAndSettle();
       expect(store.settings.clockOffsetMinutes, 0);
       // --- fuseau ---
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('tz_tile')), 100, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('tz_tile')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.text('🌍 Fuseau horaire'), findsOneWidget);
