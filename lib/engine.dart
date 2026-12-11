@@ -192,12 +192,16 @@ List<FreeSlot> findFreeSlots({
   int maxResults = 5,
   int snapMinutes = 15, // alignement des créneaux sur la grille (défaut 15 min)
   int Function(PlannerEvent)? bufferAfter, // tampon d'occupation APRÈS le bloc (réunions, trajet…)
+  int Function(PlannerEvent)? bufferBefore, // tampon d'occupation AVANT le bloc (prépa réunion)
+  int weekdaysMask = 0x7F, // jours autorisés (bitmask : bit0 = lundi … bit6 = dimanche)
 }) {
   try {
     final out = <FreeSlot>[];
     final first = DateTime(from.year, from.month, from.day);
     for (var d = 0; d < daysAhead && out.length < maxResults; d++) {
       final day = addDays(first, d);
+      if (weekdaysMask & (1 << (day.weekday - 1)) == 0) continue; // jour non proposé (dispo)
+
       // bornes du jour : aujourd'hui → à partir de maintenant
       var dayStart = startHour * 60;
       if (d == 0) {
@@ -211,7 +215,7 @@ List<FreeSlot> findFreeSlots({
           .where((e) => !e.isTask && e.startMinutes != null && e.endMinutes != null)
           .where((e) => occurrencesInRange(e, day, day).isNotEmpty)
           .map((e) => [
-                e.startMinutes!.clamp(0, 24 * 60),
+                (e.startMinutes! - (bufferBefore?.call(e) ?? 0)).clamp(0, 24 * 60),
                 (e.endMinutes! + (bufferAfter?.call(e) ?? 0)).clamp(0, 24 * 60),
               ])
           .where((s) => s[1] > s[0])

@@ -213,6 +213,22 @@ class PlannerStore extends ChangeNotifier {
   /// Un calendrier en échec (réseau coupé, URL invalide…) garde sa dernière synchro.
   /// [fetcher] est injectable pour les tests ; par défaut = vrai GET HTTP (20 s max).
   /// Retourne le nombre d'événements reçus ce tour. Ne lève jamais d'exception.
+  /// Statut de la dernière synchro d'un calendrier externe (ICS ou CalDAV).
+  final Map<String, SyncStatus> syncStatuses = {};
+
+  /// Enregistre le statut de synchro d'un calendrier (persisté en prefs, jamais bloquant).
+  void recordSyncStatus(String calId, bool ok, String detail, {int events = 0}) {
+    try {
+      final st = SyncStatus(ok: ok, at: appNow(), detail: detail, events: events);
+      syncStatuses[calId] = st;
+      SharedPreferences.getInstance()
+          .then((p) => p.setString('kdanza_syncstatus_$calId', jsonEncode(st.toJson())))
+          .catchError((_) => false);
+    } catch (e, st) {
+      log.warn('recordSyncStatus', e);
+    }
+  }
+
   Future<int> syncExternalCalendars({Future<String> Function(String url)? fetcher}) async {
     try {
       final fetch = fetcher ??
@@ -238,13 +254,16 @@ class PlannerStore extends ChangeNotifier {
             added++;
           }
           total += added;
+          recordSyncStatus(cal.id, true, 'OK', events: added);
           log.info('${T('sync ICS : ')}${cal.name} → $added${T(' événement(s)')}');
         } on FormatException catch (e, st) {
           failed.add(cal.id);
+          recordSyncStatus(cal.id, false, 'contenu illisible');
           log.error('sync ICS ${cal.name}: contenu illisible, ancienne synchro conservée', e, st);
         } catch (e, st) {
           // réseau coupé, timeout, URL invalide… : on garde l'ancienne synchro de ce calendrier
           failed.add(cal.id);
+          recordSyncStatus(cal.id, false, 'échec réseau');
           log.error('sync ICS ${cal.name}: échec, ancienne synchro conservée', e, st);
         } finally {
           // rien à nettoyer par calendrier ; bloc présent pour la symétrie du pattern
@@ -287,6 +306,23 @@ class PlannerStore extends ChangeNotifier {
     return b;
   }
 
+  /// Tampon (minutes) à retirer AVANT un bloc pour les calculs d'occupation :
+  /// tampon de préparation avant les réunions (réglage « prepBufferMinutes »).
+  /// Jamais écrit dans startMinutes (l'heure affichée ne change pas).
+  int bufferBeforeFor(PlannerEvent e) {
+    if (settings.prepBufferMinutes > 0 && _isMeetingLike(e)) return settings.prepBufferMinutes;
+    return 0;
+  }
+
+  /// Début effectif d'un bloc (début − tampon de prépa) pour les calculs d'occupation.
+  int effectiveStartOf(PlannerEvent e) {
+    final base = e.startMinutes ?? 0;
+    return (base - bufferBeforeFor(e)).clamp(0, 24 * 60);
+  }
+
+  /// Vrai si le bloc chevauche un autre bloc du même jour (tampons inclus).
+  bool hasConflict(PlannerEvent e) => conflictsFor(e).isNotEmpty;
+
   /// Un bloc est « réunion » s'il a un lien visio, un invité (« avec X »), ou une catégorie réunion.
   bool isMeetingLike(PlannerEvent e) => _isMeetingLike(e);
 
@@ -311,11 +347,11 @@ class PlannerStore extends ChangeNotifier {
   /// Sert à l'alerte de conflit dans l'éditeur (jamais bloquante, juste un avertissement).
   List<PlannerEvent> conflictsFor(PlannerEvent e) {
     if (e.startMinutes == null) return const [];
-    final s = e.startMinutes!;
+    final s = effectiveStartOf(e);
     final en = effectiveEndOf(e);
     return eventsOn(e.date)
         .where((x) => x.id != e.id && x.startMinutes != null)
-        .where((x) => x.startMinutes! < en && effectiveEndOf(x) > s)
+        .where((x) => effectiveStartOf(x) < en && effectiveEndOf(x) > s)
         .toList();
   }
 
@@ -333,6 +369,7 @@ class PlannerStore extends ChangeNotifier {
           .toList()
         ..sort((a, b) => a.startMinutes!.compareTo(b.startMinutes!));
       var moved = 0;
+      final undo = <Map<String, dynamic>>[];
       final endLimit = (settings.gridEndHour > 0 ? settings.gridEndHour : 24) * 60;
       for (final e in following) {
         final dur = (e.endMinutes ?? e.startMinutes! + 30) - e.startMinutes!;
@@ -340,18 +377,70 @@ class PlannerStore extends ChangeNotifier {
           cursor = effectiveEndOf(e);
           continue; // déjà assez loin
         }
-        final newStart = cursor;
-        final newEnd = newStart + dur;
-        if (newEnd > endLimit) break; // plus de place dans la journée
-        await updateEvent(e.copyWith(startMinutes: newStart, endMinutes: newEnd));
+        var newStart = cursor;
+        var newEnd = newStart + dur;
+        var newDay = d;
+        if (newEnd > endLimit) {
+          // plus de place aujourd'hui → débordement sur le premier trou libre des jours suivants
+          final spill = findFreeSlots(
+            events: visibleEvents,
+            from: addDays(d, 1),
+            durationMinutes: dur,
+            daysAhead: 7,
+            maxResults: 1,
+            snapMinutes: settings.snapMinutes,
+            bufferAfter: bufferAfterFor,
+            bufferBefore: bufferBeforeFor,
+          );
+          if (spill.isEmpty) break; // nulle part où aller
+          newDay = spill.first.day;
+          newStart = spill.first.startMinutes;
+          newEnd = spill.first.endMinutes;
+        }
+        undo.add({'id': e.id, 'date': e.date.toIso8601String(), 'startMinutes': e.startMinutes, 'endMinutes': e.endMinutes});
+        await updateEvent(e.copyWith(date: newDay, startMinutes: newStart, endMinutes: newEnd));
         moved++;
         cursor = newEnd + bufferAfterFor(e);
       }
-      if (moved > 0) log.info('replan: $moved bloc(s) décalé(s) après dépassement de « ${overran.title} » (+$extra min)');
+      if (moved > 0) {
+        _lastReplan = undo; // mémorisé pour undoLastReplan()
+        log.info('replan: $moved bloc(s) décalé(s) après dépassement de « ${overran.title} » (+$extra min)');
+      }
       return moved;
     } catch (e, st) {
       log.error('replanAfterOverrun', e, st);
       return 0;
+    }
+  }
+
+  /// Dernier replan effectué (pour annulation) : {id, date, startMinutes, endMinutes}.
+  List<Map<String, dynamic>> _lastReplan = const [];
+  bool get hasUndoableReplan => _lastReplan.isNotEmpty;
+
+  /// Annule le dernier replan de blocs (restaure dates/horaires d'origine).
+  /// Retourne le nombre de blocs restaurés.
+  Future<int> undoLastReplan() async {
+    if (_lastReplan.isEmpty) return 0;
+    try {
+      var n = 0;
+      for (final u in _lastReplan) {
+        final e = events.where((x) => x.id == u['id']).firstOrNull;
+        if (e == null) continue;
+        await updateEvent(e.copyWith(
+          date: DateTime.tryParse(u['date']?.toString() ?? '') ?? e.date,
+          startMinutes: u['startMinutes'] as int?,
+          endMinutes: u['endMinutes'] as int?,
+        ));
+        n++;
+      }
+      _lastReplan = const [];
+      log.info('replan annulé : $n bloc(s) restauré(s)');
+      return n;
+    } catch (e, st) {
+      log.error('undoLastReplan', e, st);
+      return 0;
+    } finally {
+      // jamais bloquant
     }
   }
 
@@ -427,10 +516,13 @@ class PlannerStore extends ChangeNotifier {
             added++;
           }
           total += added;
+          recordSyncStatus(cal.id, true, '$pushed envoyé(s), $added reçu(s)', events: added);
           log.info('${T('sync CalDAV : ')}${cal.name} → $pushed envoyé(s), $added reçu(s)');
         } on FormatException catch (e, st) {
+          recordSyncStatus(cal.id, false, 'contenu illisible');
           log.error('sync CalDAV ${cal.name}: contenu illisible ignoré', e, st);
         } catch (e, st) {
+          recordSyncStatus(cal.id, false, 'échec réseau');
           log.error('sync CalDAV ${cal.name}: échec (ignoré ce tour)', e, st);
         } finally {
           // symétrie 4 blocs
@@ -476,6 +568,17 @@ class PlannerStore extends ChangeNotifier {
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // statuts de synchro des calendriers externes (persistés à part)
+      for (final k in prefs.getKeys()) {
+        if (k.startsWith('kdanza_syncstatus_')) {
+          try {
+            final st = SyncStatus.fromJson(jsonDecode(prefs.getString(k)!) as Map<String, dynamic>);
+            syncStatuses[k.substring('kdanza_syncstatus_'.length)] = st;
+          } catch (_) {
+            // statut illisible : ignoré
+          }
+        }
+      }
       final raw = prefs.getString(kStorageKey);
       if (raw != null && raw.isNotEmpty) {
         final j = jsonDecode(raw) as Map<String, dynamic>;

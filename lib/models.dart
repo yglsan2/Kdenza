@@ -556,6 +556,11 @@ class PlannerSettings {
     this.autoBufferMinutes = 0, // tampon AUTO après chaque réunion (0 = off, 5/10/15/30)
     this.travelBufferMinutes = 0, // temps de trajet AUTO si le bloc a un lieu (0 = off)
     this.autoReplan = true, // replanification auto des blocs suivants quand un bloc déborde
+    this.prepBufferMinutes = 0, // tampon AVANT chaque réunion (prépa, 0 = off, 5/10/15)
+    this.dispoWeekdays = 0x7F, // jours proposés en dispo (bitmask : bit0 = lundi … bit6 = dimanche)
+    this.dispoSlotMinutes = 60, // durée des créneaux proposés en dispo
+    this.dispoDaysAhead = 14, // horizon des dispos partagées (jours)
+    this.devExcludeLabels = '', // étiquettes dev exclues de l'import (séparées par des virgules)
     this.weekBlockMode = true, // vue semaine par défaut = grille time-blocking (par défaut)
     this.gridStartHour = 8, // grille time-blocking : de 8 h…
     this.gridEndHour = 24, // …à 0 h (24)
@@ -639,6 +644,11 @@ class PlannerSettings {
   final int autoBufferMinutes; // tampon auto après réunion (minutes)
   final int travelBufferMinutes; // tampon trajet si lieu (minutes)
   final bool autoReplan; // décale les blocs suivants quand un bloc déborde
+  final int prepBufferMinutes; // tampon avant réunion (prépa, minutes)
+  final int dispoWeekdays; // bitmask des jours proposés en dispo
+  final int dispoSlotMinutes; // durée des créneaux de dispo
+  final int dispoDaysAhead; // horizon des dispos (jours)
+  final String devExcludeLabels; // étiquettes exclues de l'import dev
   final bool weekBlockMode;
   final int gridStartHour; // heure de début de la grille time-blocking (8 = 8 h → 0 h)
   final int gridEndHour; // heure de fin de la grille (24 = minuit)
@@ -740,6 +750,11 @@ class PlannerSettings {
     int? autoBufferMinutes,
     int? travelBufferMinutes,
     bool? autoReplan,
+    int? prepBufferMinutes,
+    int? dispoWeekdays,
+    int? dispoSlotMinutes,
+    int? dispoDaysAhead,
+    String? devExcludeLabels,
     bool? weekBlockMode,
     int? gridStartHour,
     int? gridEndHour,
@@ -819,6 +834,11 @@ class PlannerSettings {
         autoBufferMinutes: autoBufferMinutes ?? this.autoBufferMinutes,
         travelBufferMinutes: travelBufferMinutes ?? this.travelBufferMinutes,
         autoReplan: autoReplan ?? this.autoReplan,
+        prepBufferMinutes: prepBufferMinutes ?? this.prepBufferMinutes,
+        dispoWeekdays: dispoWeekdays ?? this.dispoWeekdays,
+        dispoSlotMinutes: dispoSlotMinutes ?? this.dispoSlotMinutes,
+        dispoDaysAhead: dispoDaysAhead ?? this.dispoDaysAhead,
+        devExcludeLabels: devExcludeLabels ?? this.devExcludeLabels,
         weekBlockMode: weekBlockMode ?? this.weekBlockMode,
         gridStartHour: gridStartHour ?? this.gridStartHour,
         gridEndHour: gridEndHour ?? this.gridEndHour,
@@ -905,6 +925,11 @@ class PlannerSettings {
         'autoBufferMinutes': autoBufferMinutes,
         'travelBufferMinutes': travelBufferMinutes,
         'autoReplan': autoReplan,
+        'prepBufferMinutes': prepBufferMinutes,
+        'dispoWeekdays': dispoWeekdays,
+        'dispoSlotMinutes': dispoSlotMinutes,
+        'dispoDaysAhead': dispoDaysAhead,
+        'devExcludeLabels': devExcludeLabels,
         'weekBlockMode': weekBlockMode,
         'gridStartHour': gridStartHour,
         'gridEndHour': gridEndHour,
@@ -988,6 +1013,11 @@ class PlannerSettings {
         autoBufferMinutes: (j['autoBufferMinutes'] as int?) ?? 0,
         travelBufferMinutes: (j['travelBufferMinutes'] as int?) ?? 0,
         autoReplan: j['autoReplan'] as bool? ?? true,
+        prepBufferMinutes: (j['prepBufferMinutes'] as int?) ?? 0,
+        dispoWeekdays: (j['dispoWeekdays'] as int?) ?? 0x7F,
+        dispoSlotMinutes: (j['dispoSlotMinutes'] as int?) ?? 60,
+        dispoDaysAhead: (j['dispoDaysAhead'] as int?) ?? 14,
+        devExcludeLabels: j['devExcludeLabels'] as String? ?? '',
         weekBlockMode: (j['settingsVersion'] as int? ?? 1) >= 7
             ? (j['weekBlockMode'] as bool? ?? true)
             : true, // migrations v2/v4/v5/v7 : la grille time-blocking (par défaut) est la vue par défaut
@@ -1220,4 +1250,20 @@ List<DateTime> fullMonthGrid(DateTime month, int startOfWeek) {
   final first = DateTime(month.year, month.month, 1);
   final start = startOfWeekFor(first, startOfWeek);
   return List.generate(42, (i) => addDays(start, i));
+}
+
+/// Statut de la dernière synchro d'un calendrier externe (affiché dans les réglages).
+class SyncStatus {
+  const SyncStatus({required this.ok, required this.at, this.detail = '', this.events = 0});
+  final bool ok;
+  final DateTime at;
+  final String detail;
+  final int events;
+  Map<String, dynamic> toJson() => {'ok': ok, 'at': at.toIso8601String(), 'detail': detail, 'events': events};
+  factory SyncStatus.fromJson(Map<String, dynamic> j) => SyncStatus(
+        ok: j['ok'] as bool? ?? false,
+        at: DateTime.tryParse(j['at']?.toString() ?? '') ?? DateTime(2000),
+        detail: j['detail']?.toString() ?? '',
+        events: (j['events'] as num?)?.toInt() ?? 0,
+      );
 }

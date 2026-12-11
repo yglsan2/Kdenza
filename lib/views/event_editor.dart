@@ -14,6 +14,7 @@ import '../integrations/links.dart';
 import '../dev_jargon.dart';
 import 'color_picker.dart';
 import '../store.dart';
+import '../engine.dart';
 import 'widgets.dart';
 import 'inbox_panel.dart' show showEditShopDialog;
 import '../i18n.dart';
@@ -324,46 +325,77 @@ class _EventEditorState extends State<_EventEditor> {
       bufferAfter: _bufferAfter,
     );
     // alerte de conflit (non bloquante) : un bloc existe déjà sur ce créneau
+    var ev = e; // peut être déplacé vers un créneau libre (choix « move » ci-dessous)
     final conflicts = widget.store.conflictsFor(e);
     if (conflicts.isNotEmpty && context.mounted) {
       final c = conflicts.first;
       final cStart = c.startMinutes ?? 0;
       final cEnd = c.endMinutes ?? cStart + 30;
       String hm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}h${(m % 60).toString().padLeft(2, '0')}';
-      final ok = await showDialog<bool>(
+      // créneaux libres suivants (pour proposer un déplacement, façon « trouver un horaire »)
+      final dur = ((e.endMinutes ?? 0) - (e.startMinutes ?? 0));
+      final slots = findFreeSlots(
+        events: widget.store.visibleEvents,
+        from: appNow(),
+        durationMinutes: dur <= 0 ? 30 : dur,
+        daysAhead: 7,
+        maxResults: 3,
+        snapMinutes: widget.store.settings.snapMinutes,
+        bufferAfter: widget.store.bufferAfterFor,
+        bufferBefore: widget.store.bufferBeforeFor,
+      ).where((s) => !(s.day == e.date && s.startMinutes == e.startMinutes)).toList();
+      final choice = await showDialog<String>(
         context: context,
         builder: (dctx) => AlertDialog(
           title: Text(T('⚠️ Chevauchement détecté')),
-          content: Text('${T('Ce bloc chevauche « ')}${T(c.title)}${T(' » (')}$hm(cStart)–$hm(cEnd)${T(') le ')}${DateFormat('EEE d MMM', gLocale).format(c.date)}. ${T('Garder quand même ?')}'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${T('Ce bloc chevauche « ')}${T(c.title)}${T(' » (')}$hm(cStart)–$hm(cEnd)${T(') le ')}${DateFormat('EEE d MMM', gLocale).format(c.date)}.'),
+            if (slots.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(T('Prochains créneaux libres :'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              for (final s in slots)
+                Text('• ${DateFormat('EEE d MMM', gLocale).format(s.day)} · ${hm(s.startMinutes)}–${hm(s.endMinutes)}', style: const TextStyle(fontSize: 12)),
+            ],
+          ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dctx, false), child: Text(T('Annuler'))),
-            FilledButton(onPressed: () => Navigator.pop(dctx, true), child: Text(T('Garder quand même'))),
+            TextButton(onPressed: () => Navigator.pop(dctx, 'cancel'), child: Text(T('Annuler'))),
+            if (slots.isNotEmpty)
+              TextButton(onPressed: () => Navigator.pop(dctx, 'move'), child: Text(T('Déplacer au prochain créneau libre'))),
+            FilledButton(onPressed: () => Navigator.pop(dctx, 'keep'), child: Text(T('Garder quand même'))),
           ],
         ),
       );
-      if (ok != true) return;
+      if (choice == null || choice == 'cancel') return;
+      if (choice == 'move' && slots.isNotEmpty) {
+        final s = slots.first;
+        ev = ev.copyWith(date: s.day, startMinutes: s.startMinutes, endMinutes: s.endMinutes);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('${T('Bloc déplacé au ')}${DateFormat('EEE d MMM', gLocale).format(s.day)} · ${hm(s.startMinutes)}')));
+        }
+      }
     }
     if (widget.event == null) {
-      await widget.store.addEvent(e);
+      await widget.store.addEvent(ev);
     } else {
-      await widget.store.updateEvent(e);
+      await widget.store.updateEvent(ev);
     }
     // tampon de 10 min après un appel visio (option cochée) : bloc « 📝 Tampon »
     // si le créneau juste après la fin est libre.
-    if (_bufferAfter && _timed && e.videoLink != null) {
+    if (_bufferAfter && _timed && ev.videoLink != null) {
       final bufStart = _end;
       final bufEnd = (_end + 10).clamp(0, 1439);
       final clash = !widget.store.slotFree(_day, bufStart, bufEnd);
       if (!clash) {
         await widget.store.addEvent(PlannerEvent(
-          id: '${e.id}-tampon',
+          id: '${ev.id}-tampon',
           title: T('Tampon visio (notes)'),
           date: _day,
           startMinutes: bufStart,
           endMinutes: bufEnd,
           emoji: '📝',
-          categoryId: e.categoryId,
-          owner: e.owner,
+          categoryId: ev.categoryId,
+          owner: ev.owner,
         ));
       }
     }

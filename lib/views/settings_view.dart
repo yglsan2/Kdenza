@@ -240,11 +240,43 @@ class SettingsView extends StatelessWidget {
               onChanged: (v) => v != null ? store.updateSettings(s.copyWith(travelBufferMinutes: v)) : null,
             )),
           ),
+          ListTile(
+            leading: const Icon(Icons.free_breakfast_outlined),
+            key: const ValueKey('prep_buffer'),
+            title:  Text(T('Tampon de préparation avant les réunions')),
+            subtitle: Text(T('Bloque X min avant chaque réunion (visio, invité ou catégorie réunion) pour se préparer')),
+            trailing: _cap(DropdownButton<int>(
+                isExpanded: true,
+              value: s.prepBufferMinutes,
+              items: [
+                DropdownMenuItem(value: 0, child: Text(T('Aucun'))),
+                DropdownMenuItem(value: 5, child: Text(T('5 min'))),
+                DropdownMenuItem(value: 10, child: Text(T('10 min'))),
+                DropdownMenuItem(value: 15, child: Text(T('15 min'))),
+              ],
+              onChanged: (v) => v != null ? store.updateSettings(s.copyWith(prepBufferMinutes: v)) : null,
+            )),
+          ),
           SwitchListTile(
             value: s.autoReplan,
             title:  Text(T('Replanification auto quand un bloc déborde')),
             subtitle: Text(T('Si le chrono dépasse la durée prévue, les blocs suivants du jour sont décalés automatiquement')),
             onChanged: (v) => store.updateSettings(s.copyWith(autoReplan: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.undo),
+            key: const ValueKey('undo_replan'),
+            enabled: store.hasUndoableReplan,
+            title: Text(T('Annuler le dernier replan de blocs')),
+            subtitle: Text(T('Restaure les dates et horaires des blocs déplacés automatiquement après un dépassement')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final n = await store.undoLastReplan();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(n > 0 ? T('Replan annulé : ') + '$n' + T(' bloc(s) restauré(s) ✓') : T('Rien à annuler'))));
+              }
+            },
           ),
           ListTile(
             leading: const Icon(Icons.view_week_outlined),
@@ -1675,6 +1707,78 @@ class _ShareSectionState extends State<_ShareSection> {
                 }
               }, context: context),
             ),
+            OutlinedButton.icon(
+              key: const ValueKey('share_poll_results'),
+              icon: const Icon(Icons.bar_chart, size: 16),
+              label: Text(T('Résultats du sondage')),
+              onPressed: () => Safe.runAsync('share.pollResults', () async {
+                final svc = ShareService.instance;
+                final uid = SyncService.instance.uid ?? '';
+                final cs = await svc.commentsFor(uid, 'POLL');
+                final polls = cs.where((c) => c.body.startsWith('🗳️')).toList();
+                final poll = polls.isEmpty ? null : polls.last;
+                if (poll == null) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Aucun sondage posté pour l’instant'))));
+                  return;
+                }
+                final question = poll.body.split('\n').first.replaceFirst('🗳️ ', '');
+                final votes = parsePollVotes([for (final c in cs) if (!c.body.startsWith('🗳️')) c.body]);
+                final options = parsePollOptions(poll.body);
+                final recap = buildPollResultText(question, options, votes, locale: gLocale);
+                if (mounted) {
+                  await showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(T('Résultats du sondage')),
+                      content: SelectableText(recap),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('OK'))),
+                        FilledButton(
+                            onPressed: () async {
+                              Navigator.pop(ctx);
+                              await svc.addComment(uid, 'POLL', recap);
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Récap posté ✓'))));
+                            },
+                            child: Text(T('Poster le récap'))),
+                      ],
+                    ),
+                  );
+                }
+              }, context: context),
+            ),
+          ]),
+          const Divider(height: 18),
+          Text(T('Mes disponibilités partagées :'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(T('Jours proposés :'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          Wrap(spacing: 4, runSpacing: 4, children: [
+            for (var i = 0; i < 7; i++)
+              FilterChip(
+                key: ValueKey('dispo_wd_$i'),
+                label: Text(['L', 'M', 'M', 'J', 'V', 'S', 'D'][i]),
+                selected: (store.settings.dispoWeekdays & (1 << i)) != 0,
+                onSelected: (v) => store.updateSettings(store.settings.copyWith(
+                      dispoWeekdays: v ? (store.settings.dispoWeekdays | (1 << i)) : (store.settings.dispoWeekdays & ~(1 << i)),
+                    )),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(child: DropdownButtonFormField<int>(
+              key: const ValueKey('dispo_slot'),
+              initialValue: store.settings.dispoSlotMinutes,
+              decoration: InputDecoration(labelText: T('Durée des créneaux'), isDense: true),
+              items: [30, 60, 90, 120].map((v) => DropdownMenuItem(value: v, child: Text('$v min'))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(store.settings.copyWith(dispoSlotMinutes: v)) : null,
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: DropdownButtonFormField<int>(
+              key: const ValueKey('dispo_days'),
+              initialValue: store.settings.dispoDaysAhead,
+              decoration: InputDecoration(labelText: T('Horizon (jours)'), isDense: true),
+              items: [7, 14, 30].map((v) => DropdownMenuItem(value: v, child: Text('$v j'))).toList(),
+              onChanged: (v) => v != null ? store.updateSettings(store.settings.copyWith(dispoDaysAhead: v)) : null,
+            )),
           ]),
           for (final c in _myCodes)
             ListTile(
@@ -1852,7 +1956,11 @@ class _IcsSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.calendar_month, color: Color(cal.color)),
               title: Text(cal.name, style: const TextStyle(fontSize: 13)),
-              subtitle: Text('${cal.provider == 'caldav' ? '🔄 CalDAV (2-way) · ' : '🔗 ICS (live) · '}${cal.url}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('${cal.provider == 'caldav' ? '🔄 CalDAV (2-way) · ' : '🔗 ICS (live) · '}${cal.url}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                if (store.syncStatuses[cal.id] != null)
+                  Text(_syncStatusText(store.syncStatuses[cal.id]!), style: TextStyle(fontSize: 10, color: store.syncStatuses[cal.id]!.ok ? Colors.green : Colors.redAccent)),
+              ]),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2031,6 +2139,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
   final _jrToken = TextEditingController();
   final _noKey = TextEditingController();
   final _noDb = TextEditingController();
+  final _excl = TextEditingController();
   String _status = '';
 
   @override
@@ -2039,6 +2148,7 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
     () async {
       try {
         final p = await SharedPreferences.getInstance();
+        _excl.text = store.settings.devExcludeLabels;
         _gh.text = p.getString(_kGh) ?? effectiveGithubPat(null);
         _lin.text = p.getString(_kLin) ?? effectiveLinearKey(null);
         _td.text = p.getString(DevSyncService.kTodoist) ?? '';
@@ -2172,6 +2282,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
         ),
         const SizedBox(height: 6),
         TextField(
+          key: const ValueKey('dev_exclude_labels'),
+          controller: _excl,
+          decoration: InputDecoration(labelText: T('Étiquettes exclues de l’import dev (séparées par des virgules)'), isDense: true),
+          onSubmitted: (v) => store.updateSettings(store.settings.copyWith(devExcludeLabels: v.trim())),
+        ),
+        const SizedBox(height: 6),
+        TextField(
           key: const ValueKey('dev_github_pat'),
           controller: _gh,
           obscureText: true,
@@ -2252,4 +2369,13 @@ class _DevToolsSectionState extends State<_DevToolsSection> {
       ]),
     );
   }
+}
+
+/// Ligne de statut de synchro d'un calendrier externe : « ✓ Dernière synchro : il y a 5 min · 12 événement(s) ».
+String _syncStatusText(SyncStatus st) {
+  final mins = appNow().difference(st.at).inMinutes;
+  final ago = mins < 1 ? T('à l’instant') : mins < 60 ? '${T('il y a ')}$mins min' : '${T('il y a ')}${(mins / 60).round()} h';
+  final head = '${st.ok ? '✓' : '✗'} ${T('Dernière synchro : ')}$ago';
+  final tail = st.ok ? (st.events > 0 ? ' · ${st.events} ${T('événement(s)')}' : '') : ' · ${st.detail}';
+  return '$head$tail';
 }

@@ -34,8 +34,9 @@ String formatSlotLabel(FreeSlot s, {String locale = 'fr'}) {
 /// Texte de disponibilité : liste des prochains trous libres.
 String buildAvailabilityText(List<FreeSlot> slots, {String label = ''}) {
   final head = label.isEmpty ? T('Mes prochaines disponibilités :') : '${T('Disponibilités de ')}$label :';
+  final tz = '🌍 ${T('Fuseau : ')}${store.settings.timeZoneName}';
   final lines = [for (final s in slots) '• ${formatSlotLabel(s, locale: gLocale)}'];
-  return '$head\n${lines.join('\n')}';
+  return '$head\n$tz\n${lines.join('\n')}';
 }
 
 /// Texte d'un sondage : options A/B/C…
@@ -51,6 +52,7 @@ Map<String, int> parsePollVotes(List<String> bodies) {
   final votes = <String, int>{};
   final re = RegExp(r'\+\s*([A-H])\b', caseSensitive: false);
   for (final b in bodies) {
+    if (b.contains('Votez en répondant')) continue; // ligne d'instruction du sondage, pas un vote
     for (final m in re.allMatches(b)) {
       final letter = m.group(1)!.toUpperCase();
       votes[letter] = (votes[letter] ?? 0) + 1;
@@ -66,7 +68,8 @@ Future<String?> createAvailabilityShare({int slots = 5, String label = ''}) asyn
   final code = await svc.createShareCode(label.isEmpty ? T('Mes disponibilités') : label);
   if (code == null) return null;
   // commentaire spécial « DISPO » à la racine du planning partagé
-  final free = findFreeTime(durationMinutes: 60, daysAhead: 14, maxResults: slots);
+  final s = store.settings;
+  final free = findFreeTime(durationMinutes: s.dispoSlotMinutes, daysAhead: s.dispoDaysAhead, maxResults: slots, weekdaysMask: s.dispoWeekdays);
   await svc.addComment(SyncService.instance.uid ?? '', 'DISPO', buildAvailabilityText(free, label: label));
   return code;
 }
@@ -74,7 +77,48 @@ Future<String?> createAvailabilityShare({int slots = 5, String label = ''}) asyn
 /// Poste un sondage de créneaux (3–5 propositions) en commentaire « POLL ».
 Future<bool> postPoll(String question, {int slots = 3, int durationMinutes = 60}) async {
   final svc = ShareService.instance;
-  final free = findFreeTime(durationMinutes: durationMinutes, daysAhead: 14, maxResults: slots);
+  final s = store.settings;
+  final free = findFreeTime(durationMinutes: durationMinutes, daysAhead: s.dispoDaysAhead, maxResults: slots, weekdaysMask: s.dispoWeekdays);
   if (free.isEmpty) return false;
   return svc.addComment(SyncService.instance.uid ?? '', 'POLL', buildPollText(free, question));
 }
+
+
+/// Lettre gagnante d'un sondage (plus de votes ; égalité → la lettre la plus proche de A). '' si aucun vote.
+String pollWinner(Map<String, int> votes) {
+  if (votes.isEmpty) return '';
+  var best = '';
+  var bestN = -1;
+  for (final e in votes.entries) {
+    // plus de votes gagne ; à égalité, la lettre la plus proche de A gagne
+    if (e.value > bestN || (e.value == bestN && bestN >= 0 && e.key.compareTo(best) < 0)) {
+      best = e.key;
+      bestN = e.value;
+    }
+  }
+  return best;
+}
+
+/// Extrait les options « A) … » d'un corps de sondage posté (pour reconstruire le récap). Pure.
+List<String> parsePollOptions(String pollBody) {
+  final out = <String>[];
+  final re = RegExp(r'^([A-H])\)\s+(.+)$', multiLine: true, caseSensitive: false);
+  for (final m in re.allMatches(pollBody)) {
+    out.add('${m.group(1)!.toUpperCase()}) ${m.group(2)!.trim()}');
+  }
+  return out;
+}
+
+/// Texte récapitulatif d'un sondage (résultats + gagnant), prêt à poster en commentaire.
+String buildPollResultText(String question, List<String> options, Map<String, int> votes, {String locale = 'fr'}) {
+  const letters = 'ABCDEFGH';
+  final lines = <String>[];
+  for (var i = 0; i < options.length && i < letters.length; i++) {
+    final l = letters[i];
+    lines.add('${options[i]} — ${votes[l] ?? 0} ${T('vote(s)')}');
+  }
+  final w = pollWinner(votes);
+  final head = w.isEmpty ? '🗳️ ${T('Sondage')} : $question — ${T('aucun vote pour l’instant')}' : '🗳️ ${T('Sondage')} : $question — ${T('créneau gagnant : ')}$w';
+  return '$head\n${lines.join('\n')}';
+}
+

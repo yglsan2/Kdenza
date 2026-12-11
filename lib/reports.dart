@@ -1,4 +1,7 @@
+import 'package:intl/intl.dart';
+
 import 'engine.dart';
+import 'i18n.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -87,3 +90,43 @@ WeekReport computeWeekReport(DateTime weekStart) {
     trackedByCategory: trackedByCat,
   );
 }
+
+
+/// Écarts entre deux rapports hebdo (semaine courante vs précédente). Pur.
+class WeekDelta {
+  const WeekDelta({required this.plannedDelta, required this.trackedDelta, required this.meetingDelta, required this.tasksDelta});
+  final int plannedDelta;
+  final int trackedDelta;
+  final int meetingDelta;
+  final int tasksDelta;
+}
+
+WeekDelta compareWeekReports(WeekReport prev, WeekReport curr) => WeekDelta(
+      plannedDelta: curr.plannedMinutes - prev.plannedMinutes,
+      trackedDelta: curr.trackedMinutes - prev.trackedMinutes,
+      meetingDelta: curr.meetingsCount - prev.meetingsCount,
+      tasksDelta: curr.tasksDone - prev.tasksDone,
+    );
+
+String _fmtH(int mins) {
+  final h = mins ~/ 60;
+  final m = (mins % 60).abs();
+  final sign = mins < 0 ? '−' : '';
+  return '$sign${h}h${m.toString().padLeft(2, '0')}';
+}
+
+/// Rapport hebdo en texte partageable (copier/coller, commenter, exporter).
+String buildWeekReportText(WeekReport r, {String locale = 'fr', WeekDelta? delta}) {
+  final df = DateFormat('d MMM', locale);
+  String pct(int a, int b) => b == 0 ? '—' : '${((a / b) * 100).round()} %';
+  final buf = StringBuffer();
+  buf.writeln('📊 ${T('Rapport de la semaine du ')}${df.format(r.weekStart)}');
+  buf.writeln('• ${T('Planifié : ')}${_fmtH(r.plannedMinutes)} · ${T('réel chronométré : ')}${_fmtH(r.trackedMinutes)} (${pct(r.trackedMinutes, r.plannedMinutes)})');
+  buf.writeln('• ${T('Réunions : ')}${r.meetingsCount} (${_fmtH(r.meetingMinutes)}) · ${T('focus : ')}${_fmtH(r.focusMinutes)}');
+  buf.writeln('• ${T('Tâches accomplies : ')}${r.tasksDone}/${r.tasksTotal} (${pct(r.tasksDone, r.tasksTotal)})');
+  if (delta != null) {
+    buf.writeln('• ${T('vs semaine précédente : ')}${T('planifié')}${_fmtH(delta.plannedDelta)} · ${T('réel')}${_fmtH(delta.trackedDelta)} · ${T('réunions')}${delta.meetingDelta >= 0 ? '+' : ''}${delta.meetingDelta} · ${T('tâches')}${delta.tasksDelta >= 0 ? '+' : ''}${delta.tasksDelta}');
+  }
+  return buf.toString();
+}
+

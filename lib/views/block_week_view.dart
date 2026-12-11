@@ -405,6 +405,8 @@ class _EventBlockState extends State<_EventBlock> {
     final top = ((start - widget.startHour * 60) / 60 * widget.hourH).clamp(0.0, 24 * widget.hourH);
     final height = ((end - start).clamp(widget.snap, 24 * 60)) / 60 * widget.hourH;
     final tall = height >= 44;
+    // badge visuel de conflit (chevauchement avec un autre bloc, tampons inclus)
+    final conflict = store.hasConflict(e);
 
     return Positioned(
       top: top,
@@ -446,7 +448,7 @@ class _EventBlockState extends State<_EventBlock> {
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: e.done ? 0.35 : (dark ? 0.95 : 0.9)),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: color, width: 1),
+                    border: Border.all(color: conflict ? Colors.redAccent : color, width: conflict ? 2 : 1),
                     boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 5, offset: const Offset(0, 2))],
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
@@ -473,7 +475,7 @@ class _EventBlockState extends State<_EventBlock> {
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)}'
+                                      '${e.emoji != null ? '${e.emoji} ' : ''}${conflict ? '⚠️ ' : ''}${T(e.title)}'
                                       // progression de la checklist, ex. « · ☑ 2/4 »
                                       '${e.subtasks.isNotEmpty ? ' · ☑ ${e.subtaskProgress.$1}/${e.subtaskProgress.$2}' : ''}',
                                       maxLines: 2,
@@ -500,7 +502,7 @@ class _EventBlockState extends State<_EventBlock> {
                           // bloc court : titre + plage horaire sur une ligne
                           : Center(
                               child: Text(
-                                '${e.emoji != null ? '${e.emoji} ' : ''}${T(e.title)} · ${_hm(context, start)}–${_hm(context, end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
+                                '${e.emoji != null ? '${e.emoji} ' : ''}${conflict ? '⚠️ ' : ''}${T(e.title)} · ${_hm(context, start)}–${_hm(context, end)}${e.reminderMinutes != null ? ' 🔔' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

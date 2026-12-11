@@ -31,12 +31,14 @@ List<PlannerEvent> readEvents({DateTime? from, DateTime? to}) {
 }
 
 /// RECHERCHE : trous libres de la grille (récurrences dépliées + externes ICS inclus).
-List<FreeSlot> findFreeTime({required int durationMinutes, int daysAhead = 7, int maxResults = 5, DateTime? from}) {
+List<FreeSlot> findFreeTime({required int durationMinutes, int daysAhead = 7, int maxResults = 5, DateTime? from, int weekdaysMask = 0x7F}) {
   try {
     final s = store.settings;
     return findFreeSlots(
       events: store.visibleEvents,
       bufferAfter: store.bufferAfterFor,
+      bufferBefore: store.bufferBeforeFor,
+      weekdaysMask: weekdaysMask,
       from: from ?? appNow(),
       durationMinutes: durationMinutes.clamp(15, 8 * 60),
       daysAhead: daysAhead,

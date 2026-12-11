@@ -23,13 +23,14 @@ import 'links.dart';
 
 /// Un ticket/issue distant (GitHub ou Linear).
 class DevTicket {
-  const DevTicket({required this.id, required this.service, required this.title, required this.url, required this.state, this.isPr = false});
+  const DevTicket({required this.id, required this.service, required this.title, required this.url, required this.state, this.isPr = false, this.labels = const []});
   final String id;
   final String service; // 'github' | 'linear'
   final String title;
   final String url;
   final String state;
   final bool isPr;
+  final List<String> labels; // étiquettes (GitHub/Linear/…) pour filtrer l'import
 
   String get emoji => switch (service) {
         'github' => isPr ? '🔀' : '🐙',
@@ -81,6 +82,7 @@ List<DevTicket> parseGithubIssues(String body) {
         url: url,
         state: it['state']?.toString() ?? 'open',
         isPr: isPr,
+        labels: [for (final l in (it['labels'] as List? ?? const [])) if (l is Map && l['name'] != null) l['name'].toString()],
       ));
     }
     return out;
@@ -116,6 +118,7 @@ List<DevTicket> parseLinearIssues(String body) {
         title: '$identifier : $title',
         url: url ?? 'https://linear.app/issue/$identifier',
         state: ((n['state'] as Map?)?['name'])?.toString() ?? stateType,
+        labels: [for (final l in (((n['labels'] as Map?)?['nodes']) as List? ?? const [])) if (l is Map && l['name'] != null) l['name'].toString()],
       ));
     }
     return out;
@@ -172,3 +175,63 @@ bool devConfigured(String? ghPref, String? linPref) =>
 
 /// Emoji du service pour l'affichage (réexport de links.dart pour widge pratique).
 String serviceEmoji(String service) => classifyUrl(service == 'github' ? 'https://github.com/x' : 'https://linear.app/x').emoji;
+
+
+/// Référence « owner/repo + n° » extraite d'une URL GitHub d'issue/PR. Pure.
+({String repo, String number})? parseGithubIssueRef(String url) {
+  final m = RegExp(r'github\.com/([^/]+/[^/]+)/(?:issues|pull)/(\d+)').firstMatch(url);
+  if (m == null) return null;
+  return (repo: m.group(1)!, number: m.group(2)!);
+}
+
+/// Corps du commentaire posté quand un ticket est coché « fait » dans Kdenza. Pure.
+String doneCommentBody(String title) => '✅ Terminé depuis Kdenza : $title';
+
+/// Poste un commentaire sur une issue/PR GitHub (token PAT). Best-effort, jamais d'exception.
+Future<bool> commentOnGithubIssue(String pat, String issueUrl, String body) async {
+  try {
+    final ref = parseGithubIssueRef(issueUrl);
+    if (ref == null || pat.trim().isEmpty) return false;
+    final r = await http
+        .post(
+          Uri.parse('https://api.github.com/repos/${ref.repo}/issues/${ref.number}/comments'),
+          headers: {'Authorization': 'Bearer ${pat.trim()}', 'Accept': 'application/vnd.github+json'},
+          body: jsonEncode({'body': body}),
+        )
+        .timeout(const Duration(seconds: 20));
+    return r.statusCode == 201;
+  } catch (e) {
+    log.warn('dev.commentGithub', e);
+    return false;
+  }
+}
+
+/// Poste un commentaire sur une issue Linear (clé API). Best-effort, jamais d'exception.
+Future<bool> commentOnLinearIssue(String apiKey, String identifier, String body) async {
+  try {
+    if (apiKey.trim().isEmpty || identifier.isEmpty) return false;
+    final q = await http
+        .post(Uri.parse('https://api.linear.app/graphql'),
+            headers: {'Authorization': apiKey.trim(), 'Content-Type': 'application/json'},
+            body: jsonEncode({'query': '{ issue(id: "$identifier") { id } }'}))
+        .timeout(const Duration(seconds: 20));
+    final qj = jsonDecode(q.body);
+    final data = (qj is Map) ? qj['data'] : null;
+    final issue = (data is Map) ? data['issue'] : null;
+    final issueId = (issue is Map) ? issue['id']?.toString() : null;
+    if (issueId == null) return false;
+    final m = await http
+        .post(Uri.parse('https://api.linear.app/graphql'),
+            headers: {'Authorization': apiKey.trim(), 'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'query': 'mutation(\$id: String!, \$body: String!) { commentCreate(input: { issueId: \$id, body: \$body }) { success } }',
+              'variables': {'id': issueId, 'body': body},
+            }))
+        .timeout(const Duration(seconds: 20));
+    return m.statusCode == 200;
+  } catch (e) {
+    log.warn('dev.commentLinear', e);
+    return false;
+  }
+}
+

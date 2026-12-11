@@ -14,6 +14,8 @@ import '../reports.dart';
 import 'event_editor.dart';
 import 'tasks_sheet.dart' show fmtDur, categoryMinutesOfWeek;
 import 'widgets.dart' show fmtTime, fmtMinutes;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+
 import '../i18n.dart';
 
 /// Panneau « Rappels » (icône cloche), version visuelle : en-tête en dégradé,
@@ -881,6 +883,11 @@ class _WeekReportBlock extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600)),
         Text('${T('Semaine précédente : ')}${fmtDur(prev.plannedMinutes)}${T(' planifiées · ')}${fmtDur(prev.trackedMinutes)}${T(' réelles · ')}${prev.meetingsCount}${T(' réunions')}',
             style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        Builder(builder: (ctx) {
+          final d = compareWeekReports(prev, r);
+          String arrow(int v) => v > 0 ? '↑ +$v' : v < 0 ? '↓ $v' : '=';
+          return Text('${T('Écart vs semaine précédente : ')}${T('planifié')}${arrow(d.plannedDelta)} min · ${T('réunions')}${arrow(d.meetingDelta)} · ${T('tâches')}${arrow(d.tasksDelta)}', style: const TextStyle(fontSize: 11, color: Colors.grey));
+        }),
         const SizedBox(height: 6),
         for (final e in r.plannedByCategory.entries.toList()..sort((a, b) => b.value.compareTo(a.value))..take(5))
           Builder(builder: (ctx) {
@@ -907,6 +914,16 @@ class _WeekReportBlock extends StatelessWidget {
               ]),
             );
           }),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          key: const ValueKey('copy_week_report'),
+          icon: const Icon(Icons.copy, size: 16),
+          label: Text(T('Copier le rapport')),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: buildWeekReportText(r, locale: gLocale, delta: compareWeekReports(prev, r))));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Rapport copié ✓'))));
+          },
+        ),
       ],
     );
   }

@@ -110,6 +110,27 @@ class DevSyncService {
           n++;
         }
       }
+      // synchro inverse : ticket coché « fait » localement → commentaire « fait » côté outil
+      try {
+        const notifiedKey = 'kdanza_dev_notified';
+        final notified = (p.getStringList(notifiedKey) ?? []).toSet();
+        for (final e in store.events.where((x) => x.done && (x.id.startsWith('gh-') || x.id.startsWith('lin-')) && !notified.contains(x.id))) {
+          final url = e.note.trim();
+          var ok = false;
+          if (e.id.startsWith('gh-')) {
+            ok = await commentOnGithubIssue(p.getString(_kGh) ?? '', url, doneCommentBody(T(e.title)));
+          } else {
+            ok = await commentOnLinearIssue(p.getString(_kLin) ?? '', e.id.substring(4), doneCommentBody(T(e.title)));
+          }
+          if (ok) {
+            notified.add(e.id);
+            log.info('devsync: commentaire « fait » posté pour ${e.id}');
+          }
+        }
+        if (notified.isNotEmpty) await p.setStringList(notifiedKey, notified.toList());
+      } catch (e2, st2) {
+        log.warn('devsync.notifyDone', e2);
+      }
       return n;
     } catch (e, st) {
       log.error('devsync.poll', e, st); // panne réseau/API : on réessaiera au prochain cycle

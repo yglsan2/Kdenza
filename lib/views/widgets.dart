@@ -1561,12 +1561,29 @@ class _EventDetailSheet extends StatelessWidget {
                               SoundService.instance.playUi('click');
                               final tpl = meetingNoteTemplate(e, locale: gLocale);
                               final note = e.note.trim().isEmpty ? tpl : '${e.note.trim()}\n\n$tpl';
-                              await store.updateEvent(e.copyWith(note: note));
+                              // actions cochables « ☐ … » de la note → sous-tâches du bloc (dédoublonnées)
+                              final subs = [...e.subtasks];
+                              for (final a in extractActionItems(e.note)) {
+                                if (!subs.any((s) => s.text == a)) subs.add(SubTask(id: '${e.id}-act-${subs.length}', text: a));
+                              }
+                              await store.updateEvent(e.copyWith(note: note, subtasks: subs));
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Note de réunion ajoutée ✓'))));
                               }
                             },
                           ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('share_note'),
+                          icon: const Icon(Icons.share, size: 16),
+                          label: Text(T('Copier la note complète')),
+                          onPressed: () {
+                            SoundService.instance.playUi('confirm');
+                            Clipboard.setData(ClipboardData(text: e.note));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Note copiée ✓ — collez-la où vous voulez'))));
+                            }
+                          },
+                        ),
                         OutlinedButton.icon(
                           key: const ValueKey('busy_status'),
                           icon: const Icon(Icons.copy, size: 16),

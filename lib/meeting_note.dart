@@ -51,3 +51,18 @@ String busyStatusText(PlannerEvent e) {
   final until = e.endMinutes != null ? _hm(e.endMinutes!, use24h) : _hm(e.startMinutes! + 60, use24h);
   return '🔴 ${T('Occupé jusqu’à ')}$until — ${e.title}';
 }
+
+
+/// Extrait les actions cochables (« ☐ … ») d'une note → liste de textes (pour sous-tâches). Pure.
+List<String> extractActionItems(String note) {
+  final out = <String>[];
+  for (final line in note.split('\n')) {
+    final t = line.trim();
+    if (t.startsWith('☐')) {
+      final a = t.substring(1).trim();
+      if (a.isNotEmpty) out.add(a);
+    }
+  }
+  return out;
+}
+

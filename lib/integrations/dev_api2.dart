@@ -10,6 +10,10 @@
 
 import 'dart:convert';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../store.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../log.dart';
@@ -244,5 +248,38 @@ Future<List<DevTicket>> fetchAllDevTickets({
   out.addAll(await fetchAsanaAssigned(asana ?? ''));
   out.addAll(await fetchJiraAssigned(jiraDomain ?? '', jiraEmail ?? '', jiraToken ?? ''));
   out.addAll(await fetchNotionDb(notionKey ?? '', notionDb ?? ''));
+  // filtre « étiquettes exclues » (réglage) + tri d'import (PR en dernier, puis service, puis titre)
+  try {
+    final p = await SharedPreferences.getInstance();
+    final excluded = splitExcludeLabels(p.getString('kdanza_dev_exclude_labels') ?? store.settings.devExcludeLabels);
+    return sortTicketsForImport(filterExcludedLabels(out, excluded));
+  } catch (_) {
+    return sortTicketsForImport(out);
+  }
+}
+
+
+/// Découpe une liste d'étiquettes séparées par des virgules (trim + minuscules). Pure.
+List<String> splitExcludeLabels(String s) =>
+    [for (final x in s.split(',').map((e) => e.trim().toLowerCase()).where((e) => e.isNotEmpty)) x];
+
+/// Retire les tickets portant une étiquette exclue (comparaison insensible à la casse). Pure.
+List<DevTicket> filterExcludedLabels(List<DevTicket> tickets, List<String> excluded) {
+  if (excluded.isEmpty) return tickets;
+  final ex = excluded.toSet();
+  return tickets.where((t) => !t.labels.any((l) => ex.contains(l.toLowerCase()))).toList();
+}
+
+/// Tri d'import : issues avant PR, puis service, puis titre. Pure (copie triée).
+List<DevTicket> sortTicketsForImport(List<DevTicket> tickets) {
+  final out = [...tickets];
+  out.sort((a, b) {
+    final p = (a.isPr ? 1 : 0).compareTo(b.isPr ? 1 : 0);
+    if (p != 0) return p;
+    final s = a.service.compareTo(b.service);
+    if (s != 0) return s;
+    return a.title.compareTo(b.title);
+  });
   return out;
 }
+
