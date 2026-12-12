@@ -622,7 +622,7 @@ group('thèmes nommés', () {
     expect(ev.startMinutes, 14 * 60);
     expect(ev.priority, 2);
     expect(ev.date.weekday, 4); // un jeudi
-    expect(store.events.map((e) => e.id), contains(ev!.id)); // addEvent horodate (modifiedAt) : comparaison par id
+    expect(store.events.map((e) => e.id), contains(ev.id)); // addEvent horodate (modifiedAt) : comparaison par id
     // durée implicite « 14h-16h30 »
     final ev2 = (await parseAndAdd('réunion ven 14h-16h30')).firstOrNull;
     expect(ev2, isNotNull);

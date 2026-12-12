@@ -128,7 +128,7 @@ class DevSyncService {
           }
         }
         if (notified.isNotEmpty) await p.setStringList(notifiedKey, notified.toList());
-      } catch (e2, st2) {
+      } catch (e2) {
         log.warn('devsync.notifyDone', e2);
       }
       return n;

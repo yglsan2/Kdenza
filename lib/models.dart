@@ -1294,6 +1294,20 @@ String dayLabel(DateTime d, String frPattern) {
 String dayChipLabel(DateTime d) => dayLabel(d, gLocale == 'en' ? 'E d MMMM' : 'E d MMM');
 
 /// Élément divers daté : facture (amount, échéance) ou anniversaire (date annuelle).
+/// Titre localisé d'un élément divers (facture / anniversaire).
+/// Les anniversaires auto ont un gabarit FR canonique « 🎂 Anniversaire de <nom> »
+/// ou « 🎂 Mon anniversaire (<nom>) » : on traduit le gabarit, le nom reste tel quel.
+String miscTitleLoc(MiscItem m) {
+  final t = m.title;
+  if (m.kind == 'anniversaire') {
+    const p1 = '🎂 Anniversaire de ';
+    if (t.startsWith(p1)) return '🎂 ${T('Anniversaire de')} ${t.substring(p1.length)}';
+    const p2 = '🎂 Mon anniversaire';
+    if (t.startsWith(p2)) return '🎂 ${T('Mon anniversaire')}${t.substring(p2.length)}';
+  }
+  return T(t);
+}
+
 class MiscItem {
   const MiscItem({required this.id, required this.title, required this.kind, this.amount, this.date, this.done = false});
 

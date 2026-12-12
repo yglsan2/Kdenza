@@ -402,7 +402,7 @@ class _MonthViewState extends State<MonthView> {
                     child: Row(children: [
                       Text(m.kind == 'anniversaire' ? '🎂' : '🧾', style: const TextStyle(fontSize: 13)),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(m.title, style: TextStyle(fontSize: 12, decoration: m.done ? TextDecoration.lineThrough : null))),
+                      Expanded(child: Text(miscTitleLoc(m), style: TextStyle(fontSize: 12, decoration: m.done ? TextDecoration.lineThrough : null))),
                       if (m.amount != null) Text('${m.amount!.toStringAsFixed(0)} €', style: const TextStyle(fontSize: 11, color: Colors.grey)),
                     ]),
                   ),

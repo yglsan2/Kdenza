@@ -802,7 +802,7 @@ class _MiscTab extends StatelessWidget {
           CheckboxListTile(
             value: m.done,
             onChanged: (_) => store.toggleMiscDone(m.id),
-            title: Text(T(m.title), style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
+            title: Text(miscTitleLoc(m), style: TextStyle(decoration: m.done ? TextDecoration.lineThrough : null)),
             subtitle: Text([
               if (m.amount != null) '${m.amount!.toStringAsFixed(2)} €',
               if (m.date != null) DateFormat('d MMM yyyy', gLocale).format(m.date!),

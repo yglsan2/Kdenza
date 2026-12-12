@@ -252,7 +252,7 @@ class PlannerStore extends ChangeNotifier {
       SharedPreferences.getInstance()
           .then((p) => p.setString('kdanza_syncstatus_$calId', jsonEncode(st.toJson())))
           .catchError((_) => false);
-    } catch (e, st) {
+    } catch (e) {
       log.warn('recordSyncStatus', e);
     }
   }

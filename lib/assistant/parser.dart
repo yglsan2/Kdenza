@@ -508,7 +508,7 @@ PlannerEvent? parseLocal(String input) {
         final title = text.replaceAll(RegExp(r'\s+'), ' ').trim();
         final ev = PlannerEvent(
           id: 'e_${appNow().microsecondsSinceEpoch}_slot',
-          title: title.isEmpty ? 'Nouveau bloc' : title,
+          title: title.isEmpty ? T('Nouveau bloc') : title,
           date: s0.day,
           startMinutes: s0.startMinutes,
           endMinutes: s0.endMinutes,
@@ -650,7 +650,7 @@ PlannerEvent? parseLocal(String input) {
     final (em, rest) = splitLeadingEmoji(text);
     if (em != null) {
       emoji = em;
-      text = rest.isEmpty ? 'Nouvelle entrée' : rest;
+      text = rest.isEmpty ? T('Nouvelle entrée') : rest;
     }
 
     final ev = PlannerEvent(

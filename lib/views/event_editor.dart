@@ -671,7 +671,8 @@ class _EventEditorState extends State<_EventEditor> {
                       // libellé explicite : la puce règle la DURÉE, donc l'heure de FIN résultante
                       label: Text('+$d${T(' min → fin ')}${fmtTime(context, (_start + d).clamp(0, 1440), s.use24hEffective)}'),
                       selected: (_end - _start) == d,
-                      visualDensity: VisualDensity.compact,
+                      // cible tactile 48 px (recommandation Android) : moins de friction sur téléphone
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                       // re-taper sur la puce sélectionnée = désélection (retour au défaut 1 h)
                       onSelected: (_) => setState(() => _end = ((_end - _start) == d ? _start + 60 : _start + d).clamp(0, 1440)),
                     ),
@@ -863,6 +864,8 @@ class _EventEditorState extends State<_EventEditor> {
                           ChoiceChip(
                             label: Text(p == null ? T('Aucun') : formatReminder(p)),
                             selected: _reminder == p,
+                            // cible tactile 48 px (recommandation Android)
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
                             onSelected: (_) => setState(() => _reminder = p),
                           ),
                         ActionChip(

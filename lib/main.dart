@@ -372,7 +372,7 @@ class _HomeShellState extends State<HomeShell> {
         context: context,
         builder: (ctx) => AlertDialog(
           title:  Text(T('🎂 Joyeux anniversaire !')),
-          content: Text(today.map((m) => m.title.replaceFirst('🎂 ', '')).join('\n')),
+          content: Text(today.map((m) => miscTitleLoc(m).replaceFirst('🎂 ', '')).join('\n')),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('Merci ! 🎉')))],
         ),
       );

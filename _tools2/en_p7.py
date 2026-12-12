@@ -283,4 +283,8 @@ M = {
     'Modifier ce bloc partagé': 'Edit this shared block',
     'Bloc partagé mis à jour ✓ (visible en live par tous)': 'Shared block updated ✓ (live for everyone)',
     'Mise à jour locale seule (hors ligne)': 'Local update only (offline)',
+    '0 h (minuit)': '0 h (midnight)',
+    'Nouveau bloc': 'New block',
+    'Anniversaire de': 'Birthday of',
+    'Mon anniversaire': 'My birthday',
 }

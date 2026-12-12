@@ -312,7 +312,7 @@ class SettingsView extends StatelessWidget {
             trailing: _cap(DropdownButton<int>(
                 isExpanded: true,
               value: s.gridEndHour,
-              items: List.generate(24, (h) => DropdownMenuItem(value: h + 1, child: Text(h + 1 == 24 ? '0 h (minuit)' : '${h + 1} h'))),
+              items: List.generate(24, (h) => DropdownMenuItem(value: h + 1, child: Text(h + 1 == 24 ? T('0 h (minuit)') : '${h + 1} h'))),
               onChanged: (v) => v != null && v > s.gridStartHour ? store.updateSettings(s.copyWith(gridEndHour: v)) : null,
             )),
           ),
