@@ -1,5 +1,7 @@
 import 'dart:math' show pi, sin;
 
+import 'fun_en.dart';
+
 /// Signe du zodiaque avec dates (mois début, jour début, mois fin, jour fin).
 class ZodiacSign {
   const ZodiacSign({
@@ -374,32 +376,31 @@ class HoroscopeService {
   static int _elementIndex(String element) => const {'Métal': 0, 'Eau': 1, 'Bois': 2, 'Feu': 3, 'Terre': 4}[element] ?? 0;
 
   /// Seed combiné pour prédiction chinoise (animal, élément, année courante, jour/semaine/année).
+  /// Somme absolue de plusieurs composantes (seed déterministe compact).
+  static int _mix(List<int> p) => p.fold(0, (a, b) => a + b).abs();
+
   static int _chineseDailySeed(ChineseSign chinese, DateTime date) {
-    final animalIndex = _chineseAnimals.indexOf(chinese.animal);
-    final elemIndex = _elementIndex(chinese.element);
-    final yearSign = _currentYearChinese(date);
-    final currentAnimalIndex = _chineseAnimals.indexOf(yearSign.animal);
-    final currentElemIndex = _elementIndex(yearSign.element);
+    final ys = _currentYearChinese(date);
     final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays;
-    return (animalIndex * 31 + elemIndex * 7 + currentAnimalIndex * 19 + currentElemIndex * 11 + dayOfYear + date.year).abs();
+    return _mix([_chineseAnimals.indexOf(chinese.animal) * 31, _elementIndex(chinese.element) * 7, _chineseAnimals.indexOf(ys.animal) * 19, _elementIndex(ys.element) * 11, dayOfYear, date.year]);
   }
 
   /// Horoscope du jour (chinois). Algorithme : seed combiné (votre signe, élément, année en cours, jour).
   static String dailyHoroscopeChinese(ChineseSign chinese, DateTime date) {
     final seed = _chineseDailySeed(chinese, date);
-    final templates = _chineseDailyTemplates[chinese.animal] ?? _defaultChineseDaily(chinese);
+    final templates = _chineseDailyTemplates[chinese.animal] ??
+        const ['Votre nature {{animal}} ({{element}}) influence le jour. Restez à l\'écoute des opportunités.'];
     final yearSign = _currentYearChinese(date);
     final elementTrait = _chineseElementTrait[chinese.element] ?? chinese.element.toLowerCase();
-    var text = templates[seed % templates.length]
-        .replaceAll('{{element}}', chinese.element)
-        .replaceAll('{{elementTrait}}', elementTrait);
-    text += '\n\nEn cette année du ${yearSign.animal} (${yearSign.element}), l\'énergie du jour s\'accorde à votre nature ${chinese.animal}.';
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{element}}', locFun(chinese.element))
+        .replaceAll('{{elementTrait}}', locFun(elementTrait));
+    text += '\n\n' + locFun('En cette année du {{a}} ({{e}}), l\'énergie du jour s\'accorde à votre nature {{me}}.')
+        .replaceAll('{{a}}', locFun(yearSign.animal))
+        .replaceAll('{{e}}', locFun(yearSign.element))
+        .replaceAll('{{me}}', locFun(chinese.animal));
     return text;
   }
-
-  static List<String> _defaultChineseDaily(ChineseSign s) => [
-        'Votre nature ${s.animal} (${s.element}) influence le jour. Restez à l\'écoute des opportunités.',
-      ];
 
   static const Map<String, List<String>> _chineseDailyTemplates = {
     'Rat': [
@@ -453,30 +454,26 @@ class HoroscopeService {
   };
 
   static int _chineseWeeklySeed(ChineseSign chinese, DateTime startOfWeek) {
-    final animalIndex = _chineseAnimals.indexOf(chinese.animal);
-    final elemIndex = _elementIndex(chinese.element);
-    final yearSign = _currentYearChinese(startOfWeek);
-    final currentAnimalIndex = _chineseAnimals.indexOf(yearSign.animal);
+    final ys = _currentYearChinese(startOfWeek);
     final weekNum = startOfWeek.difference(DateTime(startOfWeek.year, 1, 1)).inDays ~/ 7;
-    return (animalIndex * 41 + elemIndex * 13 + currentAnimalIndex * 23 + weekNum + startOfWeek.year).abs();
+    return _mix([_chineseAnimals.indexOf(chinese.animal) * 41, _elementIndex(chinese.element) * 13, _chineseAnimals.indexOf(ys.animal) * 23, weekNum, startOfWeek.year]);
   }
 
   /// Horoscope de la semaine (chinois). Algorithme : seed combiné + année chinoise en cours.
   static String weeklyHoroscopeChinese(ChineseSign chinese, DateTime startOfWeek) {
     final seed = _chineseWeeklySeed(chinese, startOfWeek);
-    final templates = _chineseWeeklyTemplates[chinese.animal] ?? _defaultChineseWeekly(chinese);
+    final templates = _chineseWeeklyTemplates[chinese.animal] ??
+        const ['Cette semaine, votre signe {{animal}} ({{element}}) vous encourage à rester fidèle à vos valeurs.'];
     final yearSign = _currentYearChinese(startOfWeek);
     final elementTrait = _chineseElementTrait[chinese.element] ?? chinese.element.toLowerCase();
-    var text = templates[seed % templates.length]
-        .replaceAll('{{element}}', chinese.element)
-        .replaceAll('{{elementTrait}}', elementTrait);
-    text += '\n\nL\'année du ${yearSign.animal} (${yearSign.element}) favorise cette semaine les projets en phase avec votre signe.';
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{element}}', locFun(chinese.element))
+        .replaceAll('{{elementTrait}}', locFun(elementTrait));
+    text += '\n\n' + locFun('L\'année du {{a}} ({{e}}) favorise cette semaine les projets en phase avec votre signe.')
+        .replaceAll('{{a}}', locFun(yearSign.animal))
+        .replaceAll('{{e}}', locFun(yearSign.element));
     return text;
   }
-
-  static List<String> _defaultChineseWeekly(ChineseSign s) => [
-        'Cette semaine, votre signe ${s.animal} (${s.element}) vous encourage à rester fidèle à vos valeurs.',
-      ];
 
   static const Map<String, List<String>> _chineseWeeklyTemplates = {
     'Rat': ["Semaine propice aux affaires et à la stratégie. Évitez les risques inutiles.", "Une opportunité peut se préciser en milieu de semaine. Soyez patient."],
@@ -494,33 +491,29 @@ class HoroscopeService {
   };
 
   static int _chineseYearlySeed(ChineseSign chinese, int year) {
-    final animalIndex = _chineseAnimals.indexOf(chinese.animal);
-    final elemIndex = _elementIndex(chinese.element);
-    final jan1 = DateTime(year, 6, 1);
-    final yearSign = _currentYearChinese(jan1);
-    final currentAnimalIndex = _chineseAnimals.indexOf(yearSign.animal);
-    final currentElemIndex = _elementIndex(yearSign.element);
-    return (animalIndex * 59 + elemIndex * 17 + currentAnimalIndex * 37 + currentElemIndex * 7 + year).abs();
+    final ys = _currentYearChinese(DateTime(year, 6, 1));
+    return _mix([_chineseAnimals.indexOf(chinese.animal) * 59, _elementIndex(chinese.element) * 17, _chineseAnimals.indexOf(ys.animal) * 37, _elementIndex(ys.element) * 7, year]);
   }
 
   /// Horoscope de l'année (chinois). Algorithme : seed combiné (votre signe, année chinoise courante).
   static String yearlyHoroscopeChinese(ChineseSign chinese, int year) {
     final seed = _chineseYearlySeed(chinese, year);
-    final templates = _chineseYearlyTemplates[chinese.animal] ?? _defaultChineseYearly(chinese);
+    final templates = _chineseYearlyTemplates[chinese.animal] ??
+        const ['En année {{animal}} ({{element}}), restez fidèle à vos valeurs. L\'année {{year}} vous réserve des surprises.'];
     final jan1 = DateTime(year, 6, 1);
     final yearSign = _currentYearChinese(jan1);
     final elementTrait = _chineseElementTrait[chinese.element] ?? chinese.element.toLowerCase();
-    var text = templates[seed % templates.length]
-        .replaceAll('{{element}}', chinese.element)
-        .replaceAll('{{elementTrait}}', elementTrait)
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{element}}', locFun(chinese.element))
+        .replaceAll('{{elementTrait}}', locFun(elementTrait))
         .replaceAll('{{year}}', year.toString());
-    text += '\n\nEn année du ${yearSign.animal} (${yearSign.element}), votre élément ${chinese.element} vous soutient : $elementTrait.';
+    text += '\n\n' + locFun('En année du {{a}} ({{e}}), votre élément {{el}} vous soutient : {{trait}}.')
+        .replaceAll('{{a}}', locFun(yearSign.animal))
+        .replaceAll('{{e}}', locFun(yearSign.element))
+        .replaceAll('{{el}}', locFun(chinese.element))
+        .replaceAll('{{trait}}', locFun(elementTrait));
     return text;
   }
-
-  static List<String> _defaultChineseYearly(ChineseSign s) => [
-        'En année ${s.animal} (${s.element}), restez fidèle à vos valeurs. L\'année {{year}} vous réserve des surprises.',
-      ];
 
   static const Map<String, List<String>> _chineseYearlyTemplates = {
     'Rat': ["L'année {{year}} favorise les projets et la stratégie. Opportunités à saisir avec discernement.", "Votre ingéniosité est un atout. Évitez les risques excessifs."],
@@ -566,14 +559,14 @@ class HoroscopeService {
   }
 
   static String moonPhaseName(double phase) {
-    if (phase < 0.125) return 'Nouvelle Lune';
-    if (phase < 0.25) return 'Premier croissant';
-    if (phase < 0.375) return 'Premier quartier';
-    if (phase < 0.5) return 'Gibbeuse croissante';
-    if (phase < 0.625) return 'Pleine Lune';
-    if (phase < 0.75) return 'Gibbeuse décroissante';
-    if (phase < 0.875) return 'Dernier quartier';
-    return 'Dernier croissant';
+    if (phase < 0.125) return locFun('Nouvelle Lune');
+    if (phase < 0.25) return locFun('Premier croissant');
+    if (phase < 0.375) return locFun('Premier quartier');
+    if (phase < 0.5) return locFun('Gibbeuse croissante');
+    if (phase < 0.625) return locFun('Pleine Lune');
+    if (phase < 0.75) return locFun('Gibbeuse décroissante');
+    if (phase < 0.875) return locFun('Dernier quartier');
+    return locFun('Dernier croissant');
   }
 
   /// Bloc « thème astral » pour le mini-podcast (signe, décan, chinois).
@@ -581,9 +574,17 @@ class HoroscopeService {
     final sign = getSignForDate(birthDate);
     final decan = getDecanForDate(birthDate);
     final chinese = getChineseZodiacForDate(birthDate);
-    var block = 'Ton thème astral : ${sign.name} ${sign.symbol}, ${sign.element}.';
-    block += ' Décan ${decan.decanNumber} sous ${decan.ruler} : ${decan.trait}';
-    block += ' Côté chinois : ${chinese.animal} ${chinese.element}.';
+    var block = locFun('Ton thème astral : {{sign}} {{symbol}}, {{element}}.')
+        .replaceAll('{{sign}}', locFun(sign.name))
+        .replaceAll('{{symbol}}', sign.symbol)
+        .replaceAll('{{element}}', locFun(sign.element));
+    block += locFun(' Décan {{n}} sous {{ruler}} : {{trait}}')
+        .replaceAll('{{n}}', '${decan.decanNumber}')
+        .replaceAll('{{ruler}}', locFun(decan.ruler))
+        .replaceAll('{{trait}}', locFun(decan.trait));
+    block += locFun(' Côté chinois : {{animal}} {{element}}.')
+        .replaceAll('{{animal}}', locFun(chinese.animal))
+        .replaceAll('{{element}}', locFun(chinese.element));
     return block;
   }
 
@@ -592,8 +593,10 @@ class HoroscopeService {
     final phase = moonPhase(date);
     final phaseName = moonPhaseName(phase);
     final theme = _moonPhaseTheme(phase);
-    final sentence = _moonThemeSentences[theme] ?? 'Les énergies du jour vous accompagnent.';
-    return 'Transits du jour : $phaseName. $sentence';
+    final sentence = locFun(_moonThemeSentences[theme] ?? 'Les énergies du jour vous accompagnent.');
+    return locFun('Transits du jour : {{phase}}. {{sentence}}')
+        .replaceAll('{{phase}}', locFun(phaseName))
+        .replaceAll('{{sentence}}', sentence);
   }
 
   /// Quartier lunaire (0-3) pour varier les prédictions.
@@ -629,7 +632,7 @@ class HoroscopeService {
     final moonQ = _moonQuarter(phase);
     final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays;
     final decanPart = (decan?.decanNumber ?? 1) * 17;
-    return (signIndex * 31 + sunInSign * 7 + moonQ * 11 + dayOfYear + decanPart + date.year * 365).abs();
+    return _mix([signIndex * 31, sunInSign * 7, moonQ * 11, dayOfYear, decanPart, date.year * 365]);
   }
 
   static const Map<String, String> _moonThemeSentences = {
@@ -649,25 +652,27 @@ class HoroscopeService {
     final phaseName = moonPhaseName(phase);
     final theme = _moonPhaseTheme(phase);
     final seed = _europeanDailySeed(sign, date, decan);
-    final templates = _dailyTemplates[sign.name] ?? _defaultDaily(sign);
-    var text = templates[seed % templates.length]
-        .replaceAll('{{phase}}', phaseName)
-        .replaceAll('{{element}}', sign.element);
+    final templates = _dailyTemplates[sign.name] ?? const [
+      'Votre nature {{element}} vous guide aujourd\'hui. Les énergies du jour sont favorables à l\'expression de votre authenticité.',
+      'C\'est un bon jour pour avancer sur vos projets. La {{phase}} soutient vos efforts.',
+    ];
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{phase}}', locFun(phaseName))
+        .replaceAll('{{element}}', locFun(sign.element));
     final themeSentence = _moonThemeSentences[theme];
     if (themeSentence != null) {
-      text += '\n\n$themeSentence';
+      text += '\n\n${locFun(themeSentence)}';
     }
     if (decan != null) {
-      text = text.replaceAll('{{ruler}}', decan.ruler).replaceAll('{{trait}}', decan.trait);
-      text += '\n\nVotre décan (${decan.decanNumber}ᵉ du ${sign.name}) est sous l\'influence de ${decan.ruler} : ${decan.trait}';
+      text = text.replaceAll('{{ruler}}', locFun(decan.ruler)).replaceAll('{{trait}}', locFun(decan.trait));
+      text += '\n\n' + locFun('Votre décan ({{n}}ᵉ du {{sign}}) est sous l\'influence de {{ruler}} : {{trait}}')
+          .replaceAll('{{n}}', '${decan.decanNumber}')
+          .replaceAll('{{sign}}', locFun(sign.name))
+          .replaceAll('{{ruler}}', locFun(decan.ruler))
+          .replaceAll('{{trait}}', locFun(decan.trait));
     }
     return text;
   }
-
-  static List<String> _defaultDaily(ZodiacSign sign) => [
-        'Votre nature ${sign.element} vous guide aujourd\'hui. Les énergies du jour sont favorables à l\'expression de votre authenticité.',
-        'C\'est un bon jour pour avancer sur vos projets. La {{phase}} soutient vos efforts.',
-      ];
 
   /// Thèmes pour l'horoscope du jour (amour, travail, santé, chance).
   static const List<String> dailyThemes = ['amour', 'travail', 'sante', 'chance'];
@@ -677,18 +682,19 @@ class HoroscopeService {
     final themeHash = theme.hashCode.abs();
     final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays;
     final decanPart = (decan?.decanNumber ?? 1) * 7;
-    return (signIndex * 19 + themeHash * 11 + dayOfYear + date.year * 31 + decanPart).abs();
+    return _mix([signIndex * 19, themeHash * 11, dayOfYear, date.year * 31, decanPart]);
   }
 
   /// Horoscope du jour par thème (amour, travail, sante, chance).
   static String dailyHoroscopeByTheme(ZodiacSign sign, DateTime date, String theme, {EuropeanDecan? decan}) {
     final seed = _themeSeed(sign, date, theme, decan);
     final templates = _dailyThemeTemplates[theme]!;
-    var text = templates[seed % templates.length]
-        .replaceAll('{{sign}}', sign.name)
-        .replaceAll('{{element}}', sign.element);
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{sign}}', locFun(sign.name))
+        .replaceAll('{{element}}', locFun(sign.element));
     if (decan != null) {
-      text += ' L\'influence de votre décan (${decan.ruler}) renforce cette tendance.';
+      text += ' ' + locFun('L\'influence de votre décan ({{ruler}}) renforce cette tendance.')
+          .replaceAll('{{ruler}}', locFun(decan.ruler));
     }
     return text;
   }
@@ -798,31 +804,31 @@ class HoroscopeService {
     final moonQ = _moonQuarter(moonPhase(startOfWeek));
     final weekNum = startOfWeek.difference(DateTime(startOfWeek.year, 1, 1)).inDays ~/ 7;
     final decanPart = (decan?.decanNumber ?? 1) * 13;
-    return (signIndex * 47 + sunInSign * 19 + moonQ * 23 + weekNum + decanPart + startOfWeek.year * 53).abs();
+    return _mix([signIndex * 47, sunInSign * 19, moonQ * 23, weekNum, decanPart, startOfWeek.year * 53]);
   }
 
   /// Horoscope de la semaine (résumé). Optionnellement avec décan.
   static String weeklyHoroscope(ZodiacSign sign, DateTime startOfWeek, {EuropeanDecan? decan}) {
     final seed = _europeanWeeklySeed(sign, startOfWeek, decan);
-    final templates = _weeklyTemplates[sign.name] ?? _defaultWeekly(sign);
+    final templates = _weeklyTemplates[sign.name] ??
+        const ['Cette semaine, votre nature {{element}} sera sollicitée. Restez à l\'écoute de vos besoins et de vos intuitions.'];
     final phase = moonPhase(startOfWeek);
     final theme = _moonPhaseTheme(phase);
-    var text = templates[seed % templates.length]
-        .replaceAll('{{element}}', sign.element)
-        .replaceAll('{{phase}}', moonPhaseName(phase));
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{element}}', locFun(sign.element))
+        .replaceAll('{{phase}}', locFun(moonPhaseName(phase)));
     final themeSentence = _moonThemeSentences[theme];
     if (themeSentence != null) {
-      text += '\n\n$themeSentence';
+      text += '\n\n${locFun(themeSentence)}';
     }
     if (decan != null) {
-      text += '\n\nDécan ${decan.decanNumber} (${decan.ruler}) : ${decan.trait}';
+      text += '\n\n' + locFun('Décan {{n}} ({{ruler}}) : {{trait}}')
+          .replaceAll('{{n}}', '${decan.decanNumber}')
+          .replaceAll('{{ruler}}', locFun(decan.ruler))
+          .replaceAll('{{trait}}', locFun(decan.trait));
     }
     return text;
   }
-
-  static List<String> _defaultWeekly(ZodiacSign sign) => [
-        'Cette semaine, votre nature ${sign.element} sera sollicitée. Restez à l\'écoute de vos besoins et de vos intuitions.',
-      ];
 
   static const Map<String, List<String>> _weeklyTemplates = {
     'Bélier': [
@@ -881,23 +887,25 @@ class HoroscopeService {
     final jan1 = DateTime(year, 1, 15);
     final sunInSign = _solarSignIndex(jan1);
     final decanPart = (decan?.decanNumber ?? 1) * 101;
-    return (signIndex * 97 + year * 31 + sunInSign * 17 + decanPart).abs();
+    return _mix([signIndex * 97, year * 31, sunInSign * 17, decanPart]);
   }
 
   /// Horoscope de l'année (résumé). Optionnellement avec décan.
   static String yearlyHoroscope(ZodiacSign sign, int year, {EuropeanDecan? decan}) {
     final seed = _europeanYearlySeed(sign, year, decan);
-    final templates = _yearlyTemplates[sign.name] ?? _defaultYearly(sign);
-    var text = templates[seed % templates.length].replaceAll('{{element}}', sign.element).replaceAll('{{year}}', year.toString());
+    final templates = _yearlyTemplates[sign.name] ??
+        const ['En {{sign}}, l\'année {{year}} met votre nature {{element}} à l\'honneur. Restez fidèle à vos valeurs et à vos objectifs.'];
+    var text = locFun(templates[seed % templates.length])
+        .replaceAll('{{element}}', locFun(sign.element))
+        .replaceAll('{{sign}}', locFun(sign.name))
+        .replaceAll('{{year}}', year.toString());
     if (decan != null) {
-      text += '\n\nVotre décan (${decan.ruler}) renforce : ${decan.trait}';
+      text += '\n\n' + locFun('Votre décan ({{ruler}}) renforce : {{trait}}')
+          .replaceAll('{{ruler}}', locFun(decan.ruler))
+          .replaceAll('{{trait}}', locFun(decan.trait));
     }
     return text;
   }
-
-  static List<String> _defaultYearly(ZodiacSign sign) => [
-        'En ${sign.name}, l\'année {{year}} met votre nature ${sign.element} à l\'honneur. Restez fidèle à vos valeurs et à vos objectifs.',
-      ];
 
   static const Map<String, List<String>> _yearlyTemplates = {
     'Bélier': [
@@ -991,10 +999,10 @@ class HoroscopeService {
   /// Message court de compatibilité pour l'écran AstroCompatibilité.
   static String compatibilityMessage(DateTime date1, DateTime date2) {
     final score = compatibilityScore(date1, date2);
-    if (score >= 80) return 'Alchimie parfaite. Vos énergies se renforcent mutuellement.';
-    if (score >= 65) return 'Belle harmonie. Vous vous comprenez et vous complétez bien.';
-    if (score >= 50) return 'Complémentarité possible. Les différences peuvent enrichir le lien.';
-    if (score >= 35) return 'Défis stimulants. La communication et l\'écoute feront la différence.';
-    return 'Chemins différents. L\'acceptation mutuelle ouvre des portes insoupçonnées.';
+    if (score >= 80) return locFun('Alchimie parfaite. Vos énergies se renforcent mutuellement.');
+    if (score >= 65) return locFun('Belle harmonie. Vous vous comprenez et vous complétez bien.');
+    if (score >= 50) return locFun('Complémentarité possible. Les différences peuvent enrichir le lien.');
+    if (score >= 35) return locFun('Défis stimulants. La communication et l\'écoute feront la différence.');
+    return locFun('Chemins différents. L\'acceptation mutuelle ouvre des portes insoupçonnées.');
   }
 }

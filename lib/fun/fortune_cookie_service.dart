@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'fun_en.dart';
+
 /// Biscuits chinois : drôle sans être lourd, identifiant (« ah oui »), philosophique et citations.
 class FortuneCookieService {
   FortuneCookieService._();
@@ -573,6 +575,6 @@ class FortuneCookieService {
 
   /// Tire une fortune au hasard.
   static String drawFortune() {
-    return _fortunes[_random.nextInt(_fortunes.length)];
+    return locFun(_fortunes[_random.nextInt(_fortunes.length)]);
   }
 }

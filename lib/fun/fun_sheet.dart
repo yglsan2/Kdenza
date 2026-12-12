@@ -5,6 +5,7 @@ import '../log.dart';
 import '../models.dart';
 import '../safe.dart';
 import '../store.dart';
+import 'fun_en.dart';
 import 'fortune_cookie_service.dart';
 import 'horoscope_service.dart';
 
@@ -113,11 +114,11 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🔮 ${T('Horoscope du jour')} — ${sign.symbol} ${T(sign.name)} (${T(sign.element)})',
+          Text('🔮 ${T('Horoscope du jour')} — ${sign.symbol} ${locFun(sign.name)} (${locFun(sign.element)})',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 4),
-          Text('${T('Décan')} ${decan.decanNumber}ᵉ : ${decan.ruler} — ${decan.trait}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          Text('🐉 ${T('Signe chinois')} : ${chinese.animal} ${chinese.element}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text('${T('Décan')} ${decan.decanNumber}ᵉ : ${locFun(decan.ruler)} — ${locFun(decan.trait)}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text('🐉 ${T('Signe chinois')} : ${locFun(chinese.animal)} ${locFun(chinese.element)}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           Text('🌙 ${T('Lune')} : $phaseName', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 8),
           Text(text, style: const TextStyle(fontSize: 13.5)),

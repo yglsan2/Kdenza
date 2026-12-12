@@ -1,4 +1,5 @@
 import 'package:agenda_libre/fun/fortune_cookie_service.dart';
+import 'package:agenda_libre/fun/fun_en.dart';
 import 'package:agenda_libre/fun/fun_sheet.dart';
 import 'package:agenda_libre/fun/horoscope_service.dart';
 import 'package:agenda_libre/i18n.dart';
@@ -79,5 +80,78 @@ void main() {
     await tester.tap(find.textContaining('Ouvrir un gâteau de chance'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Encore un'), findsOneWidget, reason: 'après ouverture, le bouton devient « Encore un ! » et une phrase s’affiche');
+  });
+
+  test('traduction EN : locFun couvre tout le vocabulaire du mode fun', () {
+    gLocale = 'en';
+    try {
+      // signes, éléments, animaux chinois, planètes, phases lunaires
+      expect(locFun('Bélier'), 'Aries');
+      expect(locFun('Capricorne'), 'Capricorn');
+      expect(locFun('Sagittaire'), 'Sagittarius');
+      expect(locFun('Verseau'), 'Aquarius');
+      expect(locFun('Feu'), 'Fire');
+      expect(locFun('Eau'), 'Water');
+      expect(locFun('Terre'), 'Earth');
+      expect(locFun('Air'), 'Air');
+      expect(locFun('Métal'), 'Metal');
+      expect(locFun('Bœuf'), 'Ox');
+      expect(locFun('Cochon'), 'Pig');
+      expect(locFun('Soleil'), 'Sun');
+      expect(locFun('Lune'), 'Moon');
+      expect(locFun('Mercure'), 'Mercury');
+      expect(locFun('Vénus'), 'Venus');
+      expect(locFun('Saturne'), 'Saturn');
+      expect(locFun('Pluton'), 'Pluto');
+      expect(locFun('Nouvelle Lune'), 'New Moon');
+      expect(locFun('Pleine Lune'), 'Full Moon');
+      expect(locFun('Premier croissant'), 'Waxing Crescent');
+      expect(locFun('Dernier quartier'), 'Last Quarter');
+      expect(locFun('Gibbeuse croissante'), 'Waxing Gibbous');
+      expect(locFun('Gibbeuse décroissante'), 'Waning Gibbous');
+      // phrases avec placeholders : les {{...}} doivent être préservés
+      final tpl = locFun('Ton thème astral : {{sign}} {{symbol}}, {{element}}.');
+      expect(tpl, contains('{{sign}}'));
+      expect(tpl, contains('{{element}}'));
+      expect(tpl, contains('birth chart'));
+      // table complète : tous les littéraux FR du mode fun sont traduits
+      expect(funEn.length, greaterThanOrEqualTo(800));
+      // repli : une chaîne inconnue retombe sur le FR sans erreur
+      expect(locFun('chaîne inconnue xyz'), 'chaîne inconnue xyz');
+    } finally {
+      gLocale = 'fr';
+    }
+    expect(locFun('Bélier'), 'Bélier', reason: 'en français, locFun est transparent');
+  });
+
+  test('traduction EN : gâteau de chance et horoscope sortent en anglais', () {
+    gLocale = 'en';
+    try {
+      final frAccents = RegExp(r'[àâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]');
+      for (var i = 0; i < 30; i++) {
+        final f = FortuneCookieService.drawFortune();
+        expect(funEn.containsValue(f), isTrue, reason: 'le tirage EN doit être une valeur de funEn : $f');
+        // les entrées « Learn Chinese » conservent le pinyin accentué (romanisation chinoise volontaire)
+        if (!f.startsWith('Learn Chinese:')) {
+          expect(frAccents.hasMatch(f), isFalse, reason: 'plus aucun accent français attendu en EN : $f');
+        }
+      }
+      final sign = HoroscopeService.getSignForDate(DateTime(1985, 12, 25));
+      final day = DateTime(2026, 12, 12);
+      final h = HoroscopeService.dailyHoroscope(sign, day);
+      expect(frAccents.hasMatch(h), isFalse, reason: 'horoscope EN sans accent FR : $h');
+      expect(h, isNot(contains('{{')));
+      final podcast = HoroscopeService.getPodcastAstroBlock(DateTime(1985, 12, 25));
+      expect(podcast, contains('Capricorn'));
+      expect(frAccents.hasMatch(podcast), isFalse, reason: 'bloc podcast EN sans accent FR : $podcast');
+      final transit = HoroscopeService.getPodcastTransitBlock(day);
+      expect(frAccents.hasMatch(transit), isFalse, reason: 'bloc transits EN sans accent FR : $transit');
+      final yearly = HoroscopeService.yearlyHoroscope(sign, 2027);
+      expect(frAccents.hasMatch(yearly), isFalse, reason: 'horoscope annuel EN sans accent FR : $yearly');
+      final msg = HoroscopeService.compatibilityMessage(DateTime(1985, 12, 25), DateTime(1990, 6, 15));
+      expect(frAccents.hasMatch(msg), isFalse, reason: 'message de compatibilité EN sans accent FR : $msg');
+    } finally {
+      gLocale = 'fr';
+    }
   });
 }
