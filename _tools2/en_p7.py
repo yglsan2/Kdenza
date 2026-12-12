@@ -287,4 +287,11 @@ M = {
     'Nouveau bloc': 'New block',
     'Anniversaire de': 'Birthday of',
     'Mon anniversaire': 'My birthday',
+    'Soupe': 'Soup',
+    'Potage': 'Potage',
+    'Riz cantonais': 'Fried rice',
+    'Poulet rôti': 'Roast chicken',
+    'Tarte': 'Tart',
+    'Glace': 'Ice cream',
+    'Fruit': 'Fruit',
 }

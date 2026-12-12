@@ -143,7 +143,7 @@ class _MenusViewState extends State<MenusView> {
     final text = store.menuOf(day, slot);
     final isEmpty = text.isEmpty;
     return Tooltip(
-      message: isEmpty ? T('Rien à Signaler — appui long pour écrire le menu') : text,
+      message: isEmpty ? T('Rien à Signaler — appui long pour écrire le menu') : menuTextLoc(text),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: () {
@@ -169,7 +169,7 @@ class _MenusViewState extends State<MenusView> {
                   ),
                   Expanded(
                     child: Text(
-                      isEmpty ? T('RAS') : text, // « NTR » en EN (Nothing To Report)
+                      isEmpty ? T('RAS') : menuTextLoc(text), // « NTR » en EN (Nothing To Report)
                       style: TextStyle(
                         fontSize: 11.5,
                         fontStyle: isEmpty ? FontStyle.italic : FontStyle.normal,
@@ -223,7 +223,7 @@ class _MenusViewState extends State<MenusView> {
                     children: [
                       for (final f in store.favFoods.where((f) => f.split('|')[2] == ['entree', 'plat', 'dessert'][i]))
                         ActionChip(
-                          label: Text(f.split('|').take(2).join(' '), style: const TextStyle(fontSize: 10)),
+                          label: Text('${f.split('|')[0]} ${T(f.split('|')[1])}', style: const TextStyle(fontSize: 10)),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => ctrls[i].text = f.split('|')[1],
                         ),
@@ -326,4 +326,11 @@ class _MenusViewState extends State<MenusView> {
       ),
     );
   }
+}
+
+/// Traduit un menu stocké (« Salade · Pâtes ») partie par partie : T() retombe
+/// sur le texte original si aucune clé (saisie libre de l'utilisateur).
+String menuTextLoc(String text) {
+  if (gLocale == 'fr' || text.isEmpty) return text;
+  return store.splitMenuCourses(text).where((p) => p.isNotEmpty).map((p) => T(p)).join(' · ');
 }
