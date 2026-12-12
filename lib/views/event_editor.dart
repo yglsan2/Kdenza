@@ -397,10 +397,20 @@ class _EventEditorState extends State<_EventEditor> {
             ],
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dctx, 'cancel'), child: Text(T('Annuler'))),
-            if (slots.isNotEmpty)
-              TextButton(onPressed: () => Navigator.pop(dctx, 'move'), child: Text(T('Déplacer au prochain créneau libre'))),
-            FilledButton(onPressed: () => Navigator.pop(dctx, 'keep'), child: Text(T('Garder quand même'))),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Tooltip(message: T('Ne rien faire'), child: TextButton(onPressed: () => Navigator.pop(dctx, 'cancel'), child: Text(T('Annuler'), maxLines: 1, softWrap: false))),
+                if (slots.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Tooltip(message: T('Déplacer cette activité vers un autre jour'), child: TextButton(onPressed: () => Navigator.pop(dctx, 'move'), child: Text(T('Déplacer au prochain créneau libre'), maxLines: 1, softWrap: false))),
+                ],
+                const SizedBox(width: 8),
+                Tooltip(message: T('Conserver malgré le chevauchement'), child: FilledButton(onPressed: () => Navigator.pop(dctx, 'keep'), child: Text(T('Garder quand même'), maxLines: 1, softWrap: false))),
+              ],
+            ),
           ],
         ),
       );
@@ -1149,68 +1159,101 @@ class _EventEditorState extends State<_EventEditor> {
               ),
             ],
             const SizedBox(height: 14),
-            Row(
+            // barre de boutons en Wrap : plus d'étirement en hauteur, les libellés
+            // restent sur UNE ligne (fix du « Enregistre / r » coupé), chaque bouton
+            // a sa bulle d'aide (Tooltip) et reste visible sans scroll.
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (widget.event != null) ...[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                      label:  Text(T('Supprimer'), style: TextStyle(color: Colors.redAccent)),
-                      onPressed: () async {
-                        final removed = widget.event!;
-                        await widget.store.removeEvent(removed.id);
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('« ${T(removed.title)}${T(' » supprimé')}'),
-                              action: SnackBarAction(
-                                label: T('Annuler'),
-                                onPressed: () => widget.store.undoRemove(),
-                              ),
-                              duration: const Duration(seconds: 5),
+                  Tooltip(
+                    message: T('Supprimer cette activité (avec confirmation)'),
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                        label: Text(T('Supprimer'), maxLines: 1, softWrap: false, style: const TextStyle(color: Colors.redAccent)),
+                        onPressed: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (c2) => AlertDialog(
+                              title: Text(T('🗑️ Supprimer cette activité ?')),
+                              content: Text('${T('Voulez-vous vraiment supprimer cette tâche ?')} « ${T(widget.event!.title)} »'),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(c2, false), child: Text(T('Annuler'))),
+                                FilledButton(onPressed: () => Navigator.pop(c2, true), child: Text(T('Supprimer'))),
+                              ],
                             ),
                           );
-                        }
-                      },
+                          if (ok != true) return;
+                          final removed = widget.event!;
+                          await widget.store.removeEvent(removed.id);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('« ${T(removed.title)}${T(' » supprimé')}'),
+                                action: SnackBarAction(
+                                  label: T('Annuler'),
+                                  onPressed: () => widget.store.undoRemove(),
+                                ),
+                                duration: const Duration(seconds: 5),
+                              ),
+                            );
+                          }
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.move_to_inbox_outlined),
-                      label:  Text(T('Déplacer…')),
-                      onPressed: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: _day,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                          locale: const Locale('fr'),
-                        );
-                        if (picked != null) {
-                          await widget.store.moveEventTo(widget.event!.id, picked);
-                          if (context.mounted) Navigator.of(context).pop();
-                        }
-                      },
+                  Tooltip(
+                    message: T('Déplacer cette activité vers un autre jour'),
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.move_to_inbox_outlined),
+                        label: Text(T('Déplacer…'), maxLines: 1, softWrap: false),
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _day,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                            locale: const Locale('fr'),
+                          );
+                          if (picked != null) {
+                            await widget.store.moveEventTo(widget.event!.id, picked);
+                            if (context.mounted) Navigator.of(context).pop();
+                          }
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                 ],
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.close),
-                    label:  Text(T('Annuler')),
-                    onPressed: () => Navigator.of(context).pop(),
+                Tooltip(
+                  message: T('Annuler sans enregistrer'),
+                  child: SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.close),
+                      label: Text(T('Annuler'), maxLines: 1, softWrap: false),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.check),
-                    label:  Text(T('Enregistrer')),
-                    onPressed: _save,
+                Tooltip(
+                  message: T('Enregistrer les modifications'),
+                  child: SizedBox(
+                    height: 44,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.check),
+                      label: Text(T('Enregistrer'), maxLines: 1, softWrap: false),
+                      onPressed: _save,
+                    ),
                   ),
                 ),
               ],

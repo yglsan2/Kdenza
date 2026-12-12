@@ -1798,7 +1798,7 @@ class _EventDetailSheet extends StatelessWidget {
 
 /// Choix proposé quand on tape sur un créneau DÉJÀ PLEIN :
 /// éditer l'activité existante, ou en créer une nouvelle (créneau partagé).
-enum SlotChoice { editExisting, createNew }
+enum SlotChoice { editExisting, createNew, deleteExisting }
 
 /// Événement qui occupe ENTIÈREMENT le créneau [minutes, minutes + snapMinutes)
 /// du jour [day] (les tâches sans horaire sont ignorées).
@@ -1831,15 +1831,62 @@ Future<SlotChoice?> showSlotOccupiedChoice(BuildContext context, PlannerEvent ex
         T('Préférez-vous éditer cette activité, ou en créer une nouvelle dans ce même créneau (partagé) ?'),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, SlotChoice.editExisting),
-          child: Text('${T('OUI — éditer « ')}$label »'),
+        // Wrap : les boutons gardent leur taille normale (plus d'étirement en
+        // hauteur sur petit écran) et restent TOUS visibles, sans scroll.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Tooltip(
+              message: T('Éditer l’activité existante'),
+              child: TextButton(
+                onPressed: () => Navigator.pop(ctx, SlotChoice.editExisting),
+                child: Text('${T('OUI — éditer « ')}$label »', maxLines: 1, softWrap: false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Tooltip(
+              message: T('Créer une nouvelle activité dans ce créneau'),
+              child: FilledButton.tonal(
+                onPressed: () => Navigator.pop(ctx, SlotChoice.createNew),
+                child: Text(T('NON — créer une nouvelle activité ici'), maxLines: 1, softWrap: false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // 🗑 Supprimer : à GAUCHE d'Annuler, avec un écart net pour éviter
+            // le tap malencontreux, et une bulle de confirmation avant suppression.
+            Tooltip(
+              message: T('Supprimer définitivement cette activité'),
+              child: SizedBox(
+                height: 40,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                  label: Text(T('Supprimer'), maxLines: 1, softWrap: false, style: const TextStyle(color: Colors.redAccent)),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: ctx,
+                      builder: (c2) => AlertDialog(
+                        title: Text(T('🗑️ Supprimer cette activité ?')),
+                        content: Text('${T('Voulez-vous vraiment supprimer cette tâche ?')} « $label »'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c2, false), child: Text(T('Annuler'))),
+                          FilledButton(onPressed: () => Navigator.pop(c2, true), child: Text(T('Supprimer'))),
+                        ],
+                      ),
+                    );
+                    if (ok == true) Navigator.pop(ctx, SlotChoice.deleteExisting);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 16), // écart de sécurité avant Annuler
+            Tooltip(
+              message: T('Ne rien faire'),
+              child: TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('ANNULER'), maxLines: 1, softWrap: false)),
+            ),
+          ],
         ),
-        FilledButton.tonal(
-          onPressed: () => Navigator.pop(ctx, SlotChoice.createNew),
-          child:  Text(T('NON — créer une nouvelle activité ici')),
-        ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(T('ANNULER'))),
       ],
     ),
   );
@@ -1866,6 +1913,16 @@ Future<void> handleSlotTap(
     onEditExisting(existing);
   } else if (choice == SlotChoice.createNew) {
     onCreateNew();
+  } else if (choice == SlotChoice.deleteExisting) {
+    // suppression du bloc existant (déjà confirmée par la bulle 🗑️) + undo possible
+    await store.removeEvent(existing.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('« ${T(existing.title)}${T(' » supprimé')}'),
+        action: SnackBarAction(label: T('Annuler'), onPressed: () => store.undoRemove()),
+        duration: const Duration(seconds: 5),
+      ));
+    }
   }
   // null = ANNULER → on ne fait rien
 }
@@ -1940,6 +1997,8 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   static const _pad = 3.0;
   static const _dur = Duration(milliseconds: 150); // snap rapide : plus de sensation de « retard »
   final GlobalKey _trackKey = GlobalKey(); // largeur réelle du track pour le drag
+  double? _dragX; // x du pointer down (drag en cours)
+  double _dragStart = 0; // valeur de _anim au début du drag
 
   @override
   void initState() {
@@ -1963,6 +2022,9 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   }
 
   void _go(int m) {
+    // Le pouce démarre son glissement IMMÉDIATEMENT : on n'attend pas le rebuild
+    // du parent (qui peut être lent sur téléphone avec la grosse grille à rebuild).
+    _anim.animateTo(m == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic);
     if (m == widget.mode) return; // déjà actif : aucun son, aucun changement
     // Pattern 4 blocs : une erreur du son ou du callback est loguée et absorbée,
     // elle ne bloque jamais le geste de l'utilisateur.
@@ -1979,16 +2041,30 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
     });
   }
 
-  // --- drag du pouce : glissement libre, puis snap sur le côté le plus proche ---
-  void _onDragUpdate(DragUpdateDetails d) {
-    final w = _trackKey.currentContext?.size?.width ?? _trackW;
-    _anim.value = (_anim.value + d.delta.dx / w).clamp(0.0, 1.0); // le pouce suit le doigt
+  // --- drag du pouce via Listener BRUT : même dans un scrollable/popup, le
+  // glisser n'est jamais volé par l'arène de gestes (le pouce suit le doigt). ---
+  void _onPointerDown(PointerDownEvent e) {
+    _dragX = e.position.dx;
+    _dragStart = _anim.value;
   }
 
-  void _onDragEnd(DragEndDetails d) {
+  void _onPointerMove(PointerMoveEvent e) {
+    final x0 = _dragX;
+    if (x0 == null) return;
+    final total = e.position.dx - x0;
+    if (total.abs() <= 4) return; // simple tap : onTap gérera
+    final w = _trackKey.currentContext?.size?.width ?? _trackW;
+    _anim.value = (_dragStart + total / w).clamp(0.0, 1.0); // le pouce suit le doigt
+  }
+
+  void _onPointerUp(PointerUpEvent e) {
+    final x0 = _dragX;
+    _dragX = null;
+    if (x0 == null) return;
+    if ((e.position.dx - x0).abs() <= 4) return; // c'était un tap, pas un drag
     final target = _anim.value > 0.5 ? 1 : 0; // snap au côté le plus proche
     if (target != widget.mode) {
-      _go(target); // son + haptique + onMode ; didUpdateWidget anime le snap
+      _go(target); // son + haptique + onMode (le pouce a déjà glissé)
     } else {
       _anim.animateTo(target == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic); // retour en place
     }
@@ -2021,11 +2097,14 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
     // PAS de LayoutBuilder ici : il plante les mesures intrinsèques du menu popup
     // (« LayoutBuilder does not support returning intrinsic dimensions »).
     // Le pouce est centré par Align animé (Alignment.lerp) : aucune largeur à mesurer.
-    Widget track() => GestureDetector(
+    Widget track() => Listener(
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
+          onPointerCancel: (_) => _dragX = null,
+          child: GestureDetector(
           key: const ValueKey('switch_track'),
-          onTap: () => _go(on ? 0 : 1), // tap = bascule directe
-          onHorizontalDragUpdate: _onDragUpdate, // glisser = le pouce suit le doigt
-          onHorizontalDragEnd: _onDragEnd, // relâcher = snap au côté le plus proche
+          onTap: () => _go(on ? 0 : 1), // tap = bascule directe (pouce animé instantanément)
           child: AnimatedBuilder(
             animation: _anim,
             builder: (context, _) {
@@ -2057,6 +2136,7 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
                 ),
               );
             },
+          ),
           ),
         );
     final row = Row(
