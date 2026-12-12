@@ -662,6 +662,8 @@ class PlannerSettings {
     this.aiApiKey = '', // clé API Mistral, saisie localement, jamais envoyée ailleurs qu'à api.mistral.ai
     this.funHoroscope = false, // mode fun : horoscope du jour (signe, décan, thème astral) — OFF par défaut
     this.funFortuneCookie = false, // mode fun : gâteau de chance 🥠 — OFF par défaut
+    this.funFortuneDay = '', // quota gâteaux de chance : jour (aaaa-mm-jj) du dernier tirage
+    this.funFortuneCount = 0, // quota gâteaux de chance : nb de gâteaux ouverts ce jour (max 2)
     this.alarmSoundMode = 'system', // sonnerie d'alarme des rappels : 'system' (alarme du téléphone) | 'app' (son de l'app) | 'file' (fichier perso)
     this.alarmSoundName = '', // nom du son de l'app (voir availableSounds dans lib/sounds.dart) quand mode = 'app'
     this.alarmFilePath = '', // chemin du fichier audio perso quand mode = 'file'
@@ -758,6 +760,8 @@ class PlannerSettings {
   final String aiCallsDate;
   final bool funHoroscope; // horoscope du jour activé dans les options ✨
   final bool funFortuneCookie; // gâteau de chance 🥠 activé dans les options ✨
+  final String funFortuneDay; // jour du quota de gâteaux (aaaa-mm-jj), '' = jamais tiré
+  final int funFortuneCount; // gâteaux ouverts ce jour-là (plafond 2/jour)
   final String aiRetryAfterUntil; // ISO 8601 : l'IA est indisponible jusqu'à cette heure (429)
   final String aiApiKey; // clé Mistral (option IA) — vide = tout reste en local
   final String alarmSoundMode; // 'system' | 'app' | 'file'
@@ -864,6 +868,8 @@ class PlannerSettings {
     String? aiCallsDate,
     bool? funHoroscope,
     bool? funFortuneCookie,
+    String? funFortuneDay,
+    int? funFortuneCount,
     String? aiRetryAfterUntil,
     String? alarmSoundMode,
     String? alarmSoundName,
@@ -961,6 +967,8 @@ class PlannerSettings {
         aiCallsDate: aiCallsDate ?? this.aiCallsDate,
         funHoroscope: funHoroscope ?? this.funHoroscope,
         funFortuneCookie: funFortuneCookie ?? this.funFortuneCookie,
+        funFortuneDay: funFortuneDay ?? this.funFortuneDay,
+        funFortuneCount: funFortuneCount ?? this.funFortuneCount,
         aiRetryAfterUntil: aiRetryAfterUntil ?? this.aiRetryAfterUntil,
         aiApiKey: aiApiKey ?? this.aiApiKey,
         alarmSoundMode: alarmSoundMode ?? this.alarmSoundMode,
@@ -1054,6 +1062,8 @@ class PlannerSettings {
         'aiCallsDate': aiCallsDate,
         'funHoroscope': funHoroscope,
         'funFortuneCookie': funFortuneCookie,
+        'funFortuneDay': funFortuneDay,
+        'funFortuneCount': funFortuneCount,
         'aiRetryAfterUntil': aiRetryAfterUntil,
         'aiApiKey': aiApiKey,
         'alarmSoundMode': alarmSoundMode,
@@ -1164,6 +1174,8 @@ class PlannerSettings {
         aiCallsDate: (j['aiCallsDate'] as String?) ?? '',
         funHoroscope: j['funHoroscope'] as bool? ?? false,
         funFortuneCookie: j['funFortuneCookie'] as bool? ?? false,
+        funFortuneDay: j['funFortuneDay'] as String? ?? '',
+        funFortuneCount: j['funFortuneCount'] as int? ?? 0,
         aiRetryAfterUntil: (j['aiRetryAfterUntil'] as String?) ?? '',
         aiApiKey: (j['aiApiKey'] as String?) ?? '',
         alarmSoundMode: (j['alarmSoundMode'] as String?) ?? 'system',

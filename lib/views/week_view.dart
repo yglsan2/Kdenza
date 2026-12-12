@@ -19,6 +19,116 @@ final weekBoundaryKey = GlobalKey();
 /// Vue semaine façon planner papier : toute la semaine (ou 4/2/1 jours) sur
 /// un écran, en-têtes pastel, pastilles colorées, objectifs de la semaine,
 /// ajout rapide « + » par jour et glisser-déposer d'un jour à l'autre.
+/// Ouvre la fenêtre de personnalisation « Moi » & « Invité » (fiches complètes).
+/// Réutilisée par le mode fun (horoscope) pour demander la date de naissance.
+Future<void> showProfilesSheet(BuildContext context) async {
+    final s = store.settings;
+  // fiche « Moi »
+  final moi = TextEditingController(text: T(s.profileNameMoi));
+  final moiAddress = TextEditingController(text: s.moiAddress);
+  final moiPhone = TextEditingController(text: s.moiPhone);
+  final moiBirth = TextEditingController(text: s.moiBirthdate == null ? '' : _fmtBirthFr(s.moiBirthdate!));
+  final moiEmergency = TextEditingController(text: s.moiEmergency);
+  final moiNotes = TextEditingController(text: s.moiNotes);
+  // fiche « Invité »
+  final invite = TextEditingController(text: T(s.profileNameInvite));
+  final address = TextEditingController(text: s.inviteAddress);
+  final phone = TextEditingController(text: s.invitePhone);
+  final birth = TextEditingController(text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!));
+  final notes = TextEditingController(text: s.inviteNotes);
+
+  Widget fiche(String title, Color color, TextEditingController name, TextEditingController addr,
+      TextEditingController tel, TextEditingController naiss, TextEditingController? urg, TextEditingController nts) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Align(alignment: Alignment.centerLeft, child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color))),
+      TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom / pseudo'), isDense: true)),
+      TextField(controller: addr, decoration:  InputDecoration(labelText: T('Adresse'), prefixIcon: Icon(Icons.location_on_outlined, size: 18), isDense: true)),
+      TextField(controller: tel, decoration:  InputDecoration(labelText: T('Téléphone'), prefixIcon: Icon(Icons.phone_outlined, size: 18), isDense: true), keyboardType: TextInputType.phone),
+      TextField(
+        controller: naiss,
+        decoration:  InputDecoration(
+          labelText: T('Date de naissance (jj/mm/aaaa)'),
+          hintText: T('→ anniversaire 🎂 chaque année'),
+          prefixIcon: Icon(Icons.cake_outlined, size: 18),
+          isDense: true,
+        ),
+        keyboardType: TextInputType.datetime,
+      ),
+      if (urg != null)
+        TextField(controller: urg, decoration:  InputDecoration(labelText: T('🚨 Personne à appeler en cas de problème'), prefixIcon: Icon(Icons.emergency_outlined, size: 18), isDense: true)),
+      TextField(controller: nts, decoration:  InputDecoration(labelText: T('Notes (allergies, préférences…)')), maxLines: 2),
+    ]);
+  }
+
+  // fenêtre de personnalisation PLEIN ÉCRAN (appui long sur le sélecteur de planning),
+  // avec bouton « ← Retour » explicite dans la barre d'application
+  final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (ctx) => Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: T('Retour'),
+            onPressed: () => Navigator.pop(ctx, false),
+          ),
+          title:  Text(T('Personnaliser « Moi » & « Invité »')),
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              fiche(T('👤 MA RUBRIQUE « MOI »'), const Color(0xFF8E24AA), moi, moiAddress, moiPhone, moiBirth, moiEmergency, moiNotes),
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 8),
+              fiche(T('👥 RUBRIQUE « INVITÉ »'), const Color(0xFF1E88E5), invite, address, phone, birth, null, notes),
+            ],
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.arrow_back), label:  Text(T('Retour')), onPressed: () => Navigator.pop(ctx, false))),
+              const SizedBox(width: 10),
+              Expanded(child: FilledButton.icon(icon: const Icon(Icons.save_outlined), label:  Text(T('Enregistrer')), onPressed: () => Navigator.pop(ctx, true))),
+            ]),
+          ),
+        ),
+      )));
+  if (ok == true) {
+    final parsedMoi = _parseBirthFr(moiBirth.text);
+    final parsedInv = _parseBirthFr(birth.text);
+    store.updateSettings(s.copyWith(
+      profileNameMoi: canonicalFr(moi.text),
+      profileNameInvite: canonicalFr(invite.text),
+      moiAddress: moiAddress.text,
+      moiPhone: moiPhone.text,
+      moiBirthdate: parsedMoi?.toIso8601String().substring(0, 10),
+      moiEmergency: moiEmergency.text,
+      moiNotes: moiNotes.text,
+      inviteAddress: address.text,
+      invitePhone: phone.text,
+      inviteBirthdate: parsedInv?.toIso8601String().substring(0, 10),
+      inviteNotes: notes.text,
+    ));
+    // « Mon anniversaire » 🎂 (créé/mis à jour, ou supprimé si champ vide)
+    final moiName = moi.text.trim().isEmpty ? 'Moi' : moi.text.trim();
+    if (parsedMoi != null) {
+      await store.setMoiBirthday(moiName, parsedMoi);
+    } else {
+      await store.clearMoiBirthday();
+    }
+    // anniversaire 🎂 de l'invité (idem)
+    final invName = invite.text.trim().isEmpty ? T('l’invité') : invite.text.trim();
+    if (parsedInv != null) {
+      await store.setInviteBirthday(invName, parsedInv);
+    } else {
+      await store.clearInviteBirthday();
+    }
+  }
+}
+
+
 class WeekView extends StatefulWidget {
   const WeekView({super.key, required this.onOpenDay});
 
@@ -66,112 +176,6 @@ class _WeekViewState extends State<WeekView> {
 
   /// Fiche des deux plannings locaux : noms + fiche contact de l'invité
   /// (adresse, téléphone, date de naissance → anniversaire 🎂 auto, notes).
-  Future<void> _renameProfiles(BuildContext context, PlannerSettings s) async {
-    // fiche « Moi »
-    final moi = TextEditingController(text: T(s.profileNameMoi));
-    final moiAddress = TextEditingController(text: s.moiAddress);
-    final moiPhone = TextEditingController(text: s.moiPhone);
-    final moiBirth = TextEditingController(text: s.moiBirthdate == null ? '' : _fmtBirthFr(s.moiBirthdate!));
-    final moiEmergency = TextEditingController(text: s.moiEmergency);
-    final moiNotes = TextEditingController(text: s.moiNotes);
-    // fiche « Invité »
-    final invite = TextEditingController(text: T(s.profileNameInvite));
-    final address = TextEditingController(text: s.inviteAddress);
-    final phone = TextEditingController(text: s.invitePhone);
-    final birth = TextEditingController(text: s.inviteBirthdate == null ? '' : _fmtBirthFr(s.inviteBirthdate!));
-    final notes = TextEditingController(text: s.inviteNotes);
-
-    Widget fiche(String title, Color color, TextEditingController name, TextEditingController addr,
-        TextEditingController tel, TextEditingController naiss, TextEditingController? urg, TextEditingController nts) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Align(alignment: Alignment.centerLeft, child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: color))),
-        TextField(controller: name, decoration:  InputDecoration(labelText: T('Nom / pseudo'), isDense: true)),
-        TextField(controller: addr, decoration:  InputDecoration(labelText: T('Adresse'), prefixIcon: Icon(Icons.location_on_outlined, size: 18), isDense: true)),
-        TextField(controller: tel, decoration:  InputDecoration(labelText: T('Téléphone'), prefixIcon: Icon(Icons.phone_outlined, size: 18), isDense: true), keyboardType: TextInputType.phone),
-        TextField(
-          controller: naiss,
-          decoration:  InputDecoration(
-            labelText: T('Date de naissance (jj/mm/aaaa)'),
-            hintText: T('→ anniversaire 🎂 chaque année'),
-            prefixIcon: Icon(Icons.cake_outlined, size: 18),
-            isDense: true,
-          ),
-          keyboardType: TextInputType.datetime,
-        ),
-        if (urg != null)
-          TextField(controller: urg, decoration:  InputDecoration(labelText: T('🚨 Personne à appeler en cas de problème'), prefixIcon: Icon(Icons.emergency_outlined, size: 18), isDense: true)),
-        TextField(controller: nts, decoration:  InputDecoration(labelText: T('Notes (allergies, préférences…)')), maxLines: 2),
-      ]);
-    }
-
-    // fenêtre de personnalisation PLEIN ÉCRAN (appui long sur le sélecteur de planning),
-    // avec bouton « ← Retour » explicite dans la barre d'application
-    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (ctx) => Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              tooltip: T('Retour'),
-              onPressed: () => Navigator.pop(ctx, false),
-            ),
-            title:  Text(T('Personnaliser « Moi » & « Invité »')),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                fiche(T('👤 MA RUBRIQUE « MOI »'), const Color(0xFF8E24AA), moi, moiAddress, moiPhone, moiBirth, moiEmergency, moiNotes),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 8),
-                fiche(T('👥 RUBRIQUE « INVITÉ »'), const Color(0xFF1E88E5), invite, address, phone, birth, null, notes),
-              ],
-            ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.arrow_back), label:  Text(T('Retour')), onPressed: () => Navigator.pop(ctx, false))),
-                const SizedBox(width: 10),
-                Expanded(child: FilledButton.icon(icon: const Icon(Icons.save_outlined), label:  Text(T('Enregistrer')), onPressed: () => Navigator.pop(ctx, true))),
-              ]),
-            ),
-          ),
-        )));
-    if (ok == true) {
-      final parsedMoi = _parseBirthFr(moiBirth.text);
-      final parsedInv = _parseBirthFr(birth.text);
-      store.updateSettings(s.copyWith(
-        profileNameMoi: canonicalFr(moi.text),
-        profileNameInvite: canonicalFr(invite.text),
-        moiAddress: moiAddress.text,
-        moiPhone: moiPhone.text,
-        moiBirthdate: parsedMoi?.toIso8601String().substring(0, 10),
-        moiEmergency: moiEmergency.text,
-        moiNotes: moiNotes.text,
-        inviteAddress: address.text,
-        invitePhone: phone.text,
-        inviteBirthdate: parsedInv?.toIso8601String().substring(0, 10),
-        inviteNotes: notes.text,
-      ));
-      // « Mon anniversaire » 🎂 (créé/mis à jour, ou supprimé si champ vide)
-      final moiName = moi.text.trim().isEmpty ? 'Moi' : moi.text.trim();
-      if (parsedMoi != null) {
-        await store.setMoiBirthday(moiName, parsedMoi);
-      } else {
-        await store.clearMoiBirthday();
-      }
-      // anniversaire 🎂 de l'invité (idem)
-      final invName = invite.text.trim().isEmpty ? T('l’invité') : invite.text.trim();
-      if (parsedInv != null) {
-        await store.setInviteBirthday(invName, parsedInv);
-      } else {
-        await store.clearInviteBirthday();
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
@@ -219,7 +223,7 @@ class _WeekViewState extends State<WeekView> {
               Tooltip(
                 message: T('Deux plannings locaux : touchez pour basculer · APPUI LONG = personnaliser (fiches Moi/Invité, anniversaires…)'),
                 child: GestureDetector(
-                  onLongPress: () => _renameProfiles(context, s),
+                  onLongPress: () => showProfilesSheet(context),
                   child: ActionChip(
                     avatar: Icon(Icons.person_outline, size: 16, color: currentAccent()),
                     label: Text(

@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
+
+import 'week_view.dart' show showProfilesSheet;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -468,14 +470,32 @@ class SettingsView extends StatelessWidget {
             value: s.funHoroscope,
             secondary: const Icon(Icons.auto_awesome),
             title: Text(T('🔮 Horoscope du jour')),
-            subtitle: Text(T('Signe, décan, thème astral et horoscope du jour dans une feuille dédiée ✨')),
-            onChanged: (v) {
+            subtitle: Text(T('Signe, décan, thème astral et horoscope du jour ✨ — aussi : appui long sur le logo, ou pastille 🌙 en haut')),
+            onChanged: (v) async {
               store.updateSettings(s.copyWith(funHoroscope: v));
               if (v && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(T('🔮 L’astrologie entre dans votre planning — bonne lecture des astres !')),
                   duration: const Duration(seconds: 3),
                 ));
+                // guidage : sans date de naissance, l'horoscope ne peut pas calculer le signe
+                final hasBirth = (store.settings.moiBirthdate ?? '').isNotEmpty;
+                if (!hasBirth) {
+                  final go = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(T('🔮 Date de naissance')),
+                      content: Text(T('Pour calculer votre signe et votre décan, renseignez votre date de naissance dans la rubrique « Moi » ✨')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(T('Plus tard'))),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(T('Renseigner ma date de naissance'))),
+                      ],
+                    ),
+                  );
+                  if (go == true && context.mounted) {
+                    await showProfilesSheet(context);
+                  }
+                }
               }
             },
           ),

@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../log.dart';
 import '../models.dart';
-import '../safe.dart';
 import '../store.dart';
+import '../views/week_view.dart' show showProfilesSheet;
 import 'fun_en.dart';
 import 'fortune_cookie_service.dart';
 import 'horoscope_service.dart';
 
 /// ============================================================================
 /// Feuille « ✨ Mode fun » : horoscope du jour (signe, décan, thème astral,
-/// phases de lune) + gâteau de chance 🥠.
-/// 100 % local (services copiés depuis MoodCast, aucun appel réseau).
+/// phases de lune) + gâteau de chance 🥠 (quota : 2 gâteaux max par jour).
+/// 100 % local (services repris de MoodCast, aucun appel réseau).
 /// ============================================================================
+
+/// Plafond de gâteaux de chance ouverts par jour (anti-abus).
+const int kFortunePerDayMax = 2;
 
 /// Ouvre la feuille mode fun (horoscope du jour + gâteaux de chance).
 Future<void> showFunSheet(BuildContext context) async {
@@ -31,6 +34,10 @@ Future<void> showFunSheet(BuildContext context) async {
   );
 }
 
+/// Clé jour « aaaa-mm-jj » pour le quota de gâteaux de chance.
+String _todayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 class _FunSheetBody extends StatefulWidget {
   @override
   State<_FunSheetBody> createState() => _FunSheetBodyState();
@@ -38,11 +45,60 @@ class _FunSheetBody extends StatefulWidget {
 
 class _FunSheetBodyState extends State<_FunSheetBody> {
   String? _fortune;
+  String _profile = 'moi'; // horoscope affiché : fiche « Moi » ou « Invité »
+
+  /// Gâteaux restants aujourd’hui (le quota repart à zéro chaque jour).
+  int _remainingFortunes(PlannerSettings s, DateTime now) {
+    final used = s.funFortuneDay == _todayKey(now) ? s.funFortuneCount : 0;
+    return (kFortunePerDayMax - used).clamp(0, kFortunePerDayMax);
+  }
+
+  /// Tirage d’un gâteau de chance, avec quota journalier (2 max) et message
+  /// d’humour si l’utilisateur tente d’en abuser. Pattern 4 blocs + logs.
+  Future<void> _drawFortune() async {
+    try {
+      final now = appNow();
+      final today = _todayKey(now);
+      final s = store.settings;
+      final used = s.funFortuneDay == today ? s.funFortuneCount : 0;
+      if (used >= kFortunePerDayMax) {
+        // quota atteint : refus humoristique, aucun tirage
+        final jokes = [
+          T('Hop ! Deux gâteaux par jour, c’est le maximum 🥠😄'),
+          T('La chance a ses limites… revenez demain pour un nouveau gâteau 🥠🌅'),
+          T('Encore un ? Non : le deuxième était déjà le dernier 🥠🙂'),
+        ];
+        final msg = jokes[(now.day + now.month) % jokes.length];
+        log.info('fun_sheet: quota gâteaux atteint ($used/$kFortunePerDayMax) pour $today — refus humoristique');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
+        }
+        return;
+      }
+      final f = FortuneCookieService.drawFortune();
+      await store.updateSettings(s.copyWith(funFortuneDay: today, funFortuneCount: used + 1));
+      log.info('fun_sheet: gâteau ouvert ($used+1/$kFortunePerDayMax) pour $today');
+      if (mounted) setState(() => _fortune = f);
+    } on Exception catch (e) {
+      log.warn('fun_sheet tirage gâteau: ignoré', e);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Le gâteau reste coincé dans le four… réessayez 🥠🙂'))));
+      }
+    } catch (e, st) {
+      log.error('fun_sheet tirage gâteau', e, st);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('Le gâteau reste coincé dans le four… réessayez 🥠🙂'))));
+      }
+    } finally {
+      // rien à nettoyer : le quota est persisté dans les settings
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = store.settings;
     final now = appNow();
+    final remaining = _remainingFortunes(s, now);
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -67,6 +123,8 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
             const Divider(),
             const SizedBox(height: 10),
             Text('🥠 ${T('Gâteau de chance')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text(T('Gâteaux restants aujourd’hui : ') + '$remaining/$kFortunePerDayMax',
+                style: const TextStyle(fontSize: 11, color: Colors.grey)),
             const SizedBox(height: 8),
             if (_fortune != null)
               Container(
@@ -83,8 +141,10 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(Icons.cookie_outlined),
-                  label: Text(_fortune == null ? T('Ouvrir un gâteau de chance 🥠') : T('Encore un ! 🥠')),
-                  onPressed: () => setState(() => _fortune = FortuneCookieService.drawFortune()),
+                  label: Text(_fortune == null
+                      ? T('Ouvrir un gâteau de chance 🥠')
+                      : (remaining > 0 ? T('Encore un ! 🥠') : T('Demain, un nouveau gâteau 🥠'))),
+                  onPressed: remaining > 0 ? _drawFortune : null,
                 ),
               ),
             ]),
@@ -94,34 +154,86 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
     );
   }
 
-  /// Bloc horoscope du jour : signe (d'après la date de naissance de « Moi »),
-  /// décan, signe chinois, phase de lune + texte du jour. Pattern 4 blocs + logs.
+  /// Bloc horoscope : signe (d'après la date de naissance de la fiche choisie),
+  /// décan, signe chinois, phase de lune + horoscopes jour / semaine / mois / année /
+  /// chinois. Pattern 4 blocs + logs.
   Widget _horoscopeBlock(BuildContext context, DateTime now) {
     try {
-      final birth = DateTime.tryParse(store.settings.moiBirthdate ?? '');
-      if (birth == null) {
-        return Text(T('Date de naissance de « Moi » non renseignée — réglez-la dans le profil pour connaître votre signe ✨'),
-            style: const TextStyle(color: Colors.grey, fontStyle: FontStyle.italic));
+      final s = store.settings;
+      final moiBirth = DateTime.tryParse(s.moiBirthdate ?? '');
+      final invBirth = DateTime.tryParse(s.inviteBirthdate ?? '');
+      // aucune date de naissance renseignée -> guidage vers le panneau « Moi »
+      if (moiBirth == null && invBirth == null) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(T('🔮 Votre horoscope a besoin de votre date de naissance pour révéler votre signe ✨'),
+                style: const TextStyle(color: Colors.grey, fontStyle: FontStyle.italic)),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(Icons.cake_outlined),
+              label: Text(T('✨ Renseigner ma date de naissance dans « Moi »')),
+              onPressed: () async {
+                try {
+                  Navigator.of(context).pop(); // ferme la feuille fun
+                  await showProfilesSheet(context); // panneau « Moi » & « Invité »
+                } on Exception catch (e) {
+                  log.warn('fun_sheet: ouverture panneau Moi: ignoré', e);
+                } catch (e, st) {
+                  log.error('fun_sheet: ouverture panneau Moi', e, st);
+                }
+              },
+            ),
+          ],
+        );
       }
+      // si les deux fiches ont une date, l'utilisateur choisit laquelle lire
+      if (moiBirth == null) {
+        _profile = 'invite';
+      } else if (invBirth == null) {
+        _profile = 'moi';
+      }
+      final birth = _profile == 'moi' ? moiBirth! : invBirth!;
+      final profileName = _profile == 'moi'
+          ? (s.profileNameMoi.isEmpty ? T('Moi') : T(s.profileNameMoi))
+          : (s.profileNameInvite.isEmpty ? T('Invité') : T(s.profileNameInvite));
       final sign = HoroscopeService.getSignForDate(birth);
       final decan = HoroscopeService.getDecanForDate(birth);
       final chinese = HoroscopeService.getChineseZodiacForDate(birth);
-      final text = HoroscopeService.dailyHoroscope(sign, now, decan: decan);
+      final daily = HoroscopeService.dailyHoroscope(sign, now, decan: decan);
       final phaseName = HoroscopeService.moonPhaseName(HoroscopeService.moonPhase(now));
       final themeLabels = <String, String>{
         'amour': T('Amour'), 'travail': T('Travail'), 'sante': T('Santé'), 'chance': T('Chance'),
       };
+      final weekStart = now.subtract(Duration(days: now.weekday - 1));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🔮 ${T('Horoscope du jour')} — ${sign.symbol} ${locFun(sign.name)} (${locFun(sign.element)})',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Row(children: [
+            Expanded(
+              child: Text('🔮 ${T('Horoscope du jour')} — ${sign.symbol} ${locFun(sign.name)} (${locFun(sign.element)})',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            ),
+            if (moiBirth != null && invBirth != null)
+              ToggleButtons(
+                isSelected: [_profile == 'moi', _profile == 'invite'],
+                onPressed: (i) => setState(() => _profile = i == 0 ? 'moi' : 'invite'),
+                borderRadius: BorderRadius.circular(8),
+                constraints: const BoxConstraints(minHeight: 32, minWidth: 64),
+                children: [Text(T('Moi')), Text(T('Invité'))],
+              ),
+          ]),
+          if (moiBirth != null && invBirth != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(profileName, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            ),
           const SizedBox(height: 4),
           Text('${T('Décan')} ${decan.decanNumber}ᵉ : ${locFun(decan.ruler)} — ${locFun(decan.trait)}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           Text('🐉 ${T('Signe chinois')} : ${locFun(chinese.animal)} ${locFun(chinese.element)}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           Text('🌙 ${T('Lune')} : $phaseName', style: const TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 8),
-          Text(text, style: const TextStyle(fontSize: 13.5)),
+          Text(daily, style: const TextStyle(fontSize: 13.5)),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final t in HoroscopeService.dailyThemes)
@@ -137,6 +249,35 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
               child: Text('• ${themeLabels[t]} : ${HoroscopeService.dailyHoroscopeByTheme(sign, now, t, decan: decan)}',
                   style: const TextStyle(fontSize: 12)),
             ),
+          const SizedBox(height: 6),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(left: 8),
+            title: Text('🗓 ${T('Semaine')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            children: [Text(HoroscopeService.weeklyHoroscope(sign, weekStart, decan: decan), style: const TextStyle(fontSize: 12.5))],
+          ),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(left: 8),
+            title: Text('📅 ${T('Mois')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            children: [Text(HoroscopeService.monthlyHoroscope(sign, now, decan: decan), style: const TextStyle(fontSize: 12.5))],
+          ),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(left: 8),
+            title: Text('🎆 ${T('Année')} ${now.year}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            children: [Text(HoroscopeService.yearlyHoroscope(sign, now.year, decan: decan), style: const TextStyle(fontSize: 12.5))],
+          ),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(left: 8),
+            title: Text('🐉 ${T('Horoscope chinois')}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            children: [
+              Text('• ${T('Aujourd’hui')} : ${HoroscopeService.dailyHoroscopeChinese(chinese, now)}', style: const TextStyle(fontSize: 12.5)),
+              Text('• ${T('Semaine')} : ${HoroscopeService.weeklyHoroscopeChinese(chinese, weekStart)}', style: const TextStyle(fontSize: 12.5)),
+              Text('• ${T('Année')} ${HoroscopeService.getChineseZodiacForDate(now).chineseYear} : ${HoroscopeService.yearlyHoroscopeChinese(chinese, now.year)}', style: const TextStyle(fontSize: 12.5)),
+            ],
+          ),
         ],
       );
     } on Exception catch (e) {
@@ -149,4 +290,5 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
       // rien à nettoyer : tout est local et sans état persistant
     }
   }
+
 }

@@ -62,6 +62,41 @@ void main() {
     // ancien JSON sans les clés -> false (pas de régression)
     final old = PlannerSettings.fromJson({'startOfWeek': 1});
     expect(old.funHoroscope, isFalse);
+    // quota gâteaux : nouveaux champs avec round-trip JSON
+    expect(store.settings.funFortuneDay, '');
+    expect(store.settings.funFortuneCount, 0);
+    final s3 = store.settings.copyWith(funFortuneDay: '2026-12-12', funFortuneCount: 2);
+    final rt2 = PlannerSettings.fromJson(s3.toJson());
+    expect(rt2.funFortuneDay, '2026-12-12');
+    expect(rt2.funFortuneCount, 2);
+    final old2 = PlannerSettings.fromJson({'startOfWeek': 1});
+    expect(old2.funFortuneDay, '');
+    expect(old2.funFortuneCount, 0);
+  });
+
+  testWidgets('quota gâteaux de chance : 2 max par jour, puis bouton « demain » désactivé', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    gLocale = 'fr';
+    await store.updateSettings(store.settings.copyWith(funFortuneCookie: true));
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showFunSheet(ctx), child: const Text('fun'))),
+    ))));
+    await tester.tap(find.text('fun'));
+    await tester.pumpAndSettle();
+    // 1er gâteau
+    await tester.tap(find.textContaining('Ouvrir un gâteau de chance'));
+    await tester.pumpAndSettle();
+    expect(store.settings.funFortuneCount, 1, reason: 'le compteur doit être incrémenté et persisté');
+    expect(find.textContaining('Encore un !'), findsOneWidget);
+    // 2e gâteau
+    await tester.tap(find.textContaining('Encore un !'));
+    await tester.pumpAndSettle();
+    expect(store.settings.funFortuneCount, 2);
+    // plus de gâteau aujourd'hui : bouton désactivé avec le libellé « demain »
+    expect(find.textContaining('Demain, un nouveau gâteau'), findsOneWidget);
+    expect(find.textContaining('Gâteaux restants aujourd’hui : 0/2'), findsOneWidget);
   });
 
   testWidgets('feuille mode fun : s’ouvre, affiche le gâteau de chance quand activé', (tester) async {
@@ -80,6 +115,42 @@ void main() {
     await tester.tap(find.textContaining('Ouvrir un gâteau de chance'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Encore un'), findsOneWidget, reason: 'après ouverture, le bouton devient « Encore un ! » et une phrase s’affiche');
+  });
+
+  test('horoscope du mois : non vide et déterministe', () {
+    final sign = HoroscopeService.getSignForDate(DateTime(1985, 12, 25));
+    final day = DateTime(2026, 12, 12);
+    final a = HoroscopeService.monthlyHoroscope(sign, day);
+    expect(a, isNotEmpty);
+    expect(a, HoroscopeService.monthlyHoroscope(sign, day));
+    expect(HoroscopeService.monthlyHoroscope(sign, day, decan: HoroscopeService.getDecanForDate(DateTime(1985, 12, 25))), isNot(contains('{{ruler}}')));
+  });
+
+  testWidgets('feuille fun : sections semaine/mois/année/chinois + guidage date de naissance', (tester) async {
+    await initializeDateFormatting('fr', null);
+    SharedPreferences.setMockInitialValues({});
+    store = PlannerStore(notifications: null);
+    gLocale = 'fr';
+    // horoscope ON mais aucune date de naissance -> CTA guidé vers « Moi »
+    await store.updateSettings(store.settings.copyWith(funHoroscope: true));
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => Scaffold(
+      body: Center(child: TextButton(onPressed: () => showFunSheet(ctx), child: const Text('fun'))),
+    ))));
+    await tester.tap(find.text('fun'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Renseigner ma date de naissance'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close)); // ferme la feuille fun
+    await tester.pumpAndSettle();
+    // avec une date de naissance -> sections repliées semaine/mois/année/chinois
+    await store.updateSettings(store.settings.copyWith(moiBirthdate: '1985-12-25'));
+    await tester.tap(find.text('fun'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Horoscope du jour'), findsOneWidget);
+    expect(find.textContaining('Semaine'), findsOneWidget);
+    expect(find.textContaining('Mois'), findsOneWidget);
+    expect(find.textContaining('Année'), findsOneWidget);
+    expect(find.textContaining('Horoscope chinois'), findsOneWidget);
+    expect(find.textContaining('Capricorne'), findsWidgets);
   });
 
   test('traduction EN : locFun couvre tout le vocabulaire du mode fun', () {
@@ -150,6 +221,12 @@ void main() {
       expect(frAccents.hasMatch(yearly), isFalse, reason: 'horoscope annuel EN sans accent FR : $yearly');
       final msg = HoroscopeService.compatibilityMessage(DateTime(1985, 12, 25), DateTime(1990, 6, 15));
       expect(frAccents.hasMatch(msg), isFalse, reason: 'message de compatibilité EN sans accent FR : $msg');
+      final monthly = HoroscopeService.monthlyHoroscope(sign, day);
+      expect(monthly, isNotEmpty);
+      expect(frAccents.hasMatch(monthly), isFalse, reason: 'horoscope du mois EN sans accent FR : $monthly');
+      // le mois doit être localisé en EN quand le gabarit contient {{month}}
+      final jan = HoroscopeService.monthlyHoroscope(sign, DateTime(2026, 1, 15));
+      expect(frAccents.hasMatch(jan), isFalse, reason: 'janvier EN sans accent FR : $jan');
     } finally {
       gLocale = 'fr';
     }

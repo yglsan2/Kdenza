@@ -1,5 +1,8 @@
 import 'dart:math' show pi, sin;
 
+import 'package:intl/intl.dart' show DateFormat;
+
+import '../i18n.dart' show gLocale;
 import 'fun_en.dart';
 
 /// Signe du zodiaque avec dates (mois début, jour début, mois fin, jour fin).
@@ -957,6 +960,37 @@ class HoroscopeService {
       "Prenez soin de votre monde émotionnel. Évitez les environnements ou relations toxiques. Une forme de guérison ou d'inspiration peut survenir.",
     ],
   };
+
+  /// Seed combiné pour le mois (signe, année, mois, décan).
+  static int _monthSeed(ZodiacSign sign, DateTime date, EuropeanDecan? decan) {
+    final signIndex = signs.indexOf(sign);
+    final decanPart = (decan?.decanNumber ?? 1) * 29;
+    return _mix([signIndex * 53, date.year * 17, date.month * 37, decanPart]);
+  }
+
+  static const List<String> _monthlyTemplates = [
+    'En {{month}} {{year}}, avancez sereinement sur vos projets : c’est un mois de consolidation, {{sign}}.',
+    'Une belle dynamique entoure vos relations ce mois-ci. {{sign}}, osez exprimer ce que vous ressentez.',
+    'Sur le plan professionnel, ce mois peut apporter une reconnaissance. {{sign}}, montrez votre travail.',
+    'Côté santé, adoptez un rythme régulier ce mois-ci. {{sign}}, prenez soin de vous.',
+    'Ce mois-ci ouvre de nouvelles perspectives. {{sign}}, gardez le cap sur l’essentiel.',
+    'La chance vous accompagne ce mois-ci : une opportunité peut se présenter. {{sign}}, restez ouvert.',
+  ];
+
+  /// Horoscope du mois pour un signe (optionnellement avec décan).
+  static String monthlyHoroscope(ZodiacSign sign, DateTime date, {EuropeanDecan? decan}) {
+    final seed = _monthSeed(sign, date, decan);
+    var text = locFun(_monthlyTemplates[seed % _monthlyTemplates.length])
+        .replaceAll('{{sign}}', locFun(sign.name))
+        .replaceAll('{{month}}', DateFormat('MMMM', gLocale).format(date))
+        .replaceAll('{{year}}', date.year.toString());
+    if (decan != null) {
+      text += '\n\n' + locFun('Votre décan ({{ruler}}) renforce : {{trait}}')
+          .replaceAll('{{ruler}}', locFun(decan.ruler))
+          .replaceAll('{{trait}}', locFun(decan.trait));
+    }
+    return text;
+  }
 
   /// Score de compatibilité émotionnelle / astro entre deux dates de naissance (0–100).
   /// Combine compatibilité éléments (européen) et affinités chinoises.

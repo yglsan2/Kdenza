@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'home_widget.dart';
 import 'fun/fun_sheet.dart';
+import 'fun/horoscope_service.dart';
 import 'i18n.dart';
 import 'models.dart';
 import 'palette.dart';
@@ -458,7 +459,10 @@ class _HomeShellState extends State<HomeShell> {
         // de la couleur d'accent du thème (effet « uni », façon néon).
         // HAUTEUR FIXE 44 px = même hauteur que les boutons de l'appbar
         // (boîtes néon 44×44) : l'encadré est aligné avec tous les autres.
-        title: Container(
+        title: GestureDetector(
+          // APPUI LONG sur le logo = raccourci original vers le mode fun ✨
+          onLongPress: () => showFunSheet(context),
+          child: Container(
           key: const ValueKey('brand_box'),
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -504,6 +508,7 @@ class _HomeShellState extends State<HomeShell> {
               );
             },
           ),
+          ),
         ),
         // appbar en dégradé subtil (thèmes sombres) : le haut est très légèrement éclairci
         flexibleSpace: th.dark
@@ -541,6 +546,15 @@ class _HomeShellState extends State<HomeShell> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(mainAxisSize: MainAxisSize.min, children: [for (final a in <Widget>[
+          // pastille lune du jour : raccourci discret vers le mode fun (visible si horoscope ON)
+          if (s.funHoroscope)
+            IconButton(
+              key: const ValueKey('fun_moon'),
+              tooltip: '${T('Horoscope du jour 🔮')} — ${T('phase de lune')} : ${HoroscopeService.moonPhaseName(HoroscopeService.moonPhase(appNow()))}',
+              icon: const Text('🌙', style: TextStyle(fontSize: 20)),
+              onPressed: () => showFunSheet(context),
+            ),
+
           // ===== VISUALISATION : regroupe les 3 anciennes rubriques =====
           // (vue de l'agenda + zoom jours + focus) sous un même bouton parlant.
           PopupMenuButton<String>(
@@ -766,7 +780,6 @@ class _HomeShellState extends State<HomeShell> {
                     ],
                   ),
                 ),
-                PopupMenuItem(value: 'fun', child: Text('✨ ${T('Mode fun (horoscope & gâteau de chance)')}')),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : panneau tâches (répartition, tâches, objectifs, factures, anniversaires, semaines types, rappels)
                 PopupMenuItem(value: 'sheet0', child: Text('📊 ${T('RÉPARTITION DU TEMPS')}')),
@@ -783,6 +796,7 @@ class _HomeShellState extends State<HomeShell> {
                 PopupMenuItem(value: 'pdf', child: Text('📄 ${t('menuExportPdf', loc)}')),
                 const PopupMenuDivider(),
                 PopupMenuItem(value: 'stats', child: Text('📊 ${t('menuStats', loc)}')),
+                PopupMenuItem(value: 'fun', child: Text('✨ ${T('✨ Mode fun')}')),
                 PopupMenuItem(value: 'lock', child: Text('🔒 ${t('menuLock', loc)}')),
                 const PopupMenuDivider(),
                 PopupMenuItem(value: 'resetWeek', child: Text('♻️ ${t('menuResetWeek', loc)}')),
