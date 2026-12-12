@@ -1,5 +1,6 @@
 import '../palette.dart';
 import 'package:flutter/material.dart';
+import '../log.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -264,9 +265,17 @@ class _WeekViewState extends State<WeekView> {
               final dx = e.position.dx - x0;
               if (dx.abs() < 36) return; // tap ou micro-glissement
               if (_page != _pageAtDown) return; // le PageView a déjà changé de page
-              final target = (_page + (dx < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
-              if (s.swipeGestures) SoundService.instance.playUi('swipe');
-              _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+              try {
+                final target = (_page + (dx < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
+                if (s.swipeGestures) SoundService.instance.playUi('swipe');
+                _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+              } on Exception catch (e) {
+                log.warn('week_view swipe fallback ignoré', e);
+              } catch (e, st) {
+                log.error('week_view swipe fallback', e, st);
+              } finally {
+                // _swipeX remis à null : pas de swipe fantôme au geste suivant
+              }
             },
             onPointerCancel: (_) => _swipeX = null,
             child: PageView.builder(

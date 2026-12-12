@@ -7,6 +7,7 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import '../log.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -146,9 +147,17 @@ class _AgendaViewState extends State<AgendaView> {
               final dy = e.position.dy - y0;
               if (dy.abs() < 36) return;
               if (_page != _pageAtDown) return; // le PageView a déjà changé de page
-              final target = (_page + (dy < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
-              SoundService.instance.playUi('swipe');
-              _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+              try {
+                final target = (_page + (dy < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
+                SoundService.instance.playUi('swipe');
+                _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+              } on Exception catch (e) {
+                log.warn('agenda_view swipe fallback ignoré', e);
+              } catch (e, st) {
+                log.error('agenda_view swipe fallback', e, st);
+              } finally {
+                // _swipeY remis à null : pas de swipe fantôme au geste suivant
+              }
             },
             onPointerCancel: (_) => _swipeY = null,
             child: PageView.builder(

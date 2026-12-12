@@ -1575,13 +1575,23 @@ class PlannerStore extends ChangeNotifier {
   // ---------------------------------------------------------------- settings
 
   Future<void> updateSettings(PlannerSettings s) async {
-    settings = s;
-    // UI D'ABORD (0 latence) : on notifie les listeners AVANT la persistance,
-    // sinon chaque changement de réglage (ex. switch de style) attendait l'écriture
-    // disque du JSON complet -> plusieurs secondes de « retard » perçu.
-    notifyListeners();
-    await _save(); // persistance en arrière-plan
-    await scheduleStandingNotifications();
+    // Pattern 4 blocs : l'UI est notifiée quoi qu'il arrive ; une erreur de
+    // persistance ou de notifications est loguée mais n'empêche pas le réglage.
+    try {
+      settings = s;
+      // UI D'ABORD (0 latence) : on notifie les listeners AVANT la persistance,
+      // sinon chaque changement de réglage (ex. switch de style) attendait l'écriture
+      // disque du JSON complet -> plusieurs secondes de « retard » perçu.
+      notifyListeners();
+      await _save(); // persistance en arrière-plan
+      await scheduleStandingNotifications();
+    } on Exception catch (e) {
+      log.warn('updateSettings: persistance/notifications ignorées (réglage en mémoire OK)', e);
+    } catch (e, st) {
+      log.error('updateSettings', e, st);
+    } finally {
+      // le réglage est appliqué en mémoire même si le disque a échoué
+    }
   }
 
   // ---------------------------------------------------------------- reminders

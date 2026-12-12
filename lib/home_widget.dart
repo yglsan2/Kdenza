@@ -20,7 +20,8 @@ Future<void> updateHomeWidget() async {
     final now = appNow();
     final today = DateTime(now.year, now.month, now.day);
     final evs = store.eventsOn(today);
-    final title = 'Kdenza — ${DateFormat('EEEE d MMM', gLocale).format(today)}';
+    // le wordmark « Kdenza » est affiché par le layout (ImageView centré) : le titre ne garde que la date
+    final title = DateFormat('EEEE d MMM', gLocale).format(today);
     final buf = StringBuffer();
     // « 3 prochains blocs » : les 3 prochains créneaux horaires à venir
     final upcoming = nextTimedEventsAfter(now, store.visibleEvents, 3);

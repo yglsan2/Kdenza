@@ -106,24 +106,34 @@ class _SwipePagerState extends State<SwipePager> {
     _last = null;
     _lastTime = null;
     if (!widget.enabled || start == null) return;
-    final dx = e.position.dx - start.dx;
-    // vitesse horizontale estimée sur le dernier segment (px/s) — PointerUpEvent
-    // n'expose pas toujours `velocity` selon les versions de Flutter
-    double vx = 0;
-    if (last != null && t0 != null) {
-      final dt = e.timeStamp - t0;
-      if (dt.inMilliseconds > 0) vx = (e.position.dx - last.dx) / dt.inMilliseconds * 1000;
-    }
-    // décision sur la vitesse, avec repli sur la distance parcourue (seuil 40 px :
-    // un swipe court mais net est validé, plus besoin de « s'y reprendre à plusieurs fois »)
-    if (vx < -180 || (vx.abs() <= 180 && dx < -40)) {
-      HapticFeedback.lightImpact(); // retour tactile discret
-      SoundService.instance.playUi('swipe'); // son de glissé
-      widget.onSwipe(1); // droite → gauche = SUIVANT
-    } else if (vx > 180 || (vx.abs() <= 180 && dx > 40)) {
-      HapticFeedback.lightImpact();
-      SoundService.instance.playUi('swipe');
-      widget.onSwipe(-1); // gauche → droite = PRÉCÉDENT
+    // Pattern 4 blocs : une erreur du son/haptique/callback est loguée et absorbée,
+    // elle ne doit jamais empêcher la navigation au swipe.
+    try {
+      final dx = e.position.dx - start.dx;
+      // vitesse horizontale estimée sur le dernier segment (px/s) — PointerUpEvent
+      // n'expose pas toujours `velocity` selon les versions de Flutter
+      double vx = 0;
+      if (last != null && t0 != null) {
+        final dt = e.timeStamp - t0;
+        if (dt.inMilliseconds > 0) vx = (e.position.dx - last.dx) / dt.inMilliseconds * 1000;
+      }
+      // décision sur la vitesse, avec repli sur la distance parcourue (seuil 40 px :
+      // un swipe court mais net est validé, plus besoin de « s'y reprendre à plusieurs fois »)
+      if (vx < -180 || (vx.abs() <= 180 && dx < -40)) {
+        HapticFeedback.lightImpact(); // retour tactile discret
+        SoundService.instance.playUi('swipe'); // son de glissé
+        widget.onSwipe(1); // droite → gauche = SUIVANT
+      } else if (vx > 180 || (vx.abs() <= 180 && dx > 40)) {
+        HapticFeedback.lightImpact();
+        SoundService.instance.playUi('swipe');
+        widget.onSwipe(-1); // gauche → droite = PRÉCÉDENT
+      }
+    } on Exception catch (e) {
+      log.warn('SwipePager._decide: exception ignorée (swipe sans effet)', e);
+    } catch (e, st) {
+      log.error('SwipePager._decide', e, st);
+    } finally {
+      // état de drag déjà nettoyé en tête de méthode ; bloc présent pour la symétrie 4 blocs
     }
   }
 
@@ -1904,28 +1914,37 @@ Future<void> handleSlotTap(
   required void Function(PlannerEvent existing) onEditExisting,
   required void Function() onCreateNew,
 }) async {
-  final existing = eventFullyCovering(day, minutes, snapMinutes);
-  if (existing == null) {
-    onCreateNew();
-    return;
-  }
-  final choice = await showSlotOccupiedChoice(context, existing);
-  if (choice == SlotChoice.editExisting) {
-    onEditExisting(existing);
-  } else if (choice == SlotChoice.createNew) {
-    onCreateNew();
-  } else if (choice == SlotChoice.deleteExisting) {
-    // suppression du bloc existant (déjà confirmée par la bulle 🗑️) + undo possible
-    await store.removeEvent(existing.id);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('« ${T(existing.title)}${T(' » supprimé')}'),
-        action: SnackBarAction(label: T('Annuler'), onPressed: () => store.undoRemove()),
-        duration: const Duration(seconds: 5),
-      ));
+  // Pattern 4 blocs : aucun plantage visible, tout est logué.
+  try {
+    final existing = eventFullyCovering(day, minutes, snapMinutes);
+    if (existing == null) {
+      onCreateNew();
+      return;
     }
+    final choice = await showSlotOccupiedChoice(context, existing);
+    if (choice == SlotChoice.editExisting) {
+      onEditExisting(existing);
+    } else if (choice == SlotChoice.createNew) {
+      onCreateNew();
+    } else if (choice == SlotChoice.deleteExisting) {
+      // suppression du bloc existant (déjà confirmée par la bulle 🗑️) + undo possible
+      await store.removeEvent(existing.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('« ${T(existing.title)}${T(' » supprimé')}'),
+          action: SnackBarAction(label: T('Annuler'), onPressed: () => store.undoRemove()),
+          duration: const Duration(seconds: 5),
+        ));
+      }
+    }
+    // null = ANNULER → on ne fait rien
+  } on Exception catch (e) {
+    log.warn('handleSlotTap: exception ignorée', e);
+  } catch (e, st) {
+    log.error('handleSlotTap', e, st);
+  } finally {
+    // rien à nettoyer : le dialogue est fermé par Navigator.pop dans tous les cas
   }
-  // null = ANNULER → on ne fait rien
 }
 
 /// Switch de style global : glisse de gauche à droite pour basculer
@@ -2025,7 +2044,16 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   void _go(int m) {
     // Le pouce démarre son glissement IMMÉDIATEMENT : on n'attend pas le rebuild
     // du parent (qui peut être lent sur téléphone avec la grosse grille à rebuild).
-    _anim.animateTo(m == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic);
+    try {
+      if (!mounted) return;
+      _anim.animateTo(m == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic);
+    } on Exception catch (e) {
+      log.warn('ViewModeSwitch._go: animation ignorée', e);
+    } catch (e, st) {
+      log.error('ViewModeSwitch._go animateTo', e, st);
+    } finally {
+      // rien à nettoyer : le controller est dispose() proprement
+    }
     if (m == widget.mode) return; // déjà actif : aucun son, aucun changement
     // Pattern 4 blocs : une erreur du son ou du callback est loguée et absorbée,
     // elle ne bloque jamais le geste de l'utilisateur.
@@ -2050,24 +2078,40 @@ class _ViewModeSwitchState extends State<ViewModeSwitch> with SingleTickerProvid
   }
 
   void _onPointerMove(PointerMoveEvent e) {
-    final x0 = _dragX;
-    if (x0 == null) return;
-    final total = e.position.dx - x0;
-    if (total.abs() <= 4) return; // simple tap : onTap gérera
-    final w = _trackKey.currentContext?.size?.width ?? _trackW;
-    _anim.value = (_dragStart + total / w).clamp(0.0, 1.0); // le pouce suit le doigt
+    try {
+      final x0 = _dragX;
+      if (x0 == null) return;
+      final total = e.position.dx - x0;
+      if (total.abs() <= 4) return; // simple tap : onTap gérera
+      final w = _trackKey.currentContext?.size?.width ?? _trackW;
+      _anim.value = (_dragStart + total / w).clamp(0.0, 1.0); // le pouce suit le doigt
+    } on Exception catch (e) {
+      log.warn('ViewModeSwitch._onPointerMove: ignoré', e);
+    } catch (e, st) {
+      log.error('ViewModeSwitch._onPointerMove', e, st);
+    } finally {
+      // le drag continue même si une frame a planté : _dragX reste cohérent
+    }
   }
 
   void _onPointerUp(PointerUpEvent e) {
     final x0 = _dragX;
     _dragX = null;
     if (x0 == null) return;
-    if ((e.position.dx - x0).abs() <= 4) return; // c'était un tap, pas un drag
-    final target = _anim.value > 0.5 ? 1 : 0; // snap au côté le plus proche
-    if (target != widget.mode) {
-      _go(target); // son + haptique + onMode (le pouce a déjà glissé)
-    } else {
-      _anim.animateTo(target == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic); // retour en place
+    try {
+      if ((e.position.dx - x0).abs() <= 4) return; // c'était un tap, pas un drag
+      final target = _anim.value > 0.5 ? 1 : 0; // snap au côté le plus proche
+      if (target != widget.mode) {
+        _go(target); // son + haptique + onMode (le pouce a déjà glissé)
+      } else if (mounted) {
+        _anim.animateTo(target == 1 ? 1.0 : 0.0, duration: _dur, curve: Curves.easeOutCubic); // retour en place
+      }
+    } on Exception catch (e) {
+      log.warn('ViewModeSwitch._onPointerUp: snap ignoré', e);
+    } catch (e, st) {
+      log.error('ViewModeSwitch._onPointerUp', e, st);
+    } finally {
+      // _dragX remis à null en tête : pas de drag fantôme au geste suivant
     }
   }
 
