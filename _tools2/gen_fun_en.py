@@ -24,10 +24,12 @@ for p in sorted(glob.glob(os.path.join(PARTS_DIR, "part*.py"))):
         exec(compile(fh.read(), p, "exec"), ns)
     D.update(ns["PART"])
 
-# identity for non-translatable template fragments
+# identity for non-translatable template fragments + libellés UI gérés par T() + logs
+sheet_src = open(os.path.join(ROOT, "lib/fun/fun_sheet.dart"), encoding="utf-8").read()
 auto = []
 for k in keys:
-    if ("${" in k) or ("locFun(" in k):
+    if ("${" in k) or ("locFun(" in k) or ("fun_sheet" in k) or k.startswith("« ") \
+       or ("T('" + k.replace("'", "\\'") + "'") in sheet_src:
         D.setdefault(k, k)
         auto.append(k)
 

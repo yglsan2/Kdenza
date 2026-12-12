@@ -347,4 +347,8 @@ M = {
     'Aujourd’hui': 'Today',
     'Horoscope chinois': 'Chinese horoscope',
 
+    'Gâteaux ouverts aujourd’hui : ': 'Cookies opened today: ',
+    'Dernière fois ! 🥠': 'Last time! 🥠',
+    'Un petit mot fun et décalé à ouvrir quand vous voulez 🥠': 'A fun, quirky little note to open whenever you like 🥠',
+
 }

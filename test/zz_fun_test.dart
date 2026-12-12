@@ -74,7 +74,7 @@ void main() {
     expect(old2.funFortuneCount, 0);
   });
 
-  testWidgets('quota gâteaux de chance : 2 max par jour, puis bouton « demain » désactivé', (tester) async {
+  testWidgets('gâteaux de chance : 1er clic = gâteau, clics 2-10 = refus humoristiques distincts, 11e = dernier gâteau', (tester) async {
     await initializeDateFormatting('fr', null);
     SharedPreferences.setMockInitialValues({});
     store = PlannerStore(notifications: null);
@@ -85,18 +85,30 @@ void main() {
     ))));
     await tester.tap(find.text('fun'));
     await tester.pumpAndSettle();
-    // 1er gâteau
+    // 1er clic : un gâteau est tiré
     await tester.tap(find.textContaining('Ouvrir un gâteau de chance'));
     await tester.pumpAndSettle();
-    expect(store.settings.funFortuneCount, 1, reason: 'le compteur doit être incrémenté et persisté');
+    expect(store.settings.funFortuneCount, 1, reason: 'le compteur de clics doit être incrémenté et persisté');
     expect(find.textContaining('Encore un !'), findsOneWidget);
-    // 2e gâteau
-    await tester.tap(find.textContaining('Encore un !'));
+    expect(find.textContaining('Gâteaux ouverts aujourd’hui : 1/2'), findsOneWidget);
+    // clics 2 à 10 : refus humoristiques (vérifiés distincts au niveau unité ci-dessous), aucun nouveau gâteau
+    for (var i = 2; i <= 10; i++) {
+      await tester.tap(find.textContaining('Encore un !'));
+      await tester.pumpAndSettle();
+      expect(store.settings.funFortuneCount, i);
+      expect(find.byType(SnackBar), findsOneWidget, reason: 'un refus humoristique doit s’afficher au clic $i');
+      expect(find.textContaining('Gâteaux ouverts aujourd’hui : 1/2'), findsOneWidget,
+          reason: 'aucun gâteau supplémentaire ne doit être tiré pendant les refus');
+    }
+    // 11e clic : bouton « Dernière fois ! », message d’insistance + dernier gâteau
+    expect(find.textContaining('Dernière fois !'), findsOneWidget);
+    await tester.tap(find.textContaining('Dernière fois !'));
     await tester.pumpAndSettle();
-    expect(store.settings.funFortuneCount, 2);
-    // plus de gâteau aujourd'hui : bouton désactivé avec le libellé « demain »
+    expect(store.settings.funFortuneCount, 11);
+    expect(find.textContaining('Gâteaux ouverts aujourd’hui : 2/2'), findsOneWidget,
+        reason: 'le 11e clic doit donner un dernier gâteau (2/2)');
+    // ensuite : bouton désactivé « demain »
     expect(find.textContaining('Demain, un nouveau gâteau'), findsOneWidget);
-    expect(find.textContaining('Gâteaux restants aujourd’hui : 0/2'), findsOneWidget);
   });
 
   testWidgets('feuille mode fun : s’ouvre, affiche le gâteau de chance quand activé', (tester) async {
@@ -115,6 +127,17 @@ void main() {
     await tester.tap(find.textContaining('Ouvrir un gâteau de chance'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Encore un'), findsOneWidget, reason: 'après ouverture, le bouton devient « Encore un ! » et une phrase s’affiche');
+  });
+
+  test('refus anti-abus : 10 phrases toutes différentes le même jour, jamais les mêmes', () {
+    final today = '2026-12-12';
+    final refus = {for (var used = 1; used <= 10; used++) refusalFor(today, used)};
+    expect(refus.length, 10, reason: 'les 10 refus doivent être distincts : $refus');
+    // déterministe : même jour -> même séquence
+    expect(refusalFor(today, 1), refusalFor(today, 1));
+    // jour différent -> séquence brassée différemment (très probablement)
+    final other = {for (var used = 1; used <= 10; used++) refusalFor('2026-12-13', used)};
+    expect(other.length, 10);
   });
 
   test('horoscope du mois : non vide et déterministe', () {
@@ -202,8 +225,9 @@ void main() {
       for (var i = 0; i < 30; i++) {
         final f = FortuneCookieService.drawFortune();
         expect(funEn.containsValue(f), isTrue, reason: 'le tirage EN doit être une valeur de funEn : $f');
-        // les entrées « Learn Chinese » conservent le pinyin accentué (romanisation chinoise volontaire)
-        if (!f.startsWith('Learn Chinese:')) {
+        // les entrées « Learn Chinese » conservent le pinyin accentué, et les citations
+        // gardent le nom de l’auteur (ex. Saint-Exupéry) : romanisation/nom propre volontaires
+        if (!f.startsWith('Learn Chinese:') && !f.contains('—')) {
           expect(frAccents.hasMatch(f), isFalse, reason: 'plus aucun accent français attendu en EN : $f');
         }
       }
@@ -227,6 +251,13 @@ void main() {
       // le mois doit être localisé en EN quand le gabarit contient {{month}}
       final jan = HoroscopeService.monthlyHoroscope(sign, DateTime(2026, 1, 15));
       expect(frAccents.hasMatch(jan), isFalse, reason: 'janvier EN sans accent FR : $jan');
+      // les 10 refus anti-abus et le message final sont traduits en EN
+      for (var used = 1; used <= 10; used++) {
+        final r = refusalFor('2026-12-12', used);
+        expect(frAccents.hasMatch(r), isFalse, reason: 'refus EN sans accent FR : $r');
+      }
+      final last = locFun('Bon d’accord, c’est bien parce que tu insistes… c’est la dernière fois ! 🥠😄');
+      expect(last, contains('last time'), reason: 'message final EN : $last');
     } finally {
       gLocale = 'fr';
     }

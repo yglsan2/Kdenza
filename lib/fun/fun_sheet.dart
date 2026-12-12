@@ -1,3 +1,6 @@
+import 'dart:math' show Random;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
@@ -15,8 +18,30 @@ import 'horoscope_service.dart';
 /// 100 % local (services repris de MoodCast, aucun appel réseau).
 /// ============================================================================
 
-/// Plafond de gâteaux de chance ouverts par jour (anti-abus).
-const int kFortunePerDayMax = 2;
+/// Nombre de clics de refus humoristiques avant le « dernier gâteau ».
+const int kFortuneRefusals = 10;
+
+/// Refus anti-abus : pile de 10 phrases brassée chaque jour (aucune répétition
+/// tant que l'utilisateur n'a pas cliqué 10 fois). Déterministe par jour.
+@visibleForTesting
+String refusalFor(String todayKey, int used) => _refusalFor(todayKey, used);
+
+String _refusalFor(String todayKey, int used) {
+  final idx = List<int>.generate(kFortuneRefusals, (i) => i);
+  idx.shuffle(Random(todayKey.hashCode));
+  return locFun(const [
+    'Non mais sérieux, un gâteau à la fois 🥠😅',
+    'Le four est en surchauffe là… 🥠🔥',
+    'Tu veux vraiment tous les gâteaux ? Ils sont pour tout le monde 🥠',
+    'Même le serveur de gâteaux fait grève 🥠🪧',
+    'Patience, jeune padawan du biscuit 🥠🧘',
+    'Les gâteaux ne sont pas un abonnement illimité 🥠',
+    'Sérieusement ? Encore un clic ? 🥠👀',
+    'Le quota de gâteaux n’est pas négociable 🥠🚔',
+    'Tu testes la patience de l’app là, avoue 🥠😏',
+    'Presque… mais non 🥠🙃',
+  ][idx[(used - 1) % kFortuneRefusals]]);
+}
 
 /// Ouvre la feuille mode fun (horoscope du jour + gâteaux de chance).
 Future<void> showFunSheet(BuildContext context) async {
@@ -47,38 +72,52 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
   String? _fortune;
   String _profile = 'moi'; // horoscope affiché : fiche « Moi » ou « Invité »
 
-  /// Gâteaux restants aujourd’hui (le quota repart à zéro chaque jour).
-  int _remainingFortunes(PlannerSettings s, DateTime now) {
-    final used = s.funFortuneDay == _todayKey(now) ? s.funFortuneCount : 0;
-    return (kFortunePerDayMax - used).clamp(0, kFortunePerDayMax);
-  }
+  /// Nombre de clics sur le gâteau aujourd’hui (repart à zéro chaque jour).
+  int _clicksToday(PlannerSettings s, DateTime now) =>
+      s.funFortuneDay == _todayKey(now) ? s.funFortuneCount : 0;
 
-  /// Tirage d’un gâteau de chance, avec quota journalier (2 max) et message
-  /// d’humour si l’utilisateur tente d’en abuser. Pattern 4 blocs + logs.
+  /// Gâteaux réellement ouverts aujourd’hui (1er clic + « dernière fois »).
+  int _fortunesDrawn(int clicks) => (clicks >= 1 ? 1 : 0) + (clicks > kFortuneRefusals ? 1 : 0);
+
+  /// Tirage d’un gâteau de chance avec anti-abus humoristique : 1er clic = gâteau,
+  /// clics 2 à 10 = refus aléatoires (jamais les mêmes le même jour), 11e clic =
+  /// « c’est la dernière fois » + un dernier gâteau, puis bouton désactivé jusqu’à demain.
+  /// Pattern 4 blocs + logs.
   Future<void> _drawFortune() async {
     try {
       final now = appNow();
       final today = _todayKey(now);
       final s = store.settings;
-      final used = s.funFortuneDay == today ? s.funFortuneCount : 0;
-      if (used >= kFortunePerDayMax) {
-        // quota atteint : refus humoristique, aucun tirage
-        final jokes = [
-          T('Hop ! Deux gâteaux par jour, c’est le maximum 🥠😄'),
-          T('La chance a ses limites… revenez demain pour un nouveau gâteau 🥠🌅'),
-          T('Encore un ? Non : le deuxième était déjà le dernier 🥠🙂'),
-        ];
-        final msg = jokes[(now.day + now.month) % jokes.length];
-        log.info('fun_sheet: quota gâteaux atteint ($used/$kFortunePerDayMax) pour $today — refus humoristique');
+      final used = _clicksToday(s, now);
+      if (used > kFortuneRefusals) {
+        // séquence terminée pour aujourd’hui
+        log.info('fun_sheet: séquence gâteaux terminée pour $today ($used clics)');
+        return;
+      }
+      if (used >= 1 && used <= kFortuneRefusals) {
+        // refus humoristique, aucun tirage
+        final msg = _refusalFor(today, used);
+        log.info('fun_sheet: refus n°$used pour $today : $msg');
+        await store.updateSettings(s.copyWith(funFortuneDay: today, funFortuneCount: used + 1));
         if (mounted) {
+          setState(() {}); // rafraîchit le libellé du bouton (Encore un ! -> Dernière fois !)
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
         }
         return;
       }
       final f = FortuneCookieService.drawFortune();
+      final last = used == kFortuneRefusals;
       await store.updateSettings(s.copyWith(funFortuneDay: today, funFortuneCount: used + 1));
-      log.info('fun_sheet: gâteau ouvert ($used+1/$kFortunePerDayMax) pour $today');
-      if (mounted) setState(() => _fortune = f);
+      log.info('fun_sheet: gâteau ouvert (clic ${used + 1}${last ? ', dernière fois' : ''}) pour $today');
+      if (mounted) {
+        setState(() => _fortune = f);
+        if (last) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(locFun('Bon d’accord, c’est bien parce que tu insistes… c’est la dernière fois ! 🥠😄')),
+            duration: const Duration(seconds: 4),
+          ));
+        }
+      }
     } on Exception catch (e) {
       log.warn('fun_sheet tirage gâteau: ignoré', e);
       if (mounted) {
@@ -98,7 +137,9 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
   Widget build(BuildContext context) {
     final s = store.settings;
     final now = appNow();
-    final remaining = _remainingFortunes(s, now);
+    final clicks = _clicksToday(s, now);
+    final drawn = _fortunesDrawn(clicks);
+    final done = clicks > kFortuneRefusals;
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -123,7 +164,7 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
             const Divider(),
             const SizedBox(height: 10),
             Text('🥠 ${T('Gâteau de chance')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            Text(T('Gâteaux restants aujourd’hui : ') + '$remaining/$kFortunePerDayMax',
+            Text(T('Gâteaux ouverts aujourd’hui : ') + '$drawn/2',
                 style: const TextStyle(fontSize: 11, color: Colors.grey)),
             const SizedBox(height: 8),
             if (_fortune != null)
@@ -143,8 +184,10 @@ class _FunSheetBodyState extends State<_FunSheetBody> {
                   icon: const Icon(Icons.cookie_outlined),
                   label: Text(_fortune == null
                       ? T('Ouvrir un gâteau de chance 🥠')
-                      : (remaining > 0 ? T('Encore un ! 🥠') : T('Demain, un nouveau gâteau 🥠'))),
-                  onPressed: remaining > 0 ? _drawFortune : null,
+                      : (done
+                          ? T('Demain, un nouveau gâteau 🥠')
+                          : (clicks == kFortuneRefusals ? T('Dernière fois ! 🥠') : T('Encore un ! 🥠')))),
+                  onPressed: done ? null : _drawFortune,
                 ),
               ),
             ]),
