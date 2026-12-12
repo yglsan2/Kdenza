@@ -3,7 +3,7 @@
 > *« Kdenza », comme cadence : un mouvement, quelque chose de rythmé. Parce qu'une bonne
 > semaine, c'est avant tout une question de rythme.*
 
-**Kdenza** est un planner visuel en blocs de temps (*time-blocking*), pensé pour les
+**Kdenza — version 3.0** est un planner visuel en blocs de temps (*time-blocking*), pensé pour les
 téléphones Android mais aussi dispo en version PC (Windows). 100 % libre (licence MIT),
 gratuit, sans publicité, sans compte : **toutes vos données restent sur votre appareil**.
 
@@ -27,6 +27,11 @@ des cases ; le time-blocking vous oblige à choisir. Kdenza part de là.
   catégorie (Réunion, Focus, Appel, Perso…), horaires, rappels personnalisables (15 min,
   30 min, ou ce que vous voulez en jours/heures/minutes), sous-tâches, pièces jointes
   (photo, galerie, fichier), pastille de couleur.
+- **Saisie en langage naturel** (FR et EN) : tapez « dentiste mardi 14h », « appel dans 30 min »,
+  « sport 3x par semaine »… le parseur local comprend le jour, l'heure, la durée, la récurrence,
+  la catégorie, le rappel — avec aperçu en direct pendant la frappe. Dictée vocale incluse.
+- **Auto-planification intelligente** : les tâches non planifiées se placent toutes seules dans vos
+  créneaux préférés (le moteur apprend vos habitudes), sans jamais écraser vos blocs focus.
 - **Inbox façon les planners modernes** : un endroit pour vider la tête, puis répartir dans la semaine.
 - **Listes de courses** intégrées : produits alimentaires, hygiène, ménage, vos propres
   produits avec émoji et couleur, magasins habituels, et suggestions (« vous prenez du
@@ -34,10 +39,18 @@ des cases ; le time-blocking vous oblige à choisir. Kdenza part de là.
 - **Deux plannings locaux** (Moi / Invité) personnalisables : pseudo, anniversaire avec
   message automatique, coordonnées, contact d'urgence…
 - **Partage de planning** : envoyez un code d'invitation, vos invités voient votre dispo
-  en lecture seule et peuvent commenter (pratique pour caler une réunion).
-- **Intégrations légères** : liens visio en un clic (Zoom, Meet, Teams), calendrier
-  externe (Google, Outlook, Apple) en export/import `.ics`, et liens GitHub / Linear :
-  quand le ticket passe « done », le bloc se coche tout seul dans Kdenza.
+  en lecture seule, commentent, et peuvent même éditer si vous leur donnez le droit —
+  les changements remontent **en temps réel** (pratique pour caler une réunion).
+- **Rappels géolocalisés intelligents** : « dentiste chez le Dr Martin, rue de Paris » → Kdenza
+  calcule le trajet selon votre moyen de locomotion (à pied, vélo, trottinette, voiture…) et vous
+  prévient à l'heure de départ, pas juste à l'heure du rendez-vous.
+- **Intégrations légères** : liens visio en un clic (Zoom, Meet, Teams) avec tampon de
+  récupération après l'appel, calendrier externe (Google, Outlook, Apple) en export/import `.ics`
+  et synchronisation CalDAV, et liens GitHub / Linear / Jira : quand le ticket passe « done »,
+  le bloc se coche tout seul dans Kdenza.
+- **Semaines types, objectifs & routines, factures et anniversaires** : vos rituels récurrents
+  en un clic, avec rappels. Statistiques de votre temps, export PNG/PDF/JSON/ICS.
+- **Verrouillage par code** optionnel, thèmes néon, sonneries d'alarme personnalisables.
 - **Thèmes visuels** (jour coloré, néon, sombre premium avec ombres et dégradés…) et
   **thèmes sonores** (classique, marimba, vibraphone, carillon…) pour les clics et
   glissements — désactivables, évidemment.
@@ -57,7 +70,7 @@ ce que vous voulez.
 
 ```bash
 flutter pub get
-flutter test --no-pub      # 428 tests
+flutter test --no-pub      # 545 tests
 flutter run                # mode dev (PC ou téléphone branché)
 ```
 
