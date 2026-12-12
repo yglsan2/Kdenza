@@ -7,6 +7,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 
 import 'home_widget.dart';
+import 'fun/fun_sheet.dart';
 import 'i18n.dart';
 import 'models.dart';
 import 'palette.dart';
@@ -709,6 +710,7 @@ class _HomeShellState extends State<HomeShell> {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('PDF exporté ✓'))));
                     break;
                   case 'stats': showStatsSheet(context); break;
+                  case 'fun': showFunSheet(context); break;
                   case 'lock':
                     if (store.settings.appLockPin != null) {
                       store.requestLock();
@@ -764,6 +766,7 @@ class _HomeShellState extends State<HomeShell> {
                     ],
                   ),
                 ),
+                PopupMenuItem(value: 'fun', child: Text('✨ ${T('Mode fun (horoscope & gâteau de chance)')}')),
                 const PopupMenuDivider(),
                 // --- rubrique 2 : panneau tâches (répartition, tâches, objectifs, factures, anniversaires, semaines types, rappels)
                 PopupMenuItem(value: 'sheet0', child: Text('📊 ${T('RÉPARTITION DU TEMPS')}')),

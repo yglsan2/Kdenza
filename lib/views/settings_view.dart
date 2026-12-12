@@ -462,6 +462,39 @@ class SettingsView extends StatelessWidget {
               }
             },
           ),
+          _section(context, T('✨ Mode fun')),
+          SwitchListTile(
+            key: const ValueKey('fun_horoscope'),
+            value: s.funHoroscope,
+            secondary: const Icon(Icons.auto_awesome),
+            title: Text(T('🔮 Horoscope du jour')),
+            subtitle: Text(T('Signe, décan, thème astral et horoscope du jour dans une feuille dédiée ✨')),
+            onChanged: (v) {
+              store.updateSettings(s.copyWith(funHoroscope: v));
+              if (v && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(T('🔮 L’astrologie entre dans votre planning — bonne lecture des astres !')),
+                  duration: const Duration(seconds: 3),
+                ));
+              }
+            },
+          ),
+          SwitchListTile(
+            key: const ValueKey('fun_fortune_cookie'),
+            value: s.funFortuneCookie,
+            secondary: const Icon(Icons.cookie_outlined),
+            title: Text(T('🥠 Gâteau de chance')),
+            subtitle: Text(T('Un petit mot fun et décalé à ouvrir quand vous voulez 🥠')),
+            onChanged: (v) {
+              store.updateSettings(s.copyWith(funFortuneCookie: v));
+              if (v && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(T('🥠 Les gâteaux de chance sont ouverts. Que la fortune soit avec vous !')),
+                  duration: const Duration(seconds: 3),
+                ));
+              }
+            },
+          ),
           _section(context, T('Fenêtre d’édition des tâches')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
