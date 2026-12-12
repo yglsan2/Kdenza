@@ -375,8 +375,8 @@ class PlannerStore extends ChangeNotifier {
         ..clear()
         ..addAll(kept)
         ..addAll(out.where((e) => !kept.any((x) => x.id == e.id)));
-      await _save();
       notifyListeners();
+      await _save();
       log.info('${T('sync ICS : ')}$total${T(' événement(s) externes au total')}');
       return total;
     } catch (e, st) {
@@ -685,8 +685,8 @@ class PlannerStore extends ChangeNotifier {
         }
       }
       if (total > 0) {
-        await _save();
         notifyListeners();
+        await _save();
       }
       return total;
     } catch (e, st) {
@@ -1022,8 +1022,8 @@ class PlannerStore extends ChangeNotifier {
       emoji: emoji,
       color: color,
     ));
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Ajoute un produit personnalisé à un magasin (nom + émoji + pastille couleur).
@@ -1035,8 +1035,8 @@ class PlannerStore extends ChangeNotifier {
     final shop = shops[i];
     final p = CustomProduct(id: 'cp_${appNowFor(settings).microsecondsSinceEpoch}', name: n, emoji: emoji, color: color);
     shops[i] = shop.copyWith(customProducts: [...shop.customProducts, p]);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Met à jour un produit personnalisé existant (renommer, changer émoji/couleur).
@@ -1047,8 +1047,8 @@ class PlannerStore extends ChangeNotifier {
     shops[i] = shop.copyWith(customProducts: [
       for (final p in shop.customProducts) p.id == product.id ? product : p,
     ]);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Supprime un produit personnalisé d'un magasin.
@@ -1060,8 +1060,8 @@ class PlannerStore extends ChangeNotifier {
       for (final p in shop.customProducts)
         if (p.id != productId) p,
     ]);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // -------------------------------------------------- produits perso globaux (mémorisés)
@@ -1078,21 +1078,21 @@ class PlannerStore extends ChangeNotifier {
       color: color,
       category: category,
     ));
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> updateUserProduct(CustomProduct product) async {
     final i = userProducts.indexWhere((p) => p.id == product.id);
     if (i >= 0) userProducts[i] = product;
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeUserProduct(String productId) async {
     userProducts.removeWhere((p) => p.id == productId);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // -------------------------------------------------- listes de courses mémorisées (façon la liste de courses maison)
@@ -1107,8 +1107,8 @@ class PlannerStore extends ChangeNotifier {
       createdAt: appNowFor(settings),
       items: [for (final i in inbox) InboxItem(id: i.id, text: i.text, createdAt: i.createdAt, shopId: i.shopId, recurring: i.recurring, emoji: i.emoji, color: i.color)],
     ));
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Recharge une liste mémorisée dans l'inbox (les éléments déjà présents ne sont pas dupliqués).
@@ -1131,15 +1131,15 @@ class PlannerStore extends ChangeNotifier {
         added++;
       }
     }
-    await _save();
     notifyListeners();
+    await _save();
     return added;
   }
 
   Future<void> deleteTemplate(String templateId) async {
     listTemplates.removeWhere((t) => t.id == templateId);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Supprime un élément ; s'il est récurrent (hebdo), il réapparaît la semaine prochaine.
@@ -1159,15 +1159,15 @@ class PlannerStore extends ChangeNotifier {
         color: item.color,
       ));
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// « Vider » ne supprime que les éléments non récurrents (les récurrents restent).
   Future<void> clearInbox() async {
     inbox.removeWhere((i) => !i.recurring);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Bascule le caractère récurrent (hebdo) d'un élément de l'inbox.
@@ -1179,8 +1179,8 @@ class PlannerStore extends ChangeNotifier {
       id: it.id, text: it.text, createdAt: it.createdAt,
       shopId: it.shopId, recurring: !it.recurring,
     );
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- magasins (façon la liste de courses maison)
@@ -1191,15 +1191,15 @@ class PlannerStore extends ChangeNotifier {
     final n = name.trim();
     if (n.isEmpty) return;
     shops.add(ShopStore(id: 'shop_${appNowFor(settings).microsecondsSinceEpoch}', name: n, color: color));
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> updateShop(ShopStore shop) async {
     final i = shops.indexWhere((s) => s.id == shop.id);
     if (i >= 0) shops[i] = shop;
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeShop(String id) async {
@@ -1209,8 +1209,8 @@ class PlannerStore extends ChangeNotifier {
         inbox[i] = InboxItem(id: inbox[i].id, text: inbox[i].text, createdAt: inbox[i].createdAt, shopId: null, recurring: inbox[i].recurring);
       }
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Réordonne la boîte de réception (poignée de drag, façon la liste de courses maison).
@@ -1220,8 +1220,8 @@ class PlannerStore extends ChangeNotifier {
       if (from < to) to -= 1;
       final item = inbox.removeAt(from);
       inbox.insert(to, item);
-      await _save();
       notifyListeners();
+      await _save();
     } catch (_) {
       // ne jamais planter sur un réordonnancement
     }
@@ -1332,8 +1332,8 @@ class PlannerStore extends ChangeNotifier {
         cursor += dur + 15; // petite pause entre les blocs
       }
       if (moved > 0) {
-        await _save();
         notifyListeners();
+        await _save();
       }
       return moved;
     } catch (_) {
@@ -1375,8 +1375,8 @@ class PlannerStore extends ChangeNotifier {
         placed++;
       }
       if (placed > 0) {
-        await _save();
         notifyListeners();
+        await _save();
       }
       return placed;
     } catch (_) {
@@ -1394,8 +1394,8 @@ class PlannerStore extends ChangeNotifier {
       final now = appNowFor(settings);
       final tomorrow = addDays(DateTime(now.year, now.month, now.day), 1);
       events[i] = e.copyWith(date: tomorrow, carried: true);
-      await _save();
       notifyListeners();
+      await _save();
     } catch (_) {
       // ne jamais planter sur un report
     }
@@ -1468,8 +1468,8 @@ class PlannerStore extends ChangeNotifier {
       }
     }
     if (n > 0) {
-      await _save();
       notifyListeners();
+      await _save();
     }
     return n;
   }
@@ -1488,8 +1488,8 @@ class PlannerStore extends ChangeNotifier {
       await removeEvent(id);
     }
     weekGoals.removeWhere((k, _) => DateTime.tryParse(k)?.isAtSameMomentAs(a) ?? false);
-    await _save();
     notifyListeners();
+    await _save();
     return doomed.length;
   }
 
@@ -1503,8 +1503,8 @@ class PlannerStore extends ChangeNotifier {
     weekGoals.clear();
     recentColors.clear();
     settings = const PlannerSettings();
-    await _save();
     notifyListeners();
+    await _save();
     await scheduleStandingNotifications();
   }
 
@@ -1516,8 +1516,8 @@ class PlannerStore extends ChangeNotifier {
     events[i] = e.copyWith(date: DateTime(newDay.year, newDay.month, newDay.day));
     await _cancelReminder(id);
     await _scheduleReminder(events[i]);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- notes
@@ -1527,37 +1527,37 @@ class PlannerStore extends ChangeNotifier {
       0,
       NoteItem(id: appNowFor(settings).millisecondsSinceEpoch.toString(), text: text, createdAt: appNowFor(settings)),
     );
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> toggleNote(String id) async {
     final i = notes.indexWhere((n) => n.id == id);
     if (i < 0) return;
     notes[i] = notes[i].copyWith(done: !notes[i].done);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeNote(String id) async {
     notes.removeWhere((n) => n.id == id);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- categories
 
   Future<void> addCategory(Category c) async {
     categories.add(c);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> updateCategory(Category c) async {
     final i = categories.indexWhere((x) => x.id == c.id);
     if (i >= 0) categories[i] = c;
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeCategory(String id) async {
@@ -1568,16 +1568,19 @@ class PlannerStore extends ChangeNotifier {
         events[i] = e.copyWith(categoryId: null);
       }
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- settings
 
   Future<void> updateSettings(PlannerSettings s) async {
     settings = s;
-    await _save();
+    // UI D'ABORD (0 latence) : on notifie les listeners AVANT la persistance,
+    // sinon chaque changement de réglage (ex. switch de style) attendait l'écriture
+    // disque du JSON complet -> plusieurs secondes de « retard » perçu.
     notifyListeners();
+    await _save(); // persistance en arrière-plan
     await scheduleStandingNotifications();
   }
 
@@ -1884,8 +1887,8 @@ class PlannerStore extends ChangeNotifier {
     recentColors.remove(c);
     recentColors.insert(0, c);
     if (recentColors.length > 10) recentColors.removeLast();
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- objectifs de semaine
@@ -1902,23 +1905,23 @@ class PlannerStore extends ChangeNotifier {
     } else {
       weekGoals[key] = text.trim();
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- habitudes
 
   Future<void> addHabit(Habit h) async {
     habits.add(h);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeHabit(String id) async {
     habits.removeWhere((h) => h.id == id);
     habitDone.remove(id);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   bool habitDoneOn(String id, DateTime day) =>
@@ -1936,8 +1939,8 @@ class PlannerStore extends ChangeNotifier {
       // plus de son joué à la coche d'habitude (bruits de gestes uniquement)
     }
     habitDone[id] = list;
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Série en cours (jours consécutifs, aujourd'hui inclus si fait, sinon hier).
@@ -1994,8 +1997,8 @@ class PlannerStore extends ChangeNotifier {
     } else {
       weekCatGoals[key] = m;
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   // ---------------------------------------------------------------- backup JSON
@@ -2048,8 +2051,8 @@ class PlannerStore extends ChangeNotifier {
         ..addAll((j['weekCatGoals'] as Map<String, dynamic>? ?? const {}).map(
               (k, v) => MapEntry(k, (v as Map<String, dynamic>).map((a, b) => MapEntry(a, (b as num).toInt()))),
             ));
-      await _save();
       notifyListeners();
+      await _save();
       return true;
     } catch (e) {
       // fichier illisible / JSON invalide : l'état actuel est conservé intact
@@ -2162,8 +2165,8 @@ Future<void> setMenu(DateTime day, String slot, String text) async {
     } else {
       m[slot] = t;
     }
-    await _save();
     notifyListeners();
+    await _save();
   } catch (_) {}
 }
 
@@ -2223,15 +2226,15 @@ Future<bool> addFavFood(String name, {String emoji = '🍽️'}) async {
   final entry = '$emoji|$n|${guessCourse(n)}';
   if (favFoods.contains(entry)) return false;
   favFoods.add(entry);
-  await _save();
   notifyListeners();
+  await _save();
   return true;
 }
 
 Future<void> removeFavFood(String entry) async {
   favFoods.remove(entry);
-  await _save();
   notifyListeners();
+  await _save();
 }
 
 /// Découpe un texte de menu en 3 parties (entrée / plat / dessert) selon les séparateurs.
@@ -2247,21 +2250,21 @@ List<String> splitMenuCourses(String text) {
 
   Future<void> addMisc(MiscItem item) async {
     misc.add(item);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> toggleMiscDone(String id) async {
     final i = misc.indexWhere((m) => m.id == id);
     if (i >= 0) misc[i] = misc[i].copyWith(done: !misc[i].done);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> removeMisc(String id) async {
     misc.removeWhere((m) => m.id == id);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Fiche contact de l'invité : enregistre sa date de naissance et crée/met à jour
@@ -2275,15 +2278,15 @@ List<String> splitMenuCourses(String text) {
     } else {
       misc.add(item);
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Supprime l'anniversaire auto de l'invité (si la date de naissance est retirée).
   Future<void> clearInviteBirthday() async {
     misc.removeWhere((m) => m.id == 'anniv_invite');
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// « Mon anniversaire » : enregistré comme anniversaire 🎂 récurrent chaque année.
@@ -2296,15 +2299,15 @@ List<String> splitMenuCourses(String text) {
     } else {
       misc.add(item);
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Supprime « Mon anniversaire » (si la date de naissance est retirée).
   Future<void> clearMoiBirthday() async {
     misc.removeWhere((m) => m.id == 'anniv_moi');
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Anniversaires du jour (mois/jour == aujourd'hui) → pour le message « Joyeux anniversaire ».
@@ -2326,8 +2329,8 @@ List<String> splitMenuCourses(String text) {
       }
     }
     weekTemplates[name.trim()] = evs;
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   /// Applique la semaine type [name] sur la semaine de [weekStart] (événements copiés, ids régénérés).
@@ -2349,8 +2352,8 @@ List<String> splitMenuCourses(String text) {
 
   Future<void> deleteWeekTemplate(String name) async {
     weekTemplates.remove(name);
-    await _save();
     notifyListeners();
+    await _save();
   }
 
   Future<void> setMonthGoal(String monthKey, String text) async {
@@ -2359,7 +2362,7 @@ List<String> splitMenuCourses(String text) {
     } else {
       monthGoals[monthKey] = text.trim();
     }
-    await _save();
     notifyListeners();
+    await _save();
   }
 }
