@@ -2805,7 +2805,8 @@ group('fiche détail zoom (tap) & catalogue produits', () {
 
       // tap sur un jour du calendrier → fenêtre de CRÉATION en modal (on reste en vue Calendrier)
       final today = DateTime.now();
-      await tester.tap(find.text('${today.day}').first); // cellule du jour courant
+      final dayCell = find.descendant(of: find.byType(MonthView), matching: find.text('${today.day}')).first; // cellule du jour courant DANS le mois
+      await tester.tap(dayCell);
       await tester.pumpAndSettle();
       expect(find.text('Enregistrer'), findsOneWidget); // éditeur de création ouvert en modal
       expect(find.byType(MonthView), findsOneWidget); // la vue Calendrier reste derrière
@@ -2813,7 +2814,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       await tester.pumpAndSettle();
 
       // appui long sur le jour → drill-down vers la vue Jour (chip « Calendrier › Jour »)
-      await tester.longPress(find.text('${today.day}').first);
+      await tester.longPress(dayCell);
       await tester.pumpAndSettle();
       expect(find.byType(DayView), findsOneWidget);
       expect(breadcrumb(), findsOneWidget); // visible en profondeur
@@ -2828,7 +2829,7 @@ group('fiche détail zoom (tap) & catalogue produits', () {
       expect(breadcrumb(), findsNothing); // retour à un seul niveau → barre masquée
 
       // drill-down à nouveau puis bouton ‹ retour → dépile
-      await tester.longPress(find.text('${today.day}').first);
+      await tester.longPress(dayCell);
       await tester.pumpAndSettle();
       expect(find.byType(DayView), findsOneWidget);
       expect(breadcrumb(), findsOneWidget);

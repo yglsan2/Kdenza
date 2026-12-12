@@ -232,16 +232,21 @@ class _MonthViewState extends State<MonthView> {
             SoundService.instance.playUi('click');
             showEventEditor(context, store, initialDay: day, onOpenDay: widget.onOpenDay);
           },
-          // appui long = voir le détail du jour (vue Jour)
-          onLongPress: () {
-            HapticFeedback.mediumImpact();
-            SoundService.instance.playUi('longpress');
-            widget.onOpenDay(day);
-          },
           borderRadius: BorderRadius.circular(10),
           child: Tooltip(
             message: holiday != null ? '🎌 $holiday' : (isWeekend ? 'Week-end' : ''),
-            child: Container(
+            // appui long = voir le détail du jour (vue Jour). Le GestureDetector est
+            // placé DANS le child du Tooltip : son recognizer est alors le plus profond
+            // de l'arène de gestes et gagne toujours contre celui du RawTooltip
+            // (sinon l'appui long ouvrait l'infobulle au lieu de la vue Jour).
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: () {
+                HapticFeedback.mediumImpact();
+                SoundService.instance.playUi('longpress');
+                widget.onOpenDay(day);
+              },
+              child: Container(
             margin: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               // case-bloc du jour : fond teinté (aujourd'hui / week-end / férié) + bordure couleur du jour
@@ -322,6 +327,7 @@ class _MonthViewState extends State<MonthView> {
               ],
             ),
           ),
+              ),
           ),
         );
       },

@@ -243,22 +243,34 @@ void main() {
     final now = DateTime.now();
     final nowMin = now.hour * 60 + now.minute;
     final snap = store.settings.snapMinutes;
+    // sanitizeEvent aimante sur la grille puis borne à [gridStartHour*60, gridEndHour*60 - snap] :
+    // on reproduit ce clamp pour l'attendu (sinon le test dépend de l'heure à laquelle il tourne)
+    int expectedStart(int targetMin) {
+      var e = snapMinutesOf(targetMin, snap);
+      final minStart = store.settings.gridStartHour * 60;
+      final maxStart = store.settings.gridEndHour * 60 - snap;
+      if (e < minStart) e = minStart;
+      if (e > maxStart) e = maxStart;
+      return e;
+    }
     final a = parseLocal('appel dans 30 min')!;
     expect(a.date, today());
     if (nowMin + 30 < 24 * 60) {
-      expect(a.startMinutes, snapMinutesOf(nowMin + 30, snap)); // sanitizeEvent aimante à 15 min
+      // ±1 cran : course entre les deux DateTime.now() (test vs parseur)
+      expect(a.startMinutes, isNotNull);
+      expect((a.startMinutes! - expectedStart(nowMin + 30)).abs(), lessThanOrEqualTo(snap));
     } else {
-      expect(a.startMinutes, isNull); // après minuit -> pas d'heure
+      expect(a.startMinutes, anyOf(isNull, 24 * 60 - 1)); // après minuit -> pas d'heure (ou clamp fin de journée)
     }
     final b = parseLocal('call in 2 hours')!;
     if (nowMin + 120 < 24 * 60) {
-      expect(b.startMinutes, snapMinutesOf(nowMin + 120, snap));
+      expect((b.startMinutes! - expectedStart(nowMin + 120)).abs(), lessThanOrEqualTo(snap));
     } else {
       expect(b.startMinutes, isNull);
     }
     final c = parseLocal('réunion dans une heure')!;
     if (nowMin + 60 < 24 * 60) {
-      expect(c.startMinutes, snapMinutesOf(nowMin + 60, snap));
+      expect((c.startMinutes! - expectedStart(nowMin + 60)).abs(), lessThanOrEqualTo(snap));
     } else {
       expect(c.startMinutes, isNull);
     }
