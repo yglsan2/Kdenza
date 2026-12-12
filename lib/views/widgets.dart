@@ -114,12 +114,13 @@ class _SwipePagerState extends State<SwipePager> {
       final dt = e.timeStamp - t0;
       if (dt.inMilliseconds > 0) vx = (e.position.dx - last.dx) / dt.inMilliseconds * 1000;
     }
-    // décision sur la vitesse, avec repli sur la distance parcourue (seuil 60 px)
-    if (vx < -250 || (vx.abs() <= 250 && dx < -60)) {
+    // décision sur la vitesse, avec repli sur la distance parcourue (seuil 40 px :
+    // un swipe court mais net est validé, plus besoin de « s'y reprendre à plusieurs fois »)
+    if (vx < -180 || (vx.abs() <= 180 && dx < -40)) {
       HapticFeedback.lightImpact(); // retour tactile discret
       SoundService.instance.playUi('swipe'); // son de glissé
       widget.onSwipe(1); // droite → gauche = SUIVANT
-    } else if (vx > 250 || (vx.abs() <= 250 && dx > 60)) {
+    } else if (vx > 180 || (vx.abs() <= 180 && dx > 40)) {
       HapticFeedback.lightImpact();
       SoundService.instance.playUi('swipe');
       widget.onSwipe(-1); // gauche → droite = PRÉCÉDENT

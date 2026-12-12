@@ -33,6 +33,8 @@ class _AgendaViewState extends State<AgendaView> {
   late final int _initialPage;
   late final PageController _controller;
   int _page = _basePage;
+  double? _swipeY; // y du pointer down : filet de sécurité anti-swipe manqué
+  int _pageAtDown = _basePage;
   bool _miniCalWeekMode = false; // 8e case : false = mini-mois, true = frise de la semaine
 
   @override
@@ -133,7 +135,23 @@ class _AgendaViewState extends State<AgendaView> {
         Expanded(
           // pleine largeur comme les autres vues (pas de cap) : les cases restent égales
           // grâce au width: double.infinity de _dayCell/_miniCalCell
-          child: PageView.builder(
+          // Listener brut : tout swipe vertical > 36 px change de semaine même si le
+          // PageView a rebondi (ou qu'une liste interne a pris le geste).
+          child: Listener(
+            onPointerDown: (e) { _swipeY = e.position.dy; _pageAtDown = _page; },
+            onPointerUp: (e) {
+              final y0 = _swipeY;
+              _swipeY = null;
+              if (y0 == null) return;
+              final dy = e.position.dy - y0;
+              if (dy.abs() < 36) return;
+              if (_page != _pageAtDown) return; // le PageView a déjà changé de page
+              final target = (_page + (dy < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
+              SoundService.instance.playUi('swipe');
+              _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+            },
+            onPointerCancel: (_) => _swipeY = null,
+            child: PageView.builder(
             controller: _controller,
             scrollDirection: Axis.vertical, // scroll haut/bas = semaine suivante/précédente
             onPageChanged: (p) {
@@ -141,6 +159,7 @@ class _AgendaViewState extends State<AgendaView> {
               setState(() => _page = p);
             },
             itemBuilder: (context, index) => _weekPage(_weekStart(index), s),
+          ),
           ),
         ),
       ],

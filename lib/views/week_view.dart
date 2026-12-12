@@ -35,6 +35,8 @@ class _WeekViewState extends State<WeekView> {
   static const _basePage = 5000;
   late final PageController _controller;
   int _page = _basePage;
+  double? _swipeX; // x du pointer down : filet de sécurité anti-swipe manqué
+  int _pageAtDown = _basePage;
 
   DateTime _weekStartOf(int page) {
     final ws = startOfWeekFor(appNow(), store.settings.startOfWeek);
@@ -251,7 +253,23 @@ class _WeekViewState extends State<WeekView> {
         // La grille de chaque page est dans un RepaintBoundary (export PNG) ;
         // la GlobalKey n'est posée que sur la page visible (pas de doublon de clé).
         Expanded(
-          child: PageView.builder(
+          // Listener brut : même si le PageView a « rebondi » (swipe un peu court),
+          // tout déplacement horizontal > 36 px change quand même de semaine.
+          child: Listener(
+            onPointerDown: (e) { _swipeX = e.position.dx; _pageAtDown = _page; },
+            onPointerUp: (e) {
+              final x0 = _swipeX;
+              _swipeX = null;
+              if (x0 == null) return;
+              final dx = e.position.dx - x0;
+              if (dx.abs() < 36) return; // tap ou micro-glissement
+              if (_page != _pageAtDown) return; // le PageView a déjà changé de page
+              final target = (_page + (dx < 0 ? 1 : -1)).clamp(0, 2 * _basePage);
+              if (s.swipeGestures) SoundService.instance.playUi('swipe');
+              _controller.animateToPage(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+            },
+            onPointerCancel: (_) => _swipeX = null,
+            child: PageView.builder(
             controller: _controller,
             onPageChanged: (p) {
               if (s.swipeGestures) SoundService.instance.playUi('swipe'); // son de glissé
@@ -265,6 +283,7 @@ class _WeekViewState extends State<WeekView> {
                 child: BlockWeekGrid(weekStart: ws, onOpenDay: widget.onOpenDay),
               );
             },
+          ),
           ),
         ),
       ],
